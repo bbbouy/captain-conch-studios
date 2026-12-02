@@ -1183,7 +1183,7 @@ function toWorld(e) { const r = cv.getBoundingClientRect(), k = cv.width / r.wid
 function btnAt(p) { for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return b; } return null; }
 function dragAim(p) {
   if (lastT) { const rx = lastT.x - CX, ry = lastT.y - CY, r = Math.hypot(rx, ry), dx = p.x - lastT.x, dy = p.y - lastT.y;
-    if (r > 8) pad.ta = pad.a + clamp(angDiff(pad.ta, pad.a) + (rx * dy - ry * dx) / (r * 170), -1.2, 1.2); }
+    if (r > 8) { const d = (rx * dy - ry * dx) / (r * 120); pad.a = Math.atan2(Math.sin(pad.a + d), Math.cos(pad.a + d)); pad.ta = pad.a; } }
   lastT = p;
 }
 function aimAt(p) { if (Math.hypot(p.x - CX, p.y - CY) > 20) pad.ta = Math.atan2(p.y - CY, p.x - CX); }
