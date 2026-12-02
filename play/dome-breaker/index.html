@@ -689,8 +689,9 @@ function endRun(won) {
 // ---------- drawing helpers ----------
 function rr(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
 const TOK = /([◆★♥▶♪♫⚡])/;
+let MINF = 0;
 function txt(t, x, y, sz, col, al) {
-  t = String(t);
+  t = String(t); if (MINF && sz < MINF) sz = MINF;
   cx.font = '900 ' + sz + 'px "Trebuchet MS", Verdana, sans-serif'; cx.textBaseline = 'middle';
   cx.lineJoin = 'round'; cx.lineWidth = sz / 5; cx.strokeStyle = 'rgba(15,8,40,.9)';
   if (!TOK.test(t)) { cx.textAlign = al || 'center'; cx.strokeText(t, x, y); cx.fillStyle = col || '#fff'; cx.fillText(t, x, y); return; }
@@ -851,7 +852,17 @@ function panel(y, h, w) { w = w || W - 220; cx.fillStyle = 'rgba(15,10,40,.92)';
 function starRow(n, x, y, sz) { for (let i = 0; i < 3; i++) txt('★', x + (i - 1) * sz * 1.15, y, sz, i < n ? '#fde047' : 'rgba(255,255,255,.25)'); }
 function totalStars() { return S.stars.reduce((a, b) => a + (b || 0), 0); }
 function unlocked(i) { return i === 0 || (S.stars[i - 1] || 0) > 0; }
-function crystalTag() { txt('◆ ' + S.crystals, W - 24, 30, 24, '#67e8f9', 'right'); }
+function crystalTag() {
+  if (!PORT) { txt('◆ ' + S.crystals, W - 24, 30, 24, '#67e8f9', 'right'); return; }
+  cx.save(); cx.setTransform(SC, 0, 0, SC, OX, OY); const m = MINF; MINF = 0; txt('◆ ' + S.crystals, W - 24, -EXT + 44, 36, '#67e8f9', 'right'); MINF = m; cx.restore();
+}
+// phone menus: draw a screen bigger around a centre point; its buttons are scaled to match
+function zoomed(fn, Z, zy, minf) {
+  for (const b of btns) b._pre = 1;
+  cx.save(); cx.translate(W / 2, zy); cx.scale(Z, Z); cx.translate(-W / 2, -zy); MINF = minf || 0;
+  try { fn(); } finally { MINF = 0; cx.restore(); }
+  for (const b of btns) if (!b._pre) { b.x = W / 2 + (b.x - W / 2) * Z; b.y = zy + (b.y - zy) * Z; b.w *= Z; b.h *= Z; b._pre = 1; }
+}
 
 
 // ---------- mobile (tall screen) HUD ----------
@@ -1039,7 +1050,7 @@ function drawTitle() {
   addBtn(W / 2 + 150, 560, 270, 64, '◆ Shop', () => { state = 'shop'; }, 24, 'cyan');
   txt('★ ' + totalStars() + ' / ' + NL * 3, W / 2, 650, 26, '#fde047');
   if (S.best) txt('Best score ' + S.best, W / 2, 690, 20, '#e9d5ff');
-  txt('Daily gift streak: day ' + (S.streak || 0) + ' · come back tomorrow for more ◆', W / 2, 735, 16, '#c4b5fd');
+  txt(PORT ? 'Gift streak: day ' + (S.streak || 0) + ' · come back tomorrow!' : 'Daily gift streak: day ' + (S.streak || 0) + ' · come back tomorrow for more ◆', W / 2, 735, 16, '#c4b5fd');
   addBtn(W / 2 - 200, 800, 180, 48, S.music !== false ? '♫ Music ON' : 'Music OFF', toggleMusic, 18, 'small');
   addBtn(W / 2, 800, 180, 48, S.sfx !== false ? '♪ Sound FX ON' : 'Sound FX OFF', toggleSfx, 17, 'small');
   addBtn(W / 2 + 200, 800, 180, 48, 'How to play', () => { S.tut = false; S.seen = {}; save(); startStage(0); }, 18, 'small');
@@ -1065,6 +1076,7 @@ function drawGift() {
 }
 let selPage = 0;
 function drawSelect() {
+  if (PORT) return drawSelectP();
   crystalTag();
   txt('Choose a stage', W / 2, 80, 40, '#fde68a');
   txt('★ ' + totalStars() + ' / ' + NL * 3, W / 2, 128, 22, '#fde047');
@@ -1083,8 +1095,37 @@ function drawSelect() {
   txt('Stages ' + (selPage * 10 + 1) + ' - ' + Math.min(NL, selPage * 10 + 10), W / 2, 735, 18, '#c4b5fd');
   addBtn(W / 2, H - 80, 180, 52, 'Back', () => { state = 'title'; }, 22, 'small');
 }
+function drawSelectP() {
+  crystalTag(); const T = -EXT + 40;
+  txt('Choose a stage', W / 2, T + 50, 56, '#fde68a');
+  txt('★ ' + totalStars() + ' / ' + NL * 3, W / 2, T + 112, 32, '#fde047');
+  const pages = Math.ceil(NL / 10); selPage = clamp(selPage, 0, pages - 1);
+  const gy = T + 250, rowH = 236;
+  for (let j = 0; j < 10; j++) {
+    const i = selPage * 10 + j; if (i >= NL) break;
+    const c = j < 9 ? j % 3 : 1, r = Math.floor(j / 3), x = W / 2 + (c - 1) * 236, y = gy + r * rowH, ok = unlocked(i);
+    if (ok) addBtn(x, y, 150, 150, '' + (i + 1), () => startStage(i), 56, ST[i].boss ? 'pink' : ['', 'pink', 'cyan', 'green', ''][i % 5]);
+    else { cx.fillStyle = 'rgba(255,255,255,.1)'; rr(x - 75, y - 75, 150, 150, 32); cx.fill(); lockI(x, y, 26); }
+    txt(ST[i].name, x, y + 98, 24, ok ? '#e9d5ff' : 'rgba(255,255,255,.4)');
+    if (ok) starRow(S.stars[i] || 0, x, y + 130, 26);
+  }
+  const ny = gy + 4 * rowH - 40;
+  if (selPage > 0) addBtn(W / 2 - 220, ny, 110, 84, '<', () => { selPage--; }, 44, 'small');
+  if (selPage < pages - 1) addBtn(W / 2 + 220, ny, 110, 84, '>', () => { selPage++; }, 44, 'small');
+  for (let k = 0; k < pages; k++) { const dx = W / 2 + (k - (pages - 1) / 2) * 40; cx.fillStyle = k === selPage ? '#fde047' : 'rgba(255,255,255,.3)'; cx.beginPath(); cx.arc(dx, ny - 16, 10, 0, TAU); cx.fill(); btns.push({ x: dx - 20, y: ny - 36, w: 40, h: 40, fn: ((kk) => () => { selPage = kk; })(k) }); }
+  txt('Stages ' + (selPage * 10 + 1) + ' - ' + Math.min(NL, selPage * 10 + 10), W / 2, ny + 26, 26, '#c4b5fd');
+  addBtn(W / 2, ny + 120, 280, 84, 'Back', () => { state = 'title'; }, 34, 'small');
+}
 let shopTab = 'ball';
 function drawShop() {
+  if (PORT && shopTab === 'boost') { crystalTag(); const T = -EXT + 40;
+    txt('Shop', W / 2, T + 50, 60, '#fde68a');
+    [['ball', 'Balls'], ['shield', 'Shields'], ['boost', 'Boosts']].forEach(([k, n], i) => addBtn(W / 2 - 236 + i * 236, T + 140, 220, 72, n, () => { shopTab = k; }, 30, shopTab === k ? 'pink' : 'small'));
+    drawBoostShop(Object.entries(BOOSTS).map(([k, p]) => ({ k, n: PW[k].n, c: PW[k].c, p, kind: 'boost', id: k })));
+    const by = T + 492 + 7 * 104 + 8;
+    if (rewardedOK()) addBtn(W / 2 - 130, by, 330, 76, '▶ Watch ad: +◆ 40', () => rewarded(() => { S.crystals += 40; SFX.coin(); save(); }), 26, 'pink');
+    addBtn(rewardedOK() ? W / 2 + 200 : W / 2, by, 200, 76, 'Back', () => { state = 'title'; }, 32, 'small');
+    return; }
   crystalTag();
   txt('Shop', W / 2, 80, 44, '#fde68a');
   [['ball', 'Balls'], ['shield', 'Shields'], ['boost', 'Boosts']].forEach(([k, n], i) => addBtn(W / 2 - 200 + i * 200, 150, 180, 50, n, () => { shopTab = k; }, 20, shopTab === k ? 'pink' : 'small'));
@@ -1111,6 +1152,7 @@ function drawShop() {
   addBtn(bt ? W / 2 + 160 : W / 2, bt ? H - 58 : H - 80, bt ? 150 : 180, 52, 'Back', () => { state = 'title'; }, 22, 'small');
 }
 function drawBoostShop(items) {
+  if (PORT) return drawBoostShopP(items);
   const n = S.boosts.length, full = n >= MAXSLOT;
   txt('Your starting boosts: ' + n + ' / ' + MAXSLOT, W / 2, 205, 22, full ? '#4ade80' : '#fde68a');
   for (let i = 0; i < MAXSLOT; i++) {
@@ -1131,6 +1173,29 @@ function drawBoostShop(items) {
     if (held) addBtn(x + 114, y + 13, 96, 32, 'Picked', () => {}, 13, 'green');
     else if (full) addBtn(x + 114, y + 13, 96, 32, 'Full 3/3', () => { flash('Boosts full (3/3)'); msgT = 1.2; }, 12, 'grey');
     else addBtn(x + 114, y + 13, 96, 32, '◆ ' + it.p, () => buy(it), 15, S.crystals >= it.p ? '' : 'grey');
+  });
+}
+function drawBoostShopP(items) {
+  const n = S.boosts.length, full = n >= MAXSLOT, T = -EXT + 40;
+  txt('Your starting boosts: ' + n + ' / ' + MAXSLOT, W / 2, T + 232, 30, full ? '#4ade80' : '#fde68a');
+  for (let i = 0; i < MAXSLOT; i++) {
+    const x = W / 2 + (i - 1) * 140, y = T + 330, k = S.boosts[i];
+    if (k) {
+      cx.fillStyle = PW[k].c; rr(x - 56, y - 56, 112, 112, 24); cx.fill(); cx.strokeStyle = '#fff'; cx.lineWidth = 4; cx.stroke(); icon(k, x, y - 12, 24, '#fff'); txt(PW[k].n, x, y + 34, 18, '#fff');
+      cx.fillStyle = '#ef4444'; cx.beginPath(); cx.arc(x + 50, y - 50, 20, 0, TAU); cx.fill(); txt('x', x + 50, y - 52, 24, '#fff');
+      btns.push({ x: x - 62, y: y - 72, w: 132, h: 132, fn: ((ii) => () => { const kk = S.boosts.splice(ii, 1)[0]; S.crystals += BOOSTS[kk] || 0; SFX.click(); save(); })(i) });
+    } else { cx.strokeStyle = 'rgba(255,255,255,.3)'; cx.lineWidth = 3; cx.setLineDash([10, 10]); rr(x - 56, y - 56, 112, 112, 24); cx.stroke(); cx.setLineDash([]); }
+  }
+  txt(n ? 'Tap a boost to remove it (crystals back)' : 'Pick up to 3 different boosts', W / 2, T + 418, 24, '#c4b5fd');
+  items.forEach((it, i) => {
+    const c = i % 2, r = Math.floor(i / 2), w = 352, h = 94, x = W / 2 - w - 6 + c * (w + 12), y = T + 492 + r * (h + 10);
+    cx.fillStyle = 'rgba(255,255,255,.09)'; rr(x, y - h / 2, w, h, 20); cx.fill();
+    cx.fillStyle = it.c; rr(x + 12, y - 33, 66, 66, 16); cx.fill(); icon(it.id, x + 45, y, 19, '#fff');
+    txt(it.n, x + 94, y - 20, 26, '#fff', 'left');
+    const held = S.boosts.includes(it.id), bx = x + 94 + 76, by = y + 20;
+    if (held) addBtn(bx, by, 152, 44, 'Picked', () => {}, 22, 'green');
+    else if (full) addBtn(bx, by, 152, 44, 'Full 3/3', () => { flash('Boosts full (3/3)'); msgT = 1.2; }, 20, 'grey');
+    else addBtn(bx, by, 152, 44, '◆ ' + it.p, () => buy(it), 24, S.crystals >= it.p ? '' : 'grey');
   });
 }
 function buy(it) {
@@ -1195,14 +1260,15 @@ function frame(now) {
     if (endT > 9.5) state = 'clear';
   }
   else if (state === 'loading') txt('Loading...', W / 2, H / 2, 30);
-  else if (state === 'title') drawTitle();
+  else if (state === 'title') { if (PORT) { const g = giftPop; giftPop = null; zoomed(drawTitle, 1.24, 470, 20); giftPop = g; if (g) { cx.fillStyle = 'rgba(0,0,0,.6)'; cx.fillRect(0, -EXT, W, H + EXT * 2); zoomed(drawGift, 1.36, H / 2, 22); } } else drawTitle(); }
   else if (state === 'select') drawSelect();
-  else if (state === 'shop') drawShop();
+  else if (state === 'shop') { if (PORT && shopTab !== 'boost') zoomed(drawShop, 1.26, 440, 22); else drawShop(); }
   else {
     drawGame(); if (state !== 'play') { btns = []; cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(0, -EXT, W, H + EXT * 2); }
-    if (state === 'pause') drawPause();
-    if (state === 'clear') drawClear();
-    if (state === 'over') drawOver();
+    const zp = f => PORT ? zoomed(f, 1.36, H / 2 + 20, 22) : f();
+    if (state === 'pause') zp(drawPause);
+    if (state === 'clear') zp(drawClear);
+    if (state === 'over') zp(drawOver);
   }
   drawFx(dt);
   if (msgT > 0 && state === 'shop') txt(msg, W / 2, H - 210, 24, '#fca5a5');
