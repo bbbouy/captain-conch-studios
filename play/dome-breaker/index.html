@@ -1229,29 +1229,46 @@ function ballAim(p) { const d = Math.hypot(p.x - CB.x, p.y - CB.y), a = Math.ata
 const inBall = p => CB && Math.hypot(p.x - CB.x, p.y - CB.y) < CB.r + 40;
 function aimAt(p) { if (Math.hypot(p.x - CX, p.y - CY) > 20) pad.ta = Math.atan2(p.y - CY, p.x - CX); }
 function bindInput() {
+// each finger is tracked on its own, so a thumb can stay on the control ball while another finger taps
+const PT = new Map();
 cv.addEventListener('pointerdown', e => {
   const touch = e.pointerType !== 'mouse'; touchUser = touch;
   const p = toWorld(e); downPt = p; downT = performance.now(); dragged = 0;
-  if (state === 'play' && !btnAt(p)) {
+  const btn = btnAt(p), ballBusy = [...PT.values()].some(r => r.ball);
+  const rec = { p0: p, t0: performance.now(), drag: 0, btn, ball: false, last: { x: p.x, y: p.y, t: performance.now() } };
+  if (state === 'play' && !btn) {
     if (!touch) action();          // mouse: click = launch / use power-up
-    else if (inBall(p)) { onBall = true; ballA = null; ballAim(p); } else lastT = { x: p.x, y: p.y, t: performance.now() }; // touch: control ball points the shield, drag anywhere else spins the shield at the same speed anywhere, quick tap = action (on release)
+    else if (inBall(p) && !ballBusy) { rec.ball = true; onBall = true; ballA = null; ballAim(p); }
   }
+  PT.set(e.pointerId, rec);
 });
 cv.addEventListener('pointermove', e => {
   if (state !== 'play') return;
   const p = toWorld(e), touch = e.pointerType !== 'mouse';
-  if (touch && !e.buttons && !downPt) return;
-  if (downPt) dragged = Math.max(dragged, Math.hypot(p.x - downPt.x, p.y - downPt.y));
-  if (touch) { if (onBall && CB) ballAim(p); else dragAim(p); } else if (!btnAt(p)) aimAt(p);
+  if (!touch) { if (downPt) dragged = Math.max(dragged, Math.hypot(p.x - downPt.x, p.y - downPt.y)); if (!btnAt(p)) aimAt(p); return; }
+  const rec = PT.get(e.pointerId); if (!rec) return;
+  rec.drag = Math.max(rec.drag, Math.hypot(p.x - rec.p0.x, p.y - rec.p0.y));
+  if (rec.ball) { if (CB) ballAim(p); }
+  else if (!rec.btn) { lastT = rec.last; dragAim(p); rec.last = lastT; }
 });
+const endPt = e => {
+  const rec = PT.get(e.pointerId); PT.delete(e.pointerId);
+  if (rec && rec.ball) onBall = false;
+  if (!PT.size) { downPt = null; lastT = null; }
+  return rec;
+};
 cv.addEventListener('pointerup', e => {
-  if (state === 'ending') { if (endT > 1.5) state = 'clear'; downPt = null; return; }
-  const p = toWorld(e), b = btnAt(p), touch = e.pointerType !== 'mouse';
-  if (b && downPt && btnAt(downPt) === b) { SFX.click(); b.fn(); }
-  else if (state === 'play' && touch && downPt && !btnAt(downPt) && !onBall && (dragged < 18 || performance.now() - downT < 220)) action();
-  downPt = null; lastT = null; onBall = false;
+  if (state === 'ending') { if (endT > 1.5) state = 'clear'; endPt(e); return; }
+  const p = toWorld(e), b = btnAt(p), touch = e.pointerType !== 'mouse', rec = endPt(e);
+  if (!rec) return;
+  if (b && rec.btn === b) { SFX.click(); b.fn(); return; }
+  if (state === 'play' && touch && !rec.btn) {
+    const quick = performance.now() - rec.t0;
+    // a quick tap anywhere, including on the control ball, uses the power-up / launches; spinning the ball never does
+    if (rec.ball ? (rec.drag < 18 && quick < 350) : (rec.drag < 18 || quick < 220)) action();
+  }
 });
-cv.addEventListener('pointercancel', () => { downPt = null; lastT = null; onBall = false; });
+cv.addEventListener('pointercancel', e => endPt(e));
 }
 addEventListener('keydown', e => {
   keys[e.key] = true;
