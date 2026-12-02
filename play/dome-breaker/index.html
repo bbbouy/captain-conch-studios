@@ -1219,7 +1219,12 @@ function dragAim(p) {
     if (r > 8) { const d = (rx * dy - ry * dx) / (r * 120) * (1 + Math.min(2.5, v * 1.2)); pad.a = Math.atan2(Math.sin(pad.a + d), Math.cos(pad.a + d)); pad.ta = pad.a; } }
   lastT = { x: p.x, y: p.y, t: performance.now() };
 }
-function ballAim(p) { const a = Math.atan2(p.y - CB.y, p.x - CB.x); if (Math.hypot(p.x - CB.x, p.y - CB.y) > 6) { pad.a = a; pad.ta = a; } }
+// trackball: touching never moves the shield; turning your thumb around the ball turns the shield by the same amount
+let ballA = null;
+function ballAim(p) { const d = Math.hypot(p.x - CB.x, p.y - CB.y), a = Math.atan2(p.y - CB.y, p.x - CB.x);
+  if (d < 14) { ballA = null; return; }
+  if (ballA !== null) { const n = pad.a + angDiff(a, ballA); pad.a = Math.atan2(Math.sin(n), Math.cos(n)); pad.ta = pad.a; }
+  ballA = a; }
 const inBall = p => CB && Math.hypot(p.x - CB.x, p.y - CB.y) < CB.r + 40;
 function aimAt(p) { if (Math.hypot(p.x - CX, p.y - CY) > 20) pad.ta = Math.atan2(p.y - CY, p.x - CX); }
 function bindInput() {
@@ -1228,7 +1233,7 @@ cv.addEventListener('pointerdown', e => {
   const p = toWorld(e); downPt = p; downT = performance.now(); dragged = 0;
   if (state === 'play' && !btnAt(p)) {
     if (!touch) action();          // mouse: click = launch / use power-up
-    else if (inBall(p)) { onBall = true; ballAim(p); } else lastT = { x: p.x, y: p.y, t: performance.now() }; // touch: control ball points the shield, drag anywhere else spins the shield at the same speed anywhere, quick tap = action (on release)
+    else if (inBall(p)) { onBall = true; ballA = null; ballAim(p); } else lastT = { x: p.x, y: p.y, t: performance.now() }; // touch: control ball points the shield, drag anywhere else spins the shield at the same speed anywhere, quick tap = action (on release)
   }
 });
 cv.addEventListener('pointermove', e => {
@@ -1242,7 +1247,7 @@ cv.addEventListener('pointerup', e => {
   if (state === 'ending') { if (endT > 1.5) state = 'clear'; downPt = null; return; }
   const p = toWorld(e), b = btnAt(p), touch = e.pointerType !== 'mouse';
   if (b && downPt && btnAt(downPt) === b) { SFX.click(); b.fn(); }
-  else if (state === 'play' && touch && downPt && !btnAt(downPt) && !(onBall && dragged >= 18) && (dragged < 18 || performance.now() - downT < 220)) action();
+  else if (state === 'play' && touch && downPt && !btnAt(downPt) && !onBall && (dragged < 18 || performance.now() - downT < 220)) action();
   downPt = null; lastT = null; onBall = false;
 });
 cv.addEventListener('pointercancel', () => { downPt = null; lastT = null; onBall = false; });
