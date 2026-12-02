@@ -841,7 +841,7 @@ function drawCore() {
   cx.fillStyle = 'rgba(255,255,255,.85)'; cx.beginPath(); cx.arc(CX - 6, CY - 6, 5, 0, TAU); cx.fill();
 }
 function addBtn(x, y, w, h, label, fn, sz, style) {
-  btns.push({ x: x - w / 2, y: y - h / 2, w, h, fn });
+  btns.push({ x: x - w / 2, y: y - h / 2, w, h, fn, label });
   const col = style === 'small' ? 'rgba(255,255,255,.2)' : style === 'pink' ? '#ec4899' : style === 'cyan' ? '#06b6d4' : style === 'green' ? '#22c55e' : style === 'grey' ? 'rgba(255,255,255,.1)' : '#f59e0b';
   cx.fillStyle = col; rr(x - w / 2, y - h / 2, w, h, Math.min(h / 2.4, 26)); cx.fill();
   if (style !== 'small' && style !== 'grey') { cx.fillStyle = 'rgba(255,255,255,.3)'; rr(x - w / 2 + 6, y - h / 2 + 4, w - 12, h / 3, h / 6); cx.fill(); }
@@ -1261,11 +1261,11 @@ cv.addEventListener('pointerup', e => {
   if (state === 'ending') { if (endT > 1.5) state = 'clear'; endPt(e); return; }
   const p = toWorld(e), b = btnAt(p), touch = e.pointerType !== 'mouse', rec = endPt(e);
   if (!rec) return;
-  if (b && rec.btn === b) { SFX.click(); b.fn(); return; }
+  if (b && rec.btn && btnAt(rec.p0) === b) { SFX.click(); b.fn(); return; }
   if (state === 'play' && touch && !rec.btn) {
     const quick = performance.now() - rec.t0;
     // a quick tap anywhere, including on the control ball, uses the power-up / launches; spinning the ball never does
-    if (rec.ball ? (rec.drag < 18 && quick < 350) : (rec.drag < 18 || quick < 220)) action();
+    if (rec.ball ? ((rec.drag < 18 && quick < 350) || balls.some(q => q.stuck)) : (rec.drag < 18 || quick < 220)) action();
   }
 });
 cv.addEventListener('pointercancel', e => endPt(e));
@@ -1329,5 +1329,5 @@ function coverShot(kind, w, h) {
   cx = old; return c.toDataURL('image/png');
 }
 function iconShot(k, sz) { const c = document.createElement('canvas'); c.width = c.height = sz; const old = cx; cx = c.getContext('2d'); cx.fillStyle = PW[k].c; rr(4, 4, sz - 8, sz - 8, sz * 0.22); cx.fill(); cx.strokeStyle = '#fff'; cx.lineWidth = 4; cx.stroke(); icon(k, sz / 2, sz / 2, sz * 0.26, '#fff'); cx = old; return c.toDataURL('image/png'); }
-window.__GB = { set shopTab(v) { shopTab = v; }, playEnding() { stage = NL - 1; clearStars = 3; state = 'ending'; endT = 0; }, get endT() { return endT; }, ENDING, get meter() { return meter; }, get chargeLock() { return chargeLock; }, get blastCount() { return blastCount; }, flash, save, checkGift, get NL() { return NL; }, ST, endRun, toggleMusic, toggleSfx, set selPage(v) { selPage = v; }, coverShot, iconShot, get rings() { return rings; }, get drops() { return drops; }, get parts() { return parts; }, get cv() { return cv; }, get snd() { return Object.keys(BUF).length + "buf/" + Object.keys(HTMLA).length + "html/" + (AC ? AC.state : "noAC") + "/" + musName; }, startStage, update, launch, action, useSlot, addSlot, pad, get state() { return state; }, set state(v) { state = v; }, get bricks() { return bricks; }, get balls() { return balls; }, get lives() { return lives; }, get slots() { return slots; }, get AC() { return AC; }, S, get gift() { return giftPop; }, claimGift, skipTut, get tutStep() { return tutStep; } };
+window.__GB = { get btns() { return btns; }, get scv() { return [SC, OX, OY]; }, set shopTab(v) { shopTab = v; }, playEnding() { stage = NL - 1; clearStars = 3; state = 'ending'; endT = 0; }, get endT() { return endT; }, ENDING, get meter() { return meter; }, get chargeLock() { return chargeLock; }, get blastCount() { return blastCount; }, flash, save, checkGift, get NL() { return NL; }, ST, endRun, toggleMusic, toggleSfx, set selPage(v) { selPage = v; }, coverShot, iconShot, get rings() { return rings; }, get drops() { return drops; }, get parts() { return parts; }, get cv() { return cv; }, get snd() { return Object.keys(BUF).length + "buf/" + Object.keys(HTMLA).length + "html/" + (AC ? AC.state : "noAC") + "/" + musName; }, startStage, update, launch, action, useSlot, addSlot, pad, get state() { return state; }, set state(v) { state = v; }, get bricks() { return bricks; }, get balls() { return balls; }, get lives() { return lives; }, get slots() { return slots; }, get AC() { return AC; }, S, get gift() { return giftPop; }, claimGift, skipTut, get tutStep() { return tutStep; } };
 </script></body></html>
