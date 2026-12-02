@@ -1220,11 +1220,12 @@ function dragAim(p) {
   lastT = { x: p.x, y: p.y, t: performance.now() };
 }
 // trackball: touching never moves the shield; turning your thumb around the ball turns the shield by the same amount
-let ballA = null;
+let ballA = null, ballP = null;
 function ballAim(p) { const d = Math.hypot(p.x - CB.x, p.y - CB.y), a = Math.atan2(p.y - CB.y, p.x - CB.x);
   if (d < 14) { ballA = null; return; }
-  if (ballA !== null) { const n = pad.a + angDiff(a, ballA); pad.a = Math.atan2(Math.sin(n), Math.cos(n)); pad.ta = pad.a; }
-  ballA = a; }
+  const now = performance.now();
+  if (ballA !== null) { const v = Math.hypot(p.x - ballP.x, p.y - ballP.y) / Math.max(8, now - ballP.t), n = pad.a + angDiff(a, ballA) * (1 + Math.min(3, v * 1.5)); pad.a = Math.atan2(Math.sin(n), Math.cos(n)); pad.ta = pad.a; }
+  ballA = a; ballP = { x: p.x, y: p.y, t: now }; }
 const inBall = p => CB && Math.hypot(p.x - CB.x, p.y - CB.y) < CB.r + 40;
 function aimAt(p) { if (Math.hypot(p.x - CX, p.y - CY) > 20) pad.ta = Math.atan2(p.y - CY, p.x - CX); }
 function bindInput() {
