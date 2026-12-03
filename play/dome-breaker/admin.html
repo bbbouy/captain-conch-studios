@@ -1456,8 +1456,8 @@ function drawOver() {
   if (gotCrystals) txt('+ ◆ ' + gotCrystals, W / 2, H / 2 - 72, 24, '#67e8f9');
   let y = H / 2 - 5;
   if (rewardedOK() && !revived) { addBtn(W / 2, y, 320, 60, '▶ Watch ad: +1 shield', () => rewarded(() => { revived = true; S.crystals -= gotCrystals; gotCrystals = 0; lives = 1; resetBall(); state = 'play'; song = 'game'; save(); flash('Keep going!'); }), 22, 'pink'); y += 76; }
-  if (canSkip) { const need = ST[stage].boss ? 3 : 2, key = 'st_' + stage, got = adHave(key), st = stage;
-    addBtn(W / 2, y, 420, 56, '▶ Skip stage: watch ' + need + ' ads (' + got + '/' + need + ')', () => adStep(key, need, () => { S.skip = S.skip || {}; S.skip[st] = 1; SFX.coin(); startStage(st + 1); flash('Stage ' + (st + 1) + ' unlocked!'); }), 20, 'pink'); y += 72; }
+  if (canSkip) { const need = stage + 1 >= 40 ? 3 : stage + 1 > 20 ? 2 : 1, key = 'st_' + stage, got = adHave(key), st = stage;
+    addBtn(W / 2, y, 420, 56, (need > 1 ? '▶ Skip stage: watch ' + need + ' ads (' + got + '/' + need + ')' : '▶ Skip stage: watch 1 ad'), () => adStep(key, need, () => { S.skip = S.skip || {}; S.skip[st] = 1; SFX.coin(); startStage(st + 1); flash('Stage ' + (st + 1) + ' unlocked!'); }), 20, 'pink'); y += 72; }
   addBtn(W / 2, y, 260, 58, 'Try again', () => startStage(stage), 24); y += 70;
   addBtn(W / 2, y, 220, 46, stage === 'daily' ? 'Home' : 'Stages', () => { state = stage === 'daily' ? 'title' : 'select'; }, 20, 'small');
 }
