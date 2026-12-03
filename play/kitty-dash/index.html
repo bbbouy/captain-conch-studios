@@ -48,7 +48,7 @@ function play(k, rate, vol) {
   if (BUF[k] && AC && AC.state === 'running') { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = BUF[k]; s.playbackRate.value = rate || 1; g.gain.value = vol; s.connect(g); g.connect(master); s.start(); return; }
   const h = HTMLA[k]; if (h) try { const c = h.cloneNode(); c.volume = Math.min(1, vol); c.playbackRate = rate || 1; c.play().catch(() => {}); } catch (e) {}
 }
-const STAGE_SONGS = ['song01', 'song02', 'song03', 'song04', 'song05', 'song06', 'song07', 'song08', 'song09', 'song10'];
+const STAGE_SONGS = ['happy', 'flowerbed', 'tigrun', 'happy', 'flowerbed', 'tigrun', 'happy', 'tigrun', 'flowerbed', 'happy'];
 function musicUrl() { if (song === 'menu') return 'music/menu.mp3'; return 'music/' + STAGE_SONGS[stage % 10] + '.mp3'; }
 function stopMusic() { if (musEl) { musEl.pause(); musEl = null; } musName = ''; }
 const MUS = {};
@@ -56,7 +56,7 @@ function music() {
   const want = musicOn() && gest ? musicUrl() : '';
   if (want === musName) return;
   stopMusic(); if (!want) return;
-  const el = MUS[want] || (MUS[want] = Object.assign(new Audio(want), { loop: true, volume: 0.55 }));
+  const el = MUS[want] || (MUS[want] = Object.assign(new Audio(want), { loop: true, volume: 0.6 }));
   try { el.currentTime = 0; } catch (e) {}
   musEl = el; musName = want; el.play().catch(() => { if (musEl === el) { musEl = null; musName = ''; } });
 }
@@ -218,7 +218,7 @@ function update(dt) {
   else P.bonk = 0;
   if (gy !== null && P.vy >= 0 && oy <= gy + 6 && P.y >= gy) { P.y = gy; P.vy = 0; P.on = true; }
   for (const pl of lv.PL) if (P.vy >= 0 && P.x > pl.x - 10 && P.x < pl.x + pl.w + 10 && oy <= pl.y + 4 && P.y >= pl.y) { P.y = pl.y; P.vy = 0; P.on = true; }
-  if (!down) P.slideLock = false; P.slide = P.on && down && !P.slideLock && P.mode !== 'ride'; if (P.slide) { P.slideT += dt; if (P.slideT > 2) { P.slide = false; P.slideLock = true; } } else P.slideT = 0; if (P.slide && Math.random() < 0.5) parts.push({ x: P.x + 12, y: P.y - 2, vx: -60 - Math.random() * 60, vy: -40 - Math.random() * 60, life: 0.35, c: 'rgba(255,255,255,.8)', r: 3 + Math.random() * 3 });
+  if (!down) P.slideLock = false; P.slide = P.on && down && !P.slideLock && P.mode !== 'ride'; if (P.slide) { P.slideT += dt; if (P.slideT > 1) { P.slide = false; P.slideLock = true; } } else P.slideT = 0; if (P.slide && Math.random() < 0.5) parts.push({ x: P.x + 12, y: P.y - 2, vx: -60 - Math.random() * 60, vy: -40 - Math.random() * 60, life: 0.35, c: 'rgba(255,255,255,.8)', r: 3 + Math.random() * 3 });
   if (P.on) { P.drop = false; P.jumps = 0; if (!wasOn) { P.squash = 0.25; play('land', 1, 0.25); } P.dbl = false; P.coyote = 0.09; if (gy !== null && P.y === gy) P.safeX = P.x; }
   // fell
   if (P.y > GROUND + 420) {
@@ -389,29 +389,45 @@ function drawMia(x, y, t, opts) {
   cx.restore();
 }
 function drawCat(x, y, t, opts) {
-  opts = opts || {}; const C = CATS[opts.coat || S.cat] || CATS.orange;
-  const run = opts.air ? 0 : t * 1.3, bob = opts.air || opts.slide ? 0 : Math.abs(Math.sin(run)) * 3;
-  cx.save(); cx.translate(x, y - bob); if (opts.s) cx.scale(opts.s, opts.s); if (opts.slide) cx.scale(1.25, 0.6); else if (opts.air) cx.rotate(-0.15);
-  // tail
-  cx.strokeStyle = C.c; cx.lineWidth = 6; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(-16, -16); cx.quadraticCurveTo(-30, -22 + Math.sin(t * 0.8) * 6, -26, -38 + Math.sin(t * 0.8) * 4); cx.stroke();
-  // legs
+  opts = opts || {}; const coat = opts.coat || S.cat, C = CATS[coat] || CATS.orange, duck = !!opts.slide;
+  const run = opts.air ? 0 : t * 1.3, bob = opts.air || duck ? 0 : Math.abs(Math.sin(run)) * 3;
+  cx.save(); cx.translate(x, y - bob); if (opts.s) cx.scale(opts.s, opts.s); if (opts.air && !duck) cx.rotate(-0.15);
+  const by = duck ? -8 : -15, hx = duck ? 22 : 17, hy = duck ? -13 : -26;   // body height, head position
+  // tail: straight back and low when ducking
+  cx.strokeStyle = C.c; cx.lineWidth = 6; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(-16, by - 1);
+  if (duck) cx.quadraticCurveTo(-28, by - 2, -38, by + 2 + Math.sin(t * 2) * 2); else cx.quadraticCurveTo(-30, -22 + Math.sin(t * 0.8) * 6, -26, -38 + Math.sin(t * 0.8) * 4); cx.stroke();
+  // legs: bent and tucked when ducking
   cx.strokeStyle = C.s; cx.lineWidth = 5;
-  for (const [lx, ph] of [[-10, 0], [10, Math.PI]]) { const a = opts.air ? 0.6 : Math.sin(run + ph) * 0.6; cx.beginPath(); cx.moveTo(lx, -10); cx.lineTo(lx + Math.sin(a) * 8, 0); cx.stroke(); }
-  // body
-  cx.fillStyle = C.c; cx.beginPath(); cx.ellipse(0, -15, 19, 11, 0, 0, TAU); cx.fill();
-  if (opts.coat === 'calico' || (!opts.coat && S.cat === 'calico')) { cx.fillStyle = '#292524'; cx.beginPath(); cx.ellipse(-6, -19, 7, 5, 0.3, 0, TAU); cx.fill(); cx.fillStyle = '#fb923c'; cx.beginPath(); cx.ellipse(6, -12, 6, 4, 0, 0, TAU); cx.fill(); }
-  if (opts.coat === 'galaxy' || (!opts.coat && S.cat === 'galaxy')) { cx.fillStyle = '#fff'; for (let i = 0; i < 5; i++) { cx.beginPath(); cx.arc(-12 + i * 6, -16 + (i % 2) * 5, 1.2, 0, TAU); cx.fill(); } }
-  cx.fillStyle = C.c2; cx.beginPath(); cx.ellipse(6, -10, 10, 5, 0, 0, TAU); cx.fill();
-  // head
-  cx.fillStyle = C.c; cx.beginPath(); cx.arc(17, -26, 11, 0, TAU); cx.fill();
-  cx.beginPath(); cx.moveTo(9, -32); cx.lineTo(10, -44); cx.lineTo(17, -35); cx.fill(); cx.beginPath(); cx.moveTo(20, -36); cx.lineTo(27, -43); cx.lineTo(27, -30); cx.fill();
-  cx.fillStyle = '#fda4af'; cx.beginPath(); cx.moveTo(11, -34); cx.lineTo(11.5, -40); cx.lineTo(15, -35); cx.fill();
-  cx.fillStyle = S.cat === 'black' && !opts.coat || opts.coat === 'black' ? '#facc15' : '#1c1917';
-  cx.beginPath(); cx.ellipse(16, -27, 2, 2.8, 0, 0, TAU); cx.fill(); cx.beginPath(); cx.ellipse(23, -27, 2, 2.8, 0, 0, TAU); cx.fill();
-  cx.fillStyle = '#f472b6'; cx.beginPath(); cx.arc(20.5, -23, 1.6, 0, TAU); cx.fill();
-  cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 1; for (const s of [-1, 1]) { cx.beginPath(); cx.moveTo(24, -22); cx.lineTo(33, -23 + s * 3); cx.stroke(); }
-  // collar + bell
-  cx.strokeStyle = '#ef4444'; cx.lineWidth = 3; cx.beginPath(); cx.arc(15, -24, 9, 0.5, 1.9); cx.stroke(); cx.fillStyle = '#facc15'; cx.beginPath(); cx.arc(12, -15, 2.6, 0, TAU); cx.fill();
+  for (const [lx, ph] of [[-10, 0], [10, Math.PI]]) {
+    if (duck) { const a = Math.sin(t * 2.6 + ph) * 0.5; cx.beginPath(); cx.moveTo(lx, by + 2); cx.lineTo(lx - 5 + a * 4, by + 6); cx.lineTo(lx + 3 + a * 4, 0); cx.stroke(); }
+    else { const a = opts.air ? 0.6 : Math.sin(run + ph) * 0.6; cx.beginPath(); cx.moveTo(lx, -10); cx.lineTo(lx + Math.sin(a) * 8, 0); cx.stroke(); }
+  }
+  // body: long and low when ducking
+  cx.fillStyle = C.c; cx.beginPath(); cx.ellipse(duck ? 2 : 0, by, duck ? 23 : 19, duck ? 7.5 : 11, 0, 0, TAU); cx.fill();
+  if (coat === 'calico') { cx.fillStyle = '#292524'; cx.beginPath(); cx.ellipse(-6, by - 4, 7, duck ? 3.5 : 5, 0.3, 0, TAU); cx.fill(); cx.fillStyle = '#fb923c'; cx.beginPath(); cx.ellipse(6, by + 3, 6, duck ? 3 : 4, 0, 0, TAU); cx.fill(); }
+  if (coat === 'galaxy') { cx.fillStyle = '#fff'; for (let i = 0; i < 5; i++) { cx.beginPath(); cx.arc(-12 + i * 6, by - 1 + (i % 2) * 4, 1.2, 0, TAU); cx.fill(); } }
+  cx.fillStyle = C.c2; cx.beginPath(); cx.ellipse(6, by + 5, 10, duck ? 3 : 5, 0, 0, TAU); cx.fill();
+  // collar: a little red band on the neck, under the head
+  cx.fillStyle = '#ef4444'; cx.save(); cx.translate(hx - 6, hy + 9); cx.rotate(duck ? -0.2 : 0.5); rr(-6, -2, 12, 4, 2); cx.fill(); cx.restore();
+  cx.fillStyle = '#facc15'; cx.beginPath(); cx.arc(hx - 6, hy + 13, 2.4, 0, TAU); cx.fill();
+  // head + ears (ears fold back flat when ducking)
+  cx.fillStyle = C.c; cx.beginPath(); cx.arc(hx, hy, 11, 0, TAU); cx.fill();
+  if (duck) { cx.beginPath(); cx.moveTo(hx - 6, hy - 8); cx.lineTo(hx - 17, hy - 11); cx.lineTo(hx - 2, hy - 11); cx.fill(); cx.beginPath(); cx.moveTo(hx + 1, hy - 10); cx.lineTo(hx - 9, hy - 15); cx.lineTo(hx + 6, hy - 11); cx.fill(); }
+  else { cx.beginPath(); cx.moveTo(hx - 8, hy - 6); cx.lineTo(hx - 7, hy - 18); cx.lineTo(hx, hy - 9); cx.fill(); cx.beginPath(); cx.moveTo(hx + 3, hy - 10); cx.lineTo(hx + 10, hy - 17); cx.lineTo(hx + 10, hy - 4); cx.fill();
+    cx.fillStyle = '#fda4af'; cx.beginPath(); cx.moveTo(hx - 6, hy - 8); cx.lineTo(hx - 5.5, hy - 14); cx.lineTo(hx - 2, hy - 9); cx.fill(); }
+  // cat eyes: almond shape, green, slit pupils
+  const blink = Math.sin(t * 0.29 + 1) > 0.985 ? 0.15 : 1, eyeC = coat === 'black' ? '#facc15' : coat === 'galaxy' ? '#f0abfc' : '#4ade80';
+  for (const ex of [hx - 2, hx + 5.5]) {
+    cx.save(); cx.translate(ex, hy - 1); cx.scale(1, blink);
+    cx.fillStyle = eyeC; cx.beginPath(); cx.moveTo(-3.2, 0); cx.quadraticCurveTo(0, -3.6, 3.2, 0); cx.quadraticCurveTo(0, 3.6, -3.2, 0); cx.fill();
+    cx.fillStyle = '#111'; cx.beginPath(); cx.ellipse(0.4, 0, 0.9, 2.8, 0, 0, TAU); cx.fill();
+    cx.fillStyle = 'rgba(255,255,255,.9)'; cx.beginPath(); cx.arc(1.2, -1.2, 0.7, 0, TAU); cx.fill(); cx.restore();
+  }
+  // nose + wicked little cat grin with a fang
+  cx.fillStyle = '#f472b6'; cx.beginPath(); cx.moveTo(hx + 2.4, hy + 3); cx.lineTo(hx + 5.4, hy + 3); cx.lineTo(hx + 3.9, hy + 4.8); cx.fill();
+  cx.strokeStyle = coat === 'black' ? '#a1a1aa' : '#3b1d0e'; cx.lineWidth = 1.3; cx.lineCap = 'round';
+  cx.beginPath(); cx.moveTo(hx - 2.5, hy + 5); cx.quadraticCurveTo(hx + 0.6, hy + 8.4, hx + 3.9, hy + 5.2); cx.quadraticCurveTo(hx + 7.2, hy + 8.4, hx + 10, hy + 4.2); cx.stroke();
+  cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(hx + 6.5, hy + 6.6); cx.lineTo(hx + 8.1, hy + 6.1); cx.lineTo(hx + 7.4, hy + 8.6); cx.fill();
   cx.restore();
 }
 function drawYarn(x, y, r, t) {
@@ -443,11 +459,11 @@ function drawHills(w, cam) {
     cx.fillStyle = col; cx.beginPath(); cx.moveTo(0, base + 400);
     for (let sx = 0; sx <= VW + 40; sx += 20) {
       const wx = sx + cam * par, y = base - hgt * (0.55 + 0.45 * Math.sin(wx * 0.004 + seed) * Math.sin(wx * 0.0017 + seed * 2));
-      if (w.deco === 'city' || w.deco === 'night') { const b = Math.floor(wx / 70); const bh = 60 + hash(b + seed * 99) * hgt * 1.4; cx.lineTo(sx, base - bh); cx.lineTo(sx + 20, base - bh); }
-      else cx.lineTo(sx, y);
+      cx.lineTo(sx, (w.deco === 'city' || w.deco === 'night') ? base : y);
     }
     cx.lineTo(VW + 40, base + 400); cx.closePath(); cx.fill();
-    if ((w.deco === 'night') && par > 0.3) { for (let sx = -((cam * par) % 70); sx < VW; sx += 70) { const b = Math.floor((sx + cam * par) / 70); const bh = 60 + hash(b + seed * 99) * hgt * 1.4; for (let wy = base - bh + 14; wy < base - 10; wy += 22) for (let wx = 8; wx < 60; wx += 18) if (hash(b * 31 + wy + wx) > 0.45) { cx.fillStyle = 'rgba(253,224,71,.75)'; cx.fillRect(sx + wx, wy, 8, 10); } } }
+    if (w.deco === 'city' || w.deco === 'night') { const off = cam * par, b0 = Math.floor(off / 70) - 1; for (let b = b0; b < b0 + VW / 70 + 3; b++) { const bh = 60 + hash(b + seed * 99) * hgt * 1.4, bx = b * 70 - off; cx.fillRect(bx, base - bh, 70.5, bh + 400); } }
+    if ((w.deco === 'night') && par > 0.3) { const off = cam * par; for (let b = Math.floor(off / 70) - 1; b * 70 - off < VW; b++) { const sx = b * 70 - off; const bh = 60 + hash(b + seed * 99) * hgt * 1.4; for (let wy = base - bh + 14; wy < base - 10; wy += 22) for (let wx = 8; wx < 60; wx += 18) if (hash(b * 31 + wy + wx) > 0.45) { cx.fillStyle = 'rgba(253,224,71,.75)'; cx.fillRect(sx + wx, wy, 8, 10); } } }
   }
   if (w.deco === 'palm' || w.deco === 'beach') { cx.fillStyle = 'rgba(255,255,255,.35)'; for (let sx = -((cam * 0.38) % 60); sx < VW; sx += 60) cx.fillRect(sx, base - 30 + Math.sin(gameT * 2 + sx) * 3, 26, 3); }
 }
@@ -717,7 +733,7 @@ function drawOver() {
 function drawCredits() {
   menuBG(true); panel(VW / 2, VH / 2, Math.min(VW - 30, 640), Math.min(VH - 30, 470));
   txt('Credits', VW / 2, VH / 2 - 190, 46, '#fde047');
-  const L = ['Mia & Mochi: Kitty Dash', 'Music (CC0): Beatscribe and OpenGameArt.org artists', 'annandistance, haruta, Naoki-UtsuP, glitchart, limafresh,', 'Some Weirdo, Tsorthan Grove, SkyleTheFrench, AndyNope', 'Sound effects (CC0): Kenney - kenney.nl', 'Font: Luckiest Guy by Astigmatic'];
+  const L = ['Mia & Mochi: Kitty Dash', 'Music (CC0, OpenGameArt.org): TinyWorlds,', 'Zane Little Music, qubodup', 'Jingles (CC0): Beatscribe', 'Sound effects (CC0): Kenney - kenney.nl', 'Font: Luckiest Guy by Astigmatic'];
   L.forEach((l, i) => txt(l, VW / 2, VH / 2 - 120 + i * 44, i === 0 ? 30 : 17, i === 0 ? '#f9a8d4' : '#fff'));
   addBtn(VW / 2, VH / 2 + 180, 180, 54, 'Close', () => { state = 'title'; }, 26, 'small');
 }
