@@ -1480,7 +1480,7 @@ window.__GB = { get btns() { return btns; }, get scv() { return [SC, OX, OY]; },
   #ml button.alt{background:#a78bfa;color:#fff}#ml #mln{opacity:.9;max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ml input{display:none}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const bar = document.createElement('div'); bar.id = 'ml';
-  bar.innerHTML = '<label>Load my song<input type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac"></label><span id="mln">Music test: load your song, then press PLAY</span><button class="alt" id="mlg">Game music</button>';
+  bar.innerHTML = '<label>Load my song<input type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.aif,.aiff,.flac"></label><span id="mln">Music test: load your song, then press PLAY</span><button class="alt" id="mlg">Game music</button>';
   document.body.appendChild(bar);
   const inp = bar.querySelector('input'), name = bar.querySelector('#mln');
   inp.addEventListener('change', () => {
