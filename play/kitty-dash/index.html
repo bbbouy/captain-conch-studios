@@ -104,7 +104,7 @@ function genLevel(s) {
   const fishLine = (x0, x1, y) => { for (let fx = x0; fx <= x1; fx += 46) F.push({ x: fx, y, got: false }); };
   const fishArc = (x0, w, y, h) => { const n = Math.max(3, Math.round(w / 46)); for (let i = 0; i <= n; i++) { const t = i / n; F.push({ x: x0 + w * t, y: y - Math.sin(t * Math.PI) * h, got: false }); } };
   ground(0, 760, gy); fishLine(380, 700, gy - 40); x = 760;
-  const bellAt = [L * 0.28, L * 0.58, L * 0.86]; let bi = 0, n = 0;
+  const bellAt = [L * (0.1 + r() * 0.16), L * (0.33 + r() * 0.17), L * (0.56 + r() * 0.16)]; let bi = 0, n = 0; const CB = [], cbAt = s >= 3 ? [L * (0.3 + r() * 0.1), L * (0.74 + r() * 0.08)] : [L * (0.36 + r() * 0.12)];
   const powAt = s >= 1 ? [L * 0.4 + r() * 300] : []; if (s >= 4) powAt.push(L * 0.72);
   const kinds = ['flat', 'gap', 'cone', 'slide', 'beeLow', 'step', 'bigGap', 'beeHigh', 'crab', 'plats', 'slide'];
   while (x < L) {
@@ -150,16 +150,17 @@ function genLevel(s) {
       if (wantBell) { BL.push({ x: x + w / 2, y: gy - 330, got: false }); bi++; }
       x += w; ground(x, x + 260, gy); x += 260;
     }
+    if (cbAt.length && x > cbAt[0] && k !== 'bigGap' && k !== 'plats') { CB.push({ x: x - 160, y: gy - 105, got: false }); cbAt.shift(); }
     if (powAt.length && x > powAt[0]) { const kk = ['magnet', 'bubble', 'star'][Math.floor(r() * 3)]; PW.push({ x: x - 120, y: gy - 110, k: kk, got: false }); powAt.shift(); }
   }
   while (bi < 3) { BL.push({ x: x + 120, y: gy - 250, got: false }); bi++; }
   if (gy !== GROUND) { ground(x, x + 220, gy); x += 220; gy = GROUND; }
   ground(x, x + 1400, gy); fishLine(x + 60, x + 300, gy - 40);
-  return { G, PL, HZ, F, BL, PW, TIPS, finish: x + 420, end: x + 1400, v, w: WORLDS[s] };
+  return { G, PL, HZ, F, BL, PW, CB, TIPS, finish: x + 420, end: x + 1400, v, w: WORLDS[s] };
 }
 function startStage(s) {
   stage = s; lv = genLevel(s); lives = 3; fishRun = 0; bellsGot = 0; revived = false; doubled = false; parts = []; pops = []; pow = { magnet: 0, bubble: 0, star: 0 }; spdIn = 0; spdMul = 1; padId = null; slideIn = false; slideId = null;
-  P = { flip: 0, x: 140, y: GROUND, vy: 0, on: true, dbl: false, held: false, inv: 0, safeX: 140, anim: 0, squash: 0, hurtT: 0, win: false };
+  P = { flip: 0, mode: 'mia', modeT: 0, jumps: 0, slideT: 0, slideLock: false, x: 140, y: GROUND, vy: 0, on: true, dbl: false, held: false, inv: 0, safeX: 140, anim: 0, squash: 0, hurtT: 0, win: false };
   cat = { hist: [], x: 90, y: GROUND, jump: 0 };
   camX = 0; tutMsg = ''; tutT = 0; state = 'play'; song = 'stage';
   pops.push({ t: WORLDS[s].n, sub: 'Stage ' + (s + 1), x: 0, y: 0, life: 2.2, big: true });
@@ -178,13 +179,17 @@ function hurt() {
   if (lives <= 0) { state = 'over'; song = 'menu'; play('over'); inter(); }
 }
 let shake = 0;
+// who you are playing: Mia, Mochi (after ringing Mochi's bell) or Mia riding a giant Mochi (after 3 yarn balls)
+const MODES = { mia: { spd: 1, jump: 1, maxJ: 2, h: 64, sh: 28 }, cat: { spd: 1.2, jump: 1.06, maxJ: 3, h: 34, sh: 20 }, ride: { spd: 1.3, jump: 1.12, maxJ: 3, h: 92, sh: 92 } };
+function setMode(m, t) { P.mode = m; P.modeT = t || 0; P.slideT = 0; sparkle(P.x, P.y - 40); burst(P.x, P.y - 30, m === 'cat' ? '#fb923c' : m === 'ride' ? '#f0abfc' : '#fff', 22, 220); play('power', m === 'mia' ? 0.8 : 1.2); cat.hist = []; if (m !== 'mia') pops.push({ t: m === 'cat' ? 'MOCHI TIME!' : 'MOCHI RIDE!', x: P.x, y: P.y - 120, life: 1.5 }); }
 function burst(x, y, c, n, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = (sp || 160) * (0.4 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, life: 0.6 + Math.random() * 0.4, c, r: 3 + Math.random() * 4 }); } }
 function sparkle(x, y) { for (let i = 0; i < 10; i++) { const a = Math.random() * TAU; parts.push({ x, y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120 + 40, life: 0.5 + Math.random() * 0.3, c: `hsl(${40 + Math.random() * 300},100%,75%)`, r: 2 + Math.random() * 3, star: true }); } }
 function jumpPress() {
   if (state !== 'play' || P.win) return;
   P.held = true;
-  if (P.on || P.coyote > 0) { P.vy = -JUMP; P.on = false; P.coyote = 0; play('jump', 1, 0.7); P.squash = -0.2; }
-  else if (!P.dbl) { P.dbl = true; P.vy = -JUMP2; P.flip = 0.5; play('jump2', 1.25, 0.8); sparkle(P.x - 20, P.y - 10); cat.jump = 0.5; }
+  const M = MODES[P.mode];
+  if (P.on || P.coyote > 0) { P.vy = -JUMP * M.jump; P.on = false; P.coyote = 0; P.jumps = 1; play('jump', P.mode === 'cat' ? 1.4 : P.mode === 'ride' ? 0.8 : 1, 0.7); P.squash = -0.2; }
+  else if (P.jumps < M.maxJ) { P.jumps++; P.dbl = true; P.vy = -JUMP2 * M.jump; P.flip = 0.5; play('jump2', P.mode === 'cat' ? 1.6 : 1.25, 0.8); sparkle(P.x - 20, P.y - 10); cat.jump = 0.5; }
 }
 function jumpRelease() { P.held = false; if (P.vy < -380) P.vy = -380; }
 
@@ -197,7 +202,8 @@ function update(dt) {
   if (shake > 0) shake -= dt;
   if (state !== 'play') return;
   const want = (keyR ? 1 : 0) - (keyL ? 1 : 0) || spdIn; spdMul += ((want > 0 ? 1.4 : want < 0 ? 0.55 : 1) - spdMul) * Math.min(1, dt * 6);
-  const sp = lv.v * spdMul * (pow.star > 0 ? 1.35 : 1) * (P.win ? 0.6 : 1);
+  if (P.modeT > 0 && !P.win) { P.modeT -= dt; if (P.modeT <= 0) setMode('mia'); }
+  const sp = lv.v * spdMul * MODES[P.mode].spd * (pow.star > 0 ? 1.35 : 1) * (P.win ? 0.6 : 1);
   for (const k in pow) if (pow[k] > 0 && k !== 'bubble') pow[k] = Math.max(0, pow[k] - dt);
   P.inv = Math.max(0, P.inv - dt); P.hurtT = Math.max(0, P.hurtT - dt); P.coyote = Math.max(0, (P.coyote || 0) - dt);
   const ox = P.x, oy = P.y;
@@ -212,8 +218,8 @@ function update(dt) {
   else P.bonk = 0;
   if (gy !== null && P.vy >= 0 && oy <= gy + 6 && P.y >= gy) { P.y = gy; P.vy = 0; P.on = true; }
   for (const pl of lv.PL) if (P.vy >= 0 && P.x > pl.x - 10 && P.x < pl.x + pl.w + 10 && oy <= pl.y + 4 && P.y >= pl.y) { P.y = pl.y; P.vy = 0; P.on = true; }
-  P.slide = P.on && down; if (P.slide && Math.random() < 0.5) parts.push({ x: P.x + 12, y: P.y - 2, vx: -60 - Math.random() * 60, vy: -40 - Math.random() * 60, life: 0.35, c: 'rgba(255,255,255,.8)', r: 3 + Math.random() * 3 });
-  if (P.on) { P.drop = false; if (!wasOn) { P.squash = 0.25; play('land', 1, 0.25); } P.dbl = false; P.coyote = 0.09; if (gy !== null && P.y === gy) P.safeX = P.x; }
+  if (!down) P.slideLock = false; P.slide = P.on && down && !P.slideLock && P.mode !== 'ride'; if (P.slide) { P.slideT += dt; if (P.slideT > 2) { P.slide = false; P.slideLock = true; } } else P.slideT = 0; if (P.slide && Math.random() < 0.5) parts.push({ x: P.x + 12, y: P.y - 2, vx: -60 - Math.random() * 60, vy: -40 - Math.random() * 60, life: 0.35, c: 'rgba(255,255,255,.8)', r: 3 + Math.random() * 3 });
+  if (P.on) { P.drop = false; P.jumps = 0; if (!wasOn) { P.squash = 0.25; play('land', 1, 0.25); } P.dbl = false; P.coyote = 0.09; if (gy !== null && P.y === gy) P.safeX = P.x; }
   // fell
   if (P.y > GROUND + 420) {
     if (pow.bubble > 0) { pow.bubble = 0; P.vy = -1100; P.y = GROUND + 200; play('bop', 1.4); burst(P.x, P.y, '#7dd3fc', 14); }
@@ -221,13 +227,13 @@ function update(dt) {
       lives--; play('hurt', 0.8); shake = 0.3;
       if (lives <= 0) { state = 'over'; song = 'menu'; play('over'); inter(); return; }
       const sx = respawnX();
-      P.x = sx; P.y = groundAt(sx) || GROUND; P.vy = 0; P.inv = 2; P.on = true; cat.hist = []; P.flip = 0; camX = sx - VW / zoomW() * 0.28; P.dbl = false;
+      P.x = sx; P.y = groundAt(sx) || GROUND; P.vy = 0; P.inv = 2; P.on = true; cat.hist = []; P.flip = 0; camX = sx - VW / zoomW() * 0.28; P.dbl = false; P.jumps = 0;
     }
   }
   // hazards
-  const px0 = P.x - 14, px1 = P.x + 14, py0 = P.y - (P.slide ? 28 : 64), py1 = P.y;
+  const MM = MODES[P.mode], px0 = P.x - (P.mode === 'ride' ? 30 : 14), px1 = P.x + (P.mode === 'mia' ? 14 : 30), py0 = P.y - (P.slide ? MM.sh : MM.h), py1 = P.y;
   for (const h of lv.HZ) {
-    if (h.alive === false) continue;
+    if (h.alive === false || h.gone) continue;
     if (h.k === 'bee') { h.y = h.by + Math.sin(gameT * 4 + h.ph) * h.amp; }
     if (h.vx) { h.x += h.vx * dt; if (h.x < h.x0 || h.x > h.x1) h.vx *= -1; }
     let hx0, hx1, hy0, hy1;
@@ -236,6 +242,7 @@ function update(dt) {
     else { hx0 = h.x - h.w / 2; hx1 = h.x + h.w / 2; hy0 = h.y - h.h; hy1 = h.y; }
     if (px1 > hx0 && px0 < hx1 && py1 > hy0 && py0 < hy1) {
       const stomp = h.alive !== undefined && P.vy > 0 && oy <= hy0 + 12;
+      if (P.mode === 'ride' && !h.gone) { h.alive = false; h.gone = true; play('bop', 0.8); burst(h.x, h.y - 20, '#f0abfc', 16); fishRun += 5; pops.push({ t: '+5', x: h.x, y: h.y - 40, life: 0.8 }); continue; }
       if (stomp || (pow.star > 0 && h.alive !== undefined)) { h.alive = false; P.vy = stomp ? -640 : P.vy; P.dbl = false; play('bop'); burst(h.x, hy0 + 10, '#fde047', 12); fishRun += 5; pops.push({ t: '+5', x: h.x, y: hy0, life: 0.8 }); }
       else if (pow.star > 0) { }
       else hurt();
@@ -247,7 +254,8 @@ function update(dt) {
     if (pow.magnet > 0) { const dx = P.x - f.x, dy = P.y - 34 - f.y, d = Math.hypot(dx, dy); if (d < 260 && d > 1) { f.x += dx / d * 600 * dt; f.y += dy / d * 600 * dt; } }
     if (Math.abs(f.x - P.x) < 28 && f.y > P.y - 80 && f.y < P.y + 12) { f.got = true; fishRun++; play('fish', 1 + (fishRun % 8) * 0.04, 0.5); }
   }
-  for (const b of lv.BL) if (!b.got && Math.abs(b.x - P.x) < 34 && b.y > P.y - 96 && b.y < P.y + 20) { b.got = true; bellsGot++; play('bell'); sparkle(b.x, b.y); burst(b.x, b.y, '#fde047', 16); pops.push({ t: 'Bell ' + bellsGot + '/3!', x: b.x, y: b.y - 30, life: 1.2 }); }
+  for (const b of lv.BL) if (!b.got && Math.abs(b.x - P.x) < 34 && b.y > P.y - 96 && b.y < P.y + 20) { b.got = true; bellsGot++; play('bell', 0.9); sparkle(b.x, b.y); burst(b.x, b.y, '#e879f9', 16); pops.push({ t: 'Yarn ' + bellsGot + '/3!', x: b.x, y: b.y - 30, life: 1.2 }); if (bellsGot === 3) setMode('ride', 10); else if (!S.seen3) { S.seen3 = 1; tutMsg = 'yarn'; tutT = 3.4; } }
+  for (const c of lv.CB) if (!c.got && Math.abs(c.x - P.x) < 34 && c.y > P.y - 96 && c.y < P.y + 20 && P.mode === 'mia') { c.got = true; play('bell', 1.3); setMode('cat', 12); if (!S.seenCat) { S.seenCat = 1; tutMsg = 'cat'; tutT = 3.4; } }
   for (const w of lv.PW) if (!w.got && Math.abs(w.x - P.x) < 32 && w.y > P.y - 90 && w.y < P.y + 20) {
     w.got = true; play('power');
     if (w.k === 'magnet') { pow.magnet = 9; pops.push({ t: 'Catnip Magnet!', x: w.x, y: w.y - 30, life: 1.4 }); }
@@ -320,6 +328,13 @@ function fishIcon(x, y, s, c) {
   cx.fillStyle = 'rgba(255,255,255,.55)'; cx.beginPath(); cx.ellipse(-2, -2, 5, 2.5, 0, 0, TAU); cx.fill();
   cx.fillStyle = '#0f172a'; cx.beginPath(); cx.arc(-6, -1.5, 1.8, 0, TAU); cx.fill(); cx.restore();
 }
+function yarnIcon(x, y, s, on) {
+  cx.save(); cx.translate(x, y); cx.scale(s, s);
+  const g = cx.createRadialGradient(-4, -4, 1, 0, 0, 12); g.addColorStop(0, on ? '#f5d0fe' : '#d1d5db'); g.addColorStop(1, on ? '#c026d3' : '#6b7280');
+  cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, 11, 0, TAU); cx.fill();
+  cx.strokeStyle = on ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.3)'; cx.lineWidth = 1.5; for (let i = 0; i < 3; i++) { cx.beginPath(); cx.ellipse(0, 0, 9, 3 + i * 3, 0.7 + i * 0.6, 0, TAU); cx.stroke(); }
+  cx.strokeStyle = on ? '#d946ef' : '#6b7280'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(8, 7); cx.quadraticCurveTo(14, 12, 18, 9); cx.stroke(); cx.restore();
+}
 function bellIcon(x, y, s, on) {
   cx.save(); cx.translate(x, y); cx.scale(s, s);
   const g = cx.createLinearGradient(-12, -14, 12, 14); g.addColorStop(0, on ? '#fef08a' : '#9ca3af'); g.addColorStop(1, on ? '#f59e0b' : '#4b5563');
@@ -375,8 +390,8 @@ function drawMia(x, y, t, opts) {
 }
 function drawCat(x, y, t, opts) {
   opts = opts || {}; const C = CATS[opts.coat || S.cat] || CATS.orange;
-  const run = opts.air ? 0 : t * 1.3, bob = opts.air ? 0 : Math.abs(Math.sin(run)) * 3;
-  cx.save(); cx.translate(x, y - bob); if (opts.s) cx.scale(opts.s, opts.s);
+  const run = opts.air ? 0 : t * 1.3, bob = opts.air || opts.slide ? 0 : Math.abs(Math.sin(run)) * 3;
+  cx.save(); cx.translate(x, y - bob); if (opts.s) cx.scale(opts.s, opts.s); if (opts.slide) cx.scale(1.25, 0.6); else if (opts.air) cx.rotate(-0.15);
   // tail
   cx.strokeStyle = C.c; cx.lineWidth = 6; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(-16, -16); cx.quadraticCurveTo(-30, -22 + Math.sin(t * 0.8) * 6, -26, -38 + Math.sin(t * 0.8) * 4); cx.stroke();
   // legs
@@ -473,7 +488,7 @@ function drawGround(w) {
   }
 }
 function drawHaz(h) {
-  if (h.alive === false) return;
+  if (h.alive === false || h.gone) return;
   cx.save(); cx.translate(h.x, h.y);
   if (h.k === 'bar') { cx.restore(); drawBar(h); return; }
   if (h.k === 'cone') { cx.fillStyle = '#f97316'; cx.beginPath(); cx.moveTo(-16, 0); cx.lineTo(0, -40); cx.lineTo(16, 0); cx.fill(); cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(-9, -16); cx.lineTo(9, -16); cx.lineTo(6, -24); cx.lineTo(-6, -24); cx.fill(); cx.fillStyle = '#c2410c'; rr(-19, -4, 38, 6, 3); cx.fill(); }
@@ -528,16 +543,20 @@ function drawWorld2() {
   drawYarn(Math.max(yx, Math.min(P.x + 420, fx + 900)), GROUND - 22 + (stage === NL - 1 && P.win ? -Math.min(endT, 1) * 30 : 0), 20, gameT);
   // fish, bells, power-ups
   for (const f of lv.F) if (!f.got && f.x > camX - 30 && f.x < camX + VW + 30) itemIcon(lv.w.item, f.x, f.y + Math.sin(gameT * 4 + f.x) * 3, 1.15);
-  for (const b of lv.BL) if (!b.got && b.x > camX - 40 && b.x < camX + VW + 40) { cx.fillStyle = 'rgba(253,224,71,.25)'; cx.beginPath(); cx.arc(b.x, b.y, 28 + Math.sin(gameT * 5) * 4, 0, TAU); cx.fill(); bellIcon(b.x, b.y + Math.sin(gameT * 3) * 4, 1.4, true); }
+  for (const b of lv.BL) if (!b.got && b.x > camX - 40 && b.x < camX + VW + 40) { cx.fillStyle = 'rgba(232,121,249,.25)'; cx.beginPath(); cx.arc(b.x, b.y, 30 + Math.sin(gameT * 5) * 4, 0, TAU); cx.fill(); yarnIcon(b.x, b.y + Math.sin(gameT * 3) * 4, 1.5, true); }
+  for (const c of lv.CB) if (!c.got && c.x > camX - 40 && c.x < camX + VW + 40) { cx.fillStyle = 'rgba(251,146,60,.28)'; cx.beginPath(); cx.arc(c.x, c.y, 28 + Math.sin(gameT * 6) * 4, 0, TAU); cx.fill(); bellIcon(c.x, c.y + Math.sin(gameT * 4) * 4, 1.3, true); cx.strokeStyle = '#ef4444'; cx.lineWidth = 4; cx.beginPath(); cx.arc(c.x, c.y - 26, 12, 0.3, Math.PI - 0.3, true); cx.stroke(); }
   for (const p of lv.PW) if (!p.got && p.x > camX - 40 && p.x < camX + VW + 40) powIcon(p.k, p.x, p.y + Math.sin(gameT * 3) * 5, 1.1 + Math.sin(gameT * 6) * 0.05);
   for (const h of lv.HZ) if (h.x > camX - 60 && h.x < camX + VW + 60) drawHaz(h);
   // cat + Mia
-  const catAir = cat.y < (groundAt(cat.x) ?? cat.y) - 4;
-  drawCat(cat.x, cat.y - (cat.jump > 0 ? Math.sin((0.5 - cat.jump) / 0.5 * Math.PI) * 30 : 0), P.anim, { air: catAir || cat.jump > 0 });
+  const catAir = cat.y < (groundAt(cat.x) ?? cat.y) - 4, fy = cat.y - (cat.jump > 0 ? Math.sin((0.5 - cat.jump) / 0.5 * Math.PI) * 30 : 0);
+  if (P.mode === 'mia') drawCat(cat.x, fy, P.anim, { air: catAir || cat.jump > 0 });
+  else if (P.mode === 'cat') drawMia(cat.x - 6, fy, P.anim, { air: catAir });
   if (!(P.inv > 0 && Math.floor(gameT * 14) % 2)) {
     if (pow.star > 0) { cx.save(); cx.globalAlpha = 0.5; cx.fillStyle = `hsl(${gameT * 400 % 360},100%,70%)`; cx.beginPath(); cx.arc(P.x, P.y - 36, 46, 0, TAU); cx.fill(); cx.restore(); }
-    if (P.flip > 0) { cx.save(); cx.translate(P.x, P.y - 40); cx.rotate((1 - P.flip / 0.5) * TAU); cx.translate(-P.x, -(P.y - 40)); }
-    if (P.slide) { cx.save(); cx.translate(P.x + 10, P.y); cx.rotate(-1.2); cx.translate(-(P.x + 10), -P.y); drawMia(P.x + 10, P.y, 0, { air: true, hurt: P.hurtT > 0 }); cx.restore(); }
+    if (P.flip > 0) { cx.save(); const fh = P.mode === 'cat' ? 20 : P.mode === 'ride' ? 50 : 40; cx.translate(P.x, P.y - fh); cx.rotate((1 - P.flip / 0.5) * TAU); cx.translate(-P.x, -(P.y - fh)); }
+    if (P.mode === 'cat') drawCat(P.x - 14, P.y, P.anim, { s: 1.35, air: !P.on, slide: P.slide });
+    else if (P.mode === 'ride') { drawCat(P.x - 30, P.y, P.anim * 0.8, { s: 2.6, air: !P.on }); drawMia(P.x - 34, P.y - 44 + (P.on ? Math.abs(Math.sin(P.anim * 1.04)) * -5 : 0), P.anim, { air: true, s: 0.95 }); }
+    else if (P.slide) { cx.save(); cx.translate(P.x + 10, P.y); cx.rotate(-1.2); cx.translate(-(P.x + 10), -P.y); drawMia(P.x + 10, P.y, 0, { air: true, hurt: P.hurtT > 0 }); cx.restore(); }
     else drawMia(P.x, P.y, P.anim, { air: !P.on, squash: P.squash, hurt: P.hurtT > 0 });
     if (P.flip > 0) cx.restore();
     if (pow.bubble > 0) { cx.strokeStyle = 'rgba(186,230,253,.9)'; cx.lineWidth = 3; cx.fillStyle = 'rgba(186,230,253,.18)'; cx.beginPath(); cx.arc(P.x, P.y - 40, 50, 0, TAU); cx.fill(); cx.stroke(); }
@@ -555,11 +574,12 @@ function drawHUD() {
   cx.fillStyle = 'rgba(40,20,70,.45)'; rr(10, T - 6, 330, 64, 22); cx.fill();
   for (let i = 0; i < 3; i++) heart(36 + i * 34, T + 18, 1.3, i < lives);
   itemIcon(lv.w.item, 150, T + 18, 1.2); txt('' + fishRun, 176, T + 19, 26, '#fff', 'left');
-  for (let i = 0; i < 3; i++) bellIcon(262 + i * 28, T + 18, 0.85, i < bellsGot);
+  for (let i = 0; i < 3; i++) yarnIcon(262 + i * 28, T + 18, 1, i < bellsGot);
   // progress
   const pr = clamp((P.x - 140) / (lv.finish - 140), 0, 1);
   cx.fillStyle = 'rgba(40,20,70,.45)'; rr(20, T + 38, 310, 10, 5); cx.fill(); cx.fillStyle = '#f472b6'; rr(20, T + 38, 310 * pr, 10, 5); cx.fill();
   drawYarn(332, T + 43, 7, gameT);
+  if (P.modeT > 0) { const mx = VW / 2, my = 26; cx.fillStyle = 'rgba(40,20,70,.55)'; rr(mx - 120, my - 18, 240, 36, 18); cx.fill(); cx.fillStyle = P.mode === 'cat' ? '#fb923c' : '#e879f9'; rr(mx - 112, my - 10, 224 * clamp(P.modeT / (P.mode === 'cat' ? 12 : 10), 0, 1), 20, 10); cx.fill(); txt(P.mode === 'cat' ? 'MOCHI TIME' : 'MOCHI RIDE', mx, my, 18, '#fff'); }
   // powers
   let px = 20; for (const k of ['magnet', 'bubble', 'star']) if (pow[k] > 0) { powIcon(k, px + 20, T + 86, 0.9); if (k !== 'bubble') { cx.fillStyle = '#fff'; rr(px + 2, T + 108, 36 * Math.min(1, pow[k] / (k === 'magnet' ? 9 : 5)), 4, 2); cx.fill(); } px += 46; }
   // buttons
@@ -573,7 +593,7 @@ function drawHUD() {
   // tutorial
   if (tutT > 0 && tutMsg) {
     const a = clamp(tutT, 0, 1), tap = isTouch() ? 'Tap' : 'Click (or press Space)';
-    const m = { tap: tap + ' to JUMP!', double: tap + ' again in the air: Mochi gives you a DOUBLE JUMP!', bop: 'Land on bees and critters to BOP them!', slide: isTouch() ? 'Hold SLIDE to slide under things!' : 'Hold Down to SLIDE under things!', speed: isTouch() ? 'Hold SLOW or FAST at the bottom to change speed!' : 'Hold Left to slow down, Right to run faster!' }[tutMsg];
+    const m = { tap: tap + ' to JUMP!', double: tap + ' again in the air: Mochi gives you a DOUBLE JUMP!', bop: 'Land on bees and critters to BOP them!', yarn: 'Get all 3 yarn balls to RIDE Mochi!', cat: 'You are Mochi! Triple jump and fit under things!', slide: isTouch() ? 'Hold SLIDE to slide under things!' : 'Hold Down to SLIDE under things!', speed: isTouch() ? 'Hold SLOW or FAST at the bottom to change speed!' : 'Hold Left to slow down, Right to run faster!' }[tutMsg];
     cx.globalAlpha = a; cx.fillStyle = 'rgba(40,20,70,.7)'; rr(VW / 2 - Math.min(VW - 40, 620) / 2, VH * 0.42 - 34, Math.min(VW - 40, 620), 68, 22); cx.fill();
     txt(m, VW / 2, VH * 0.42, m.length > 34 ? (VW < 700 ? 19 : 24) : 32, '#fff'); cx.globalAlpha = 1;
   }
@@ -628,13 +648,13 @@ function drawSelect() {
   menuBG(true); fishTag();
   const port = VH > VW * 1.1;
   txt('Choose a world', VW / 2, port ? 110 : 60, port ? 48 : 44, '#fde047');
-  const tot = S.stars.reduce((a, b) => a + (b || 0), 0); bellIcon(VW / 2 - 50, port ? 160 : 104, 0.9, true); txt(tot + ' / 30', VW / 2 - 30, port ? 161 : 105, 26, '#fff', 'left');
+  const tot = S.stars.reduce((a, b) => a + (b || 0), 0); yarnIcon(VW / 2 - 50, port ? 160 : 104, 1.1, true); txt(tot + ' / 30', VW / 2 - 30, port ? 161 : 105, 26, '#fff', 'left');
   const cols = port ? 2 : 5, cw = port ? 250 : 168, ch = port ? 124 : 170, x0 = VW / 2 - (cols - 1) * (cw + 14) / 2, y0 = port ? 250 : 210;
   for (let i = 0; i < NL; i++) {
     const c = i % cols, r = Math.floor(i / cols), x = x0 + c * (cw + 14), y = y0 + r * (ch + 14), ok = unlocked(i), w = WORLDS[i];
     const g = cx.createLinearGradient(0, y - ch / 2, 0, y + ch / 2); g.addColorStop(0, w.sky[0]); g.addColorStop(1, w.sky[1]);
     cx.fillStyle = ok ? g : 'rgba(255,255,255,.12)'; rr(x - cw / 2, y - ch / 2, cw, ch, 22); cx.fill();
-    if (ok) { cx.fillStyle = w.top; rr(x - cw / 2, y + ch / 2 - 34, cw, 34, 14); cx.fill(); txt('' + (i + 1), x, y - ch * 0.18, 46, '#fff'); txt(w.n, x, y + ch * 0.12, 18, '#fff'); for (let k = 0; k < 3; k++) bellIcon(x - 30 + k * 30, y + ch / 2 - 18, 0.75, k < (S.stars[i] || 0)); btns.push({ x: x - cw / 2, y: y - ch / 2, w: cw, h: ch, fn: () => startStage(i), label: 'stage' + (i + 1) }); }
+    if (ok) { cx.fillStyle = w.top; rr(x - cw / 2, y + ch / 2 - 34, cw, 34, 14); cx.fill(); txt('' + (i + 1), x, y - ch * 0.18, 46, '#fff'); txt(w.n, x, y + ch * 0.12, 18, '#fff'); for (let k = 0; k < 3; k++) yarnIcon(x - 30 + k * 30, y + ch / 2 - 18, 0.9, k < (S.stars[i] || 0)); btns.push({ x: x - cw / 2, y: y - ch / 2, w: cw, h: ch, fn: () => startStage(i), label: 'stage' + (i + 1) }); }
     else { lockIcon(x, y - 8, 1.2); txt(w.n, x, y + ch * 0.28, 16, 'rgba(255,255,255,.5)'); }
   }
   addBtn(VW / 2, port ? VH - 70 : VH - 46, 180, 56, 'Back', () => { state = 'title'; }, 26, 'small');
@@ -676,7 +696,7 @@ function drawClear() {
   cx.fillStyle = 'rgba(30,10,50,.5)'; cx.fillRect(0, 0, VW, VH);
   panel(VW / 2, VH / 2, 440, 440);
   txt(bellsGot === 3 ? 'PURRFECT!' : 'Stage clear!', VW / 2, VH / 2 - 170, 46, '#fde047');
-  for (let i = 0; i < 3; i++) { const on = i < bellsGot; bellIcon(VW / 2 - 70 + i * 70, VH / 2 - 100 + (i === 1 ? -10 : 0), on ? 2 : 1.6, on); }
+  for (let i = 0; i < 3; i++) { const on = i < bellsGot; yarnIcon(VW / 2 - 70 + i * 70, VH / 2 - 100 + (i === 1 ? -10 : 0), on ? 2.4 : 1.9, on); }
   coinIcon(VW / 2 - 50, VH / 2 - 24, 1.6); txt('+' + resultFish, VW / 2 - 20, VH / 2 - 22, 34, '#fff', 'left');
   let y = VH / 2 + 44;
   if (rewardedOK() && !doubled && resultFish > 0) { addBtn(VW / 2, y, 320, 54, '▶ Watch ad: double coins', () => rewarded(() => { S.fish += resultFish; resultFish *= 2; doubled = true; save(); play('bell'); }), 20, 'pink'); y += 68; }
@@ -803,5 +823,5 @@ async function boot() {
   requestAnimationFrame(() => requestAnimationFrame(() => { try { if (B) B.platform.sendMessage('game_ready'); } catch (e) {} }));
 }
 boot();
-window.__KD = { set down(v) { keyD = v; }, get btns() { return btns; }, get state() { return state; }, set state(v) { state = v; }, get P() { return P; }, get lv() { return lv; }, get lives() { return lives; }, set lives(v) { lives = v; }, get view() { return [SC, VW, VH, DPR]; }, S, startStage, update, jumpPress, jumpRelease, get bells() { return bellsGot; }, get fish() { return fishRun; }, set shopTab(v) { shopTab = v; }, get camX() { return camX; }, pow, finishStage };
+window.__KD = { setMode, set down(v) { keyD = v; }, get btns() { return btns; }, get state() { return state; }, set state(v) { state = v; }, get P() { return P; }, get lv() { return lv; }, get lives() { return lives; }, set lives(v) { lives = v; }, get view() { return [SC, VW, VH, DPR]; }, S, startStage, update, jumpPress, jumpRelease, get bells() { return bellsGot; }, get fish() { return fishRun; }, set shopTab(v) { shopTab = v; }, get camX() { return camX; }, pow, finishStage };
 </script></body></html>
