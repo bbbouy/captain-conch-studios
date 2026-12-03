@@ -94,7 +94,7 @@ const NL = 10;
 
 // ---------- level ----------
 let stage = 0, lv = null, P = null, cat = null, camX = 0, parts = [], pops = [], lives = 3, fishRun = 0, bellsGot = 0, state = 'loading', revived = false, resultFish = 0, doubled = false, tutMsg = '', tutT = 0, endT = 0;
-let pow = { magnet: 0, bubble: 0, star: 0 };
+let pow = { magnet: 0, bubble: 0, star: 0 }, spdIn = 0, spdMul = 1, keyL = false, keyR = false, padId = null;
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 function genLevel(s) {
   const r = rng(9001 + s * 7919), v = 285 + s * 11, L = 7600 + s * 1250, d = 0.2 + s * 0.08;
@@ -117,6 +117,7 @@ function genLevel(s) {
     if (s === 0 && n === 1) TIPS.push({ x: x - 260, t: 'tap' });
     if (s === 0 && n === 5) TIPS.push({ x: x - 240, t: 'double' });
     if (s === 0 && n === 4) TIPS.push({ x: x - 200, t: 'bop' });
+    if (s === 0 && n === 8) TIPS.push({ x: x - 200, t: 'speed' });
     if (k === 'flat') {
       const w = 260 + r() * 260; ground(x, x + w, gy); fishLine(x + 40, x + w - 40, gy - 40);
       if (wantBell) { BL.push({ x: x + w / 2, y: gy - 250, got: false }); bi++; F.push({ x: x + w / 2 - 50, y: gy - 170, got: false }, { x: x + w / 2 + 50, y: gy - 170, got: false }); }
@@ -154,11 +155,17 @@ function genLevel(s) {
   return { G, PL, HZ, F, BL, PW, TIPS, finish: x + 420, end: x + 1400, v, w: WORLDS[s] };
 }
 function startStage(s) {
-  stage = s; lv = genLevel(s); lives = 3; fishRun = 0; bellsGot = 0; revived = false; doubled = false; parts = []; pops = []; pow = { magnet: 0, bubble: 0, star: 0 };
-  P = { x: 140, y: GROUND, vy: 0, on: true, dbl: false, held: false, inv: 0, safeX: 140, anim: 0, squash: 0, hurtT: 0, win: false };
+  stage = s; lv = genLevel(s); lives = 3; fishRun = 0; bellsGot = 0; revived = false; doubled = false; parts = []; pops = []; pow = { magnet: 0, bubble: 0, star: 0 }; spdIn = 0; spdMul = 1; padId = null;
+  P = { flip: 0, x: 140, y: GROUND, vy: 0, on: true, dbl: false, held: false, inv: 0, safeX: 140, anim: 0, squash: 0, hurtT: 0, win: false };
   cat = { hist: [], x: 90, y: GROUND, jump: 0 };
   camX = 0; tutMsg = ''; tutT = 0; state = 'play'; song = 'stage';
   pops.push({ t: WORLDS[s].n, sub: 'Stage ' + (s + 1), x: 0, y: 0, life: 2.2, big: true });
+}
+function respawnX() {
+  const hzNear = x => lv.HZ.some(h => h.alive !== false && h.x > x - 40 && h.x < x + 260);
+  let sx = P.safeX - 280;
+  for (let i = 0; i < 80; i++) { const g = groundAt(sx); if (g !== null && groundAt(sx + 200) === g && groundAt(sx - 20) === g && !hzNear(sx)) break; sx -= 20; }
+  if (sx < 140) sx = 140; return sx;
 }
 function groundAt(x) { for (const g of lv.G) if (x >= g.x0 && x <= g.x1) return g.y; return null; }
 function hurt() {
@@ -174,7 +181,7 @@ function jumpPress() {
   if (state !== 'play' || P.win) return;
   P.held = true;
   if (P.on || P.coyote > 0) { P.vy = -JUMP; P.on = false; P.coyote = 0; play('jump', 1, 0.7); P.squash = -0.2; }
-  else if (!P.dbl) { P.dbl = true; P.vy = -JUMP2; play('jump2', 1.25, 0.8); sparkle(P.x - 20, P.y - 10); cat.jump = 0.5; }
+  else if (!P.dbl) { P.dbl = true; P.vy = -JUMP2; P.flip = 0.5; play('jump2', 1.25, 0.8); sparkle(P.x - 20, P.y - 10); cat.jump = 0.5; }
 }
 function jumpRelease() { P.held = false; if (P.vy < -380) P.vy = -380; }
 
@@ -186,11 +193,12 @@ function update(dt) {
   pops = pops.filter(q => q.life > 0);
   if (shake > 0) shake -= dt;
   if (state !== 'play') return;
-  const sp = lv.v * (pow.star > 0 ? 1.35 : 1) * (P.win ? 0.6 : 1);
+  const want = (keyR ? 1 : 0) - (keyL ? 1 : 0) || spdIn; spdMul += ((want > 0 ? 1.4 : want < 0 ? 0.55 : 1) - spdMul) * Math.min(1, dt * 6);
+  const sp = lv.v * spdMul * (pow.star > 0 ? 1.35 : 1) * (P.win ? 0.6 : 1);
   for (const k in pow) if (pow[k] > 0 && k !== 'bubble') pow[k] = Math.max(0, pow[k] - dt);
   P.inv = Math.max(0, P.inv - dt); P.hurtT = Math.max(0, P.hurtT - dt); P.coyote = Math.max(0, (P.coyote || 0) - dt);
   const ox = P.x, oy = P.y;
-  P.x += sp * dt; P.anim += dt * sp / 40;
+  P.x += sp * dt; P.anim += dt * sp / 40; if (P.flip > 0) P.flip = Math.max(0, P.flip - dt);
   P.vy += GRAV * dt * (P.vy > 0 ? 1.15 : 1); P.vy = Math.min(P.vy, 1400); P.y += P.vy * dt;
   P.squash *= 0.85;
   // land on ground
@@ -207,8 +215,8 @@ function update(dt) {
     else {
       lives--; play('hurt', 0.8); shake = 0.3;
       if (lives <= 0) { state = 'over'; song = 'menu'; play('over'); inter(); return; }
-      let sx = P.safeX; for (let i = 0; i < 40; i++) { if (groundAt(sx) !== null && groundAt(sx + 60) !== null) break; sx -= 20; }
-      P.x = sx; P.y = groundAt(sx) || GROUND; P.vy = 0; P.inv = 2; P.on = true; cat.hist = [];
+      const sx = respawnX();
+      P.x = sx; P.y = groundAt(sx) || GROUND; P.vy = 0; P.inv = 2; P.on = true; cat.hist = []; P.flip = 0; camX = sx - VW / zoomW() * 0.28; P.dbl = false;
     }
   }
   // hazards
@@ -487,7 +495,9 @@ function drawWorld2() {
   drawCat(cat.x, cat.y - (cat.jump > 0 ? Math.sin((0.5 - cat.jump) / 0.5 * Math.PI) * 30 : 0), P.anim, { air: catAir || cat.jump > 0 });
   if (!(P.inv > 0 && Math.floor(gameT * 14) % 2)) {
     if (pow.star > 0) { cx.save(); cx.globalAlpha = 0.5; cx.fillStyle = `hsl(${gameT * 400 % 360},100%,70%)`; cx.beginPath(); cx.arc(P.x, P.y - 36, 46, 0, TAU); cx.fill(); cx.restore(); }
+    if (P.flip > 0) { cx.save(); cx.translate(P.x, P.y - 40); cx.rotate((1 - P.flip / 0.5) * TAU); cx.translate(-P.x, -(P.y - 40)); }
     drawMia(P.x, P.y, P.anim, { air: !P.on, squash: P.squash, hurt: P.hurtT > 0 });
+    if (P.flip > 0) cx.restore();
     if (pow.bubble > 0) { cx.strokeStyle = 'rgba(186,230,253,.9)'; cx.lineWidth = 3; cx.fillStyle = 'rgba(186,230,253,.18)'; cx.beginPath(); cx.arc(P.x, P.y - 40, 50, 0, TAU); cx.fill(); cx.stroke(); }
     if (pow.magnet > 0) { cx.strokeStyle = 'rgba(163,230,53,.5)'; cx.lineWidth = 2; cx.setLineDash([6, 8]); cx.beginPath(); cx.arc(P.x, P.y - 34, 70 + (gameT * 60) % 40, 0, TAU); cx.stroke(); cx.setLineDash([]); }
   }
@@ -515,14 +525,26 @@ function drawHUD() {
   addBtn(VW - 76 - bw / 2, T + 26, bw, 50, S.sfx !== false ? 'FX' : 'FX', toggleSfx, 18, S.sfx !== false ? 'small' : 'grey');
   addBtn(VW - 136 - bw / 2, T + 26, bw, 50, '', toggleMusic, 18, S.music !== false ? 'small' : 'grey'); noteIcon(VW - 136 - bw / 2, T + 26, S.music !== false);
   if (S.sfx === false) slash(VW - 76 - bw / 2, T + 26); if (S.music === false) slash(VW - 136 - bw / 2, T + 26);
+  if (touchUser && state === 'play') drawPads();
   // world title pop
   for (const q of pops) if (q.big) { const a = clamp(q.life, 0, 1); cx.globalAlpha = a; txt(q.sub, VW / 2, VH * 0.3 - 40, 30, '#fde68a'); txt(q.t, VW / 2, VH * 0.3, 56, '#fff'); cx.globalAlpha = 1; }
   // tutorial
   if (tutT > 0 && tutMsg) {
     const a = clamp(tutT, 0, 1), tap = isTouch() ? 'Tap' : 'Click (or press Space)';
-    const m = { tap: tap + ' to JUMP!', double: tap + ' again in the air: Mochi gives you a DOUBLE JUMP!', bop: 'Land on bees and critters to BOP them!' }[tutMsg];
+    const m = { tap: tap + ' to JUMP!', double: tap + ' again in the air: Mochi gives you a DOUBLE JUMP!', bop: 'Land on bees and critters to BOP them!', speed: isTouch() ? 'Hold SLOW or FAST at the bottom to change speed!' : 'Hold Left to slow down, Right to run faster!' }[tutMsg];
     cx.globalAlpha = a; cx.fillStyle = 'rgba(40,20,70,.7)'; rr(VW / 2 - Math.min(VW - 40, 620) / 2, VH * 0.42 - 34, Math.min(VW - 40, 620), 68, 22); cx.fill();
     txt(m, VW / 2, VH * 0.42, m.length > 34 ? (VW < 700 ? 19 : 24) : 32, '#fff'); cx.globalAlpha = 1;
+  }
+}
+function padRects() { const s = Math.min(110, VW * 0.2), y = VH - s - 18; return [{ x: 14, y, w: s, h: s, d: -1 }, { x: VW - 14 - s, y, w: s, h: s, d: 1 }]; }
+function padZone(p) { for (const r of padRects()) if (p.x >= r.x - 10 && p.x <= r.x + r.w + 10 && p.y >= r.y - 10) return r.d; return 0; }
+function drawPads() {
+  for (const r of padRects()) {
+    const on = spdIn === r.d; cx.fillStyle = on ? 'rgba(244,114,182,.75)' : 'rgba(40,20,70,.35)'; rr(r.x, r.y, r.w, r.h, r.w * 0.3); cx.fill();
+    cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 3; cx.stroke();
+    const cxp = r.x + r.w / 2, cyp = r.y + r.h / 2 - 8, a = r.w * 0.2; cx.fillStyle = '#fff'; cx.beginPath();
+    if (r.d < 0) { cx.moveTo(cxp + a, cyp - a); cx.lineTo(cxp - a, cyp); cx.lineTo(cxp + a, cyp + a); } else { cx.moveTo(cxp - a, cyp - a); cx.lineTo(cxp + a, cyp); cx.lineTo(cxp - a, cyp + a); }
+    cx.fill(); txt(r.d < 0 ? 'SLOW' : 'FAST', cxp, r.y + r.h - 16, Math.max(13, r.w * 0.15), '#fff');
   }
 }
 function noteIcon(x, y, on) { cx.save(); cx.fillStyle = '#fff'; cx.strokeStyle = '#fff'; cx.lineWidth = 3; cx.beginPath(); cx.arc(x - 6, y + 9, 5, 0, TAU); cx.fill(); cx.beginPath(); cx.arc(x + 8, y + 6, 5, 0, TAU); cx.fill(); cx.beginPath(); cx.moveTo(x - 2, y + 9); cx.lineTo(x - 2, y - 11); cx.lineTo(x + 12, y - 14); cx.lineTo(x + 12, y + 6); cx.stroke(); cx.restore(); }
@@ -626,7 +648,7 @@ function drawOver() {
   txt('Oh no!', VW / 2, VH / 2 - 160, 50, '#fda4af');
   drawCat(VW / 2 + 30, VH / 2 - 60, 0, { s: 1.4 }); drawMia(VW / 2 - 30, VH / 2 - 60, 0, { s: 1.2, hurt: true });
   let y = VH / 2 + 10;
-  if (rewardedOK() && !revived) { addBtn(VW / 2, y, 340, 58, '▶ Watch ad: +1 heart, keep going', () => rewarded(() => { revived = true; lives = 1; P.inv = 2; let sx = P.safeX; for (let i = 0; i < 40; i++) { if (groundAt(sx) !== null && groundAt(sx + 60) !== null) break; sx -= 20; } P.x = sx; P.y = groundAt(sx) || GROUND; P.vy = 0; state = 'play'; song = 'stage'; }), 19, 'pink'); y += 72; }
+  if (rewardedOK() && !revived) { addBtn(VW / 2, y, 340, 58, '▶ Watch ad: +1 heart, keep going', () => rewarded(() => { revived = true; lives = 1; P.inv = 2; const sx = respawnX(); P.x = sx; camX = sx - VW / zoomW() * 0.28; P.y = groundAt(sx) || GROUND; P.vy = 0; state = 'play'; song = 'stage'; }), 19, 'pink'); y += 72; }
   addBtn(VW / 2, y, 240, 58, 'Try again', () => startStage(stage), 28, 'green');
   addBtn(VW / 2, y + 68, 200, 48, 'Worlds', () => { state = 'select'; }, 22, 'small');
 }
@@ -681,24 +703,28 @@ function bindInput() {
   cv.addEventListener('pointerdown', e => {
     touchUser = e.pointerType !== 'mouse';
     const p = toView(e), b = btnAt(p); downBtn = b;
+    if (!b && state === 'play' && touchUser) { const z = padZone(p); if (z) { spdIn = z; padId = e.pointerId; return; } }
     if (!b && state === 'play') jumpPress();
   });
   cv.addEventListener('pointerup', e => {
+    if (e.pointerId === padId) { padId = null; spdIn = 0; return; }
     const p = toView(e), b = btnAt(p);
     if (b && downBtn && b.label === downBtn.label && Math.abs(b.x - downBtn.x) < 2) { play('click', 1, 0.6); b.fn(); }
     else if (state === 'play') jumpRelease();
     downBtn = null;
   });
-  cv.addEventListener('pointercancel', () => { if (state === 'play') jumpRelease(); downBtn = null; });
+  cv.addEventListener('pointercancel', e => { if (e.pointerId === padId) { padId = null; spdIn = 0; } if (state === 'play') jumpRelease(); downBtn = null; });
 }
 addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); touchUser = false; if (state === 'play') jumpPress(); else if (state === 'title') state = 'select'; }
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keyL = true;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keyR = true;
   if (e.key === 'p' || e.key === 'P') { if (state === 'play') { state = 'pause'; song = 'menu'; } else if (state === 'pause') { state = 'play'; song = 'stage'; } }
   if (e.key === 'm' || e.key === 'M') toggleMusic();
   if (e.key === 'n' || e.key === 'N') toggleSfx();
 });
-addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { if (state === 'play') jumpRelease(); } });
+addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keyL = false; if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keyR = false; if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { if (state === 'play') jumpRelease(); } });
 document.addEventListener('visibilitychange', () => { hidden = document.hidden; if (hidden && state === 'play') { state = 'pause'; song = 'menu'; } applyAudio(); });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('resize', () => { if (cv) resize(); });
