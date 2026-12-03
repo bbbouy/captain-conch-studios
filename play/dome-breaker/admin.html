@@ -915,7 +915,7 @@ function mobHUD(L) {
     if (CT === 'slide') { const bh = 110, by = B - bh / 2 - 20; slideBar(24, by - bh / 2, W - 48, bh); CTL = { t: 'slide', x: 24, y: by - bh / 2, w: W - 48, h: bh }; dockTop = by - bh / 2 - 10; }
     else if (CT === 'dome') { const R = 118, by = B - 34 - R; radarDial(W / 2, by, R); CTL = { t: 'dome', x: W / 2, y: by, r: R }; dockTop = by - R - 10; }
     else if (CT === 'hold') { const w = 330, h = 170, y = B - h - 8; holdPads(B); CTL = { t: 'hold', y, h, w }; dockTop = y - 44; }
-    else { const by = B - 30 - 96; ctrlBall(W / 2, by, 96); CB = { x: W / 2, y: by, r: 96 }; dockTop = by - 96 - 10; }
+    else { const R = 118, by = B - 34 - R; ctrlBall(W / 2, by, R); CB = { x: W / 2, y: by, r: R }; dockTop = by - R - 10; }   // same size as the mini dome
   } else if (L === 'B') {
     cx.fillStyle = 'rgba(10,5,30,.6)'; rr(8, T - 6, W - 16, 262, 26); cx.fill();
     txt(stName, 26, T + 32, 32, '#fde68a', 'left'); txt(hearts, 26 + Math.max(150, stName.length * 19), T + 32, 30, '#fb7185', 'left'); btn3(T + 32, 66, 56);
@@ -946,8 +946,8 @@ function ctrlBall(x, y, R) {
   const g = cx.createRadialGradient(x, y, 10, x, y, R); g.addColorStop(0, 'rgba(56,189,248,.25)'); g.addColorStop(1, 'rgba(124,58,237,.45)');
   cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, R, 0, TAU); cx.fill(); cx.strokeStyle = 'rgba(165,243,252,.8)'; cx.lineWidth = 4; cx.stroke();
   cx.strokeStyle = 'rgba(255,255,255,.25)'; cx.lineWidth = 2; cx.setLineDash([6, 8]); cx.beginPath(); cx.arc(x, y, R * 0.6, 0, TAU); cx.stroke(); cx.setLineDash([]);
-  const kx = x + Math.cos(pad.a) * R * 0.6, ky = y + Math.sin(pad.a) * R * 0.6, k = cx.createRadialGradient(kx - 8, ky - 8, 2, kx, ky, 30); k.addColorStop(0, '#fff'); k.addColorStop(1, '#f59e0b');
-  cx.fillStyle = k; cx.beginPath(); cx.arc(kx, ky, 28, 0, TAU); cx.fill();
+  const kx = x + Math.cos(pad.a) * R * 0.6, ky = y + Math.sin(pad.a) * R * 0.6, k = cx.createRadialGradient(kx - 8, ky - 8, 2, kx, ky, R * 0.32); k.addColorStop(0, '#fff'); k.addColorStop(1, '#f59e0b');
+  cx.fillStyle = k; cx.beginPath(); cx.arc(kx, ky, R * 0.3, 0, TAU); cx.fill();
   if (window.__MOCKF) { finger(kx + 6, ky + 10); arrowArc(x, y, R + 18, pad.a + 0.4, pad.a + 1.6, '#fde68a'); }
   txt('SPIN', x, y + R + 22, 20, '#a5f3fc');
 }
