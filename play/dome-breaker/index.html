@@ -86,6 +86,7 @@ const RADII = [148, 176, 204, 232, 260, 288, 316], RTH = 24;
 const TAU = Math.PI * 2;
 let cv = null, cx = null;
 let EXTX = 0;
+let CTL = null;
 let SC = 1, OX = 0, OY = 0, EXT = 0, PORT = false, lastT = null, CB = null, onBall = false;
 function resize() {
   if (!cv) return;
@@ -444,7 +445,7 @@ function bCenter(b) { const [a0, a1] = bAng(b), m = (a0 + a1) / 2, r = (b.ring.r
 
 // ---------- tutorial & tips ----------
 const TUT = [
-  () => (touchUser ? (PORT ? 'Roll the control ball (or drag anywhere)' : 'Drag your finger') : 'Move your mouse') + ' to spin your shield around the core',
+  () => (touchUser ? (PORT ? ({ ball: 'Roll the control ball', slide: 'Slide along the bar', dome: 'Tap the ring of the mini dome', hold: 'Hold the left or right button' })[S.ctrl || 'ball'] + ' (or drag anywhere)' : 'Drag your finger') : 'Move your mouse') + ' to spin your shield around the core',
   () => TAPWORD() + ' to launch the ball!',
   () => 'Bounce the ball back with your shield. Keep it away from the core!',
   () => 'Smash every gem! Glowing gems drop power-ups. Catch them with your shield.'
@@ -610,6 +611,7 @@ function update(dt) {
   if (coreHit > 0) coreHit -= dt;
   if (keys.ArrowLeft || keys.a || keys.A) pad.ta -= 3.4 * dt;
   if (keys.ArrowRight || keys.d || keys.D) pad.ta += 3.4 * dt;
+  { let hd = 0, ht = 0; for (const r of FING.values()) if (r.hold) { hd = r.hold; ht = r.ht0; } if (hd) { const held = (performance.now() - ht) / 1000; pad.ta = pad.a + hd * Math.min(9, 2.6 + held * 8) * dt; } }
   const da = angDiff(pad.ta, pad.a), mx = 42 * dt, mv = clamp(da, -mx, mx); pad.a += mv;   // fast enough to keep up with a quick mouse spin, no acceleration
   if (tutStep === 0) { tutAim += Math.abs(mv); if (tutAim > 1.5) tutNext(); }
   if (tutStep >= 3) { tutT += dt; if (tutT > 4) tutNext(); }
@@ -907,14 +909,13 @@ function mobHUD(L) {
     drawMeter(388, T + 80, 350, 46, chg, blastCol, '⚡ Blast', 24, Math.round(chg * 100) + '%');
     txt(hearts, 26, T + 156, 32, '#fb7185', 'left');
     txt('Super Blast', W - 132, T + 156, 22, '#fdba74', 'right'); superDots(W - 106, T + 156, 11);
-    const CT = window.__CTRL === undefined ? 1 : window.__CTRL;
-    if (CT === 1) { const sd = 'C';
-      if (sd === 'C') { const by = B - 30 - 96, ts = 86, sy = T + 190 + 6 + ts / 2; ctrlBall(W / 2, by, 96); CB = { x: W / 2, y: by, r: 96 }; slotTiles(sy, ts, 150, 'mini'); dockTop = by - 96 - 10; }
-      else { const ts = 118, sy = B - 70 - ts / 2; dockTop = sy - ts / 2 - 10; const R = sd === 'R'; slotTiles(sy, ts, 134, 'below', R ? 215 : W - 215); ctrlBall(R ? 610 : W - 610, sy, 92); } }
-    else if (CT === 2) { const bh = 70, by = B - bh / 2 - 6; slideBar(30, by - bh / 2, W - 60, bh); const ts = 128, sy = by - bh / 2 - 66 - ts / 2; dockTop = sy - ts / 2; slotTiles(sy, ts, 160, 'below'); }
-    else if (CT === 3) { const ts = 120, sy = B - 40 - ts / 2; dockTop = sy - ts / 2 - 20; holdZones(sy, ts); slotTiles(sy, ts, 132, 'in'); }
-    else { const ts = 146, sy = B - 40 - ts / 2; dockTop = sy - ts / 2;
-    slotTiles(sy, ts, 170, 'below'); }
+    // phone controls, picked in the pause menu: control ball, slide bar, mini dome or hold buttons
+    const CT = S.ctrl || 'ball', ts = 86, sy = T + 190 + 6 + ts / 2; CTL = null;
+    slotTiles(sy, ts, 150, 'mini');
+    if (CT === 'slide') { const bh = 110, by = B - bh / 2 - 20; slideBar(24, by - bh / 2, W - 48, bh); CTL = { t: 'slide', x: 24, y: by - bh / 2, w: W - 48, h: bh }; dockTop = by - bh / 2 - 10; }
+    else if (CT === 'dome') { const R = 118, by = B - 34 - R; radarDial(W / 2, by, R); CTL = { t: 'dome', x: W / 2, y: by, r: R }; dockTop = by - R - 10; }
+    else if (CT === 'hold') { const w = 330, h = 170, y = B - h - 8; holdPads(B); CTL = { t: 'hold', y, h, w }; dockTop = y - 44; }
+    else { const by = B - 30 - 96; ctrlBall(W / 2, by, 96); CB = { x: W / 2, y: by, r: 96 }; dockTop = by - 96 - 10; }
   } else if (L === 'B') {
     cx.fillStyle = 'rgba(10,5,30,.6)'; rr(8, T - 6, W - 16, 262, 26); cx.fill();
     txt(stName, 26, T + 32, 32, '#fde68a', 'left'); txt(hearts, 26 + Math.max(150, stName.length * 19), T + 32, 30, '#fb7185', 'left'); btn3(T + 32, 66, 56);
@@ -953,9 +954,29 @@ function ctrlBall(x, y, R) {
 function slideBar(x, y, w, h) {
   const g = cx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, 'rgba(56,189,248,.45)'); g.addColorStop(0.5, 'rgba(124,58,237,.35)'); g.addColorStop(1, 'rgba(236,72,153,.45)');
   cx.fillStyle = g; rr(x, y, w, h, h / 2); cx.fill(); cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.lineWidth = 3; cx.stroke();
-  for (let i = 1; i < 12; i++) { cx.fillStyle = 'rgba(255,255,255,.25)'; cx.fillRect(x + i * w / 12 - 1, y + 16, 2, h - 32); }
-  txt('◀', x + 34, y + h / 2, 28, '#fff'); txt('▶', x + w - 34, y + h / 2, 28, '#fff'); txt('SLIDE TO SPIN', x + w / 2, y + h / 2, 22, '#fff');
+  const sp = w / 12, off = (((pad.a * 110) % sp) + sp) % sp; for (let i = 0; i < 12; i++) { const tx = x + i * sp + off; if (tx < x + 70 || tx > x + w - 70) continue; cx.fillStyle = 'rgba(255,255,255,.3)'; cx.fillRect(tx - 1, y + 18, 3, h - 36); }
+  txt('◀', x + 40, y + h / 2, 40, '#fff'); txt('▶', x + w - 40, y + h / 2, 40, '#fff'); txt('SLIDE LEFT / RIGHT TO SPIN', x + w / 2, y + h / 2, 24, '#fff');
   if (window.__MOCKF) { finger(x + w * 0.66, y + h / 2); cx.strokeStyle = '#fde68a'; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(x + w * 0.66 + 54, y + h / 2); cx.lineTo(x + w * 0.86, y + h / 2); cx.stroke(); cx.fillStyle = '#fde68a'; cx.beginPath(); cx.moveTo(x + w * 0.86 + 18, y + h / 2); cx.lineTo(x + w * 0.86, y + h / 2 - 14); cx.lineTo(x + w * 0.86, y + h / 2 + 14); cx.fill(); }
+}
+function radarDial(x, y, R) {
+  // a small copy of the dome: touch a spot on its ring and the shield jumps to that same spot
+  const g = cx.createRadialGradient(x, y, 10, x, y, R); g.addColorStop(0, 'rgba(56,189,248,.2)'); g.addColorStop(1, 'rgba(76,29,149,.55)');
+  cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, R, 0, TAU); cx.fill();
+  for (let k = 0; k < 48; k++) { const a0 = k / 48 * TAU; cx.strokeStyle = `hsl(${k / 48 * 360},90%,60%)`; cx.lineWidth = 8; cx.beginPath(); cx.arc(x, y, R - 4, a0, a0 + TAU / 48 + 0.01); cx.stroke(); }
+  for (const b of bricks) if (b.alive) { const rg = b.ring, r = R * (rg.r0 + 12) / RIM, a = (b.k + 0.5) / rg.n * TAU + rg.rot; cx.fillStyle = b.steel ? 'rgba(200,200,210,.6)' : 'rgba(255,255,255,.35)'; cx.fillRect(x + Math.cos(a) * r - 2, y + Math.sin(a) * r - 2, 4, 4); }
+  cx.fillStyle = '#22d3ee'; cx.beginPath(); cx.arc(x, y, 9, 0, TAU); cx.fill();
+  cx.strokeStyle = '#f97316'; cx.lineWidth = 10; cx.lineCap = 'round'; cx.beginPath(); cx.arc(x, y, R * 0.3, pad.a - 0.5, pad.a + 0.5); cx.stroke(); cx.lineCap = 'butt';
+  for (const b of balls) { const bx = x + (b.x - CX) / RIM * R, bY = y + (b.y - CY) / RIM * R; cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(bx, bY, 6, 0, TAU); cx.fill(); }
+  txt('TAP OR SLIDE ON THE RING', x, y + R + 22, 18, '#a5f3fc');
+}
+function holdPads(B) {
+  // two big hold buttons; the longer you hold, the faster it spins
+  const w = 330, h = 170, y = B - h - 8, hl = [...FING.values()].some(r => r.hold === -1), hr = [...FING.values()].some(r => r.hold === 1);
+  for (const [x, ar, lab, on] of [[24, '⟲', 'HOLD - spin left', hl], [W - 24 - w, '⟳', 'HOLD - spin right', hr]]) {
+    cx.fillStyle = on ? 'rgba(56,189,248,.5)' : 'rgba(56,189,248,.25)'; rr(x, y, w, h, 34); cx.fill(); cx.strokeStyle = 'rgba(165,243,252,.8)'; cx.lineWidth = 4; cx.stroke();
+    txt(ar, x + w / 2, y + h / 2 - 20, 74, '#fff'); txt(lab, x + w / 2, y + h - 30, 22, '#a5f3fc');
+  }
+  txt('tap the middle of the screen to launch', W / 2, y - 26, 18, 'rgba(255,255,255,.75)');
 }
 function holdZones(sy, ts) {
   const zw = 150, zh = ts + 60, zy = sy - ts / 2 - 10;
@@ -1286,12 +1307,13 @@ function buy(it) {
   save();
 }
 function drawPause() {
-  panel(H / 2 + 25, 420); txt('Paused', W / 2, H / 2 - 120, 44, '#fde68a');
+  panel(PORT ? H / 2 + 75 : H / 2 + 25, PORT ? 520 : 420); txt('Paused', W / 2, H / 2 - 120, 44, '#fde68a');
   addBtn(W / 2, H / 2 - 40, 260, 60, 'Resume', () => { state = 'play'; song = 'game'; }, 26);
   addBtn(W / 2, H / 2 + 32, 260, 52, 'Restart', () => { keepBlast(); startStage(stage); }, 22, 'pink');
   addBtn(W / 2 - 70, H / 2 + 160, 130, 42, S.music !== false ? '♫ Music' : 'Music OFF', toggleMusic, 15, 'small');
   addBtn(W / 2 + 70, H / 2 + 160, 130, 42, S.sfx !== false ? '♪ Sound FX' : 'FX OFF', toggleSfx, 15, 'small');
-  if (false) { txt('Control ball', W / 2, H / 2 + 222, 20, '#a5f3fc'); const sd = S.ctrlSide || 'C'; [['L', 'Left'], ['C', 'Center'], ['R', 'Right']].forEach(([k, n], i) => addBtn(W / 2 + (i - 1) * 112, H / 2 + 262, 104, 46, n, () => { S.ctrlSide = k; save(); }, 18, sd === k ? 'cyan' : 'small')); }
+  if (PORT) { txt('Phone controls', W / 2, H / 2 + 206, 20, '#a5f3fc'); const c = S.ctrl || 'ball';
+    [['ball', 'Control ball'], ['slide', 'Slide bar'], ['dome', 'Mini dome'], ['hold', 'Hold buttons']].forEach(([k, n], i) => addBtn(W / 2 + (i % 2 ? 106 : -106), H / 2 + 248 + Math.floor(i / 2) * 54, 200, 46, n, () => { S.ctrl = k; save(); }, 17, c === k ? 'cyan' : 'small')); }
   addBtn(W / 2, H / 2 + 100, 260, 48, 'Quit', () => { keepBlast(); save(); state = stage === 'daily' ? 'title' : 'select'; }, 20, 'small');
 }
 function drawClear() {
@@ -1374,33 +1396,46 @@ function ballAim(p) { const d = Math.hypot(p.x - CB.x, p.y - CB.y), a = Math.ata
   ballA = a; ballP = { x: p.x, y: p.y, t: now }; }
 const inBall = p => CB && Math.hypot(p.x - CB.x, p.y - CB.y) < CB.r + 40;
 function aimAt(p) { if (Math.hypot(p.x - CX, p.y - CY) > 20) pad.ta = Math.atan2(p.y - CY, p.x - CX); }
+const FING = new Map();
+function inCtl(p) {
+  if (!CTL) return null;
+  if (CTL.t === 'slide') return p.x > CTL.x - 10 && p.x < CTL.x + CTL.w + 10 && p.y > CTL.y - 30 && p.y < CTL.y + CTL.h + 30 ? 'slide' : null;
+  if (CTL.t === 'dome') return Math.hypot(p.x - CTL.x, p.y - CTL.y) < CTL.r + 36 ? 'dome' : null;
+  if (CTL.t === 'hold' && p.y > CTL.y - 20) { if (p.x < 24 + CTL.w + 10) return 'holdL'; if (p.x > W - 24 - CTL.w - 10) return 'holdR'; }
+  return null;
+}
+function domeAim(p) { const d = Math.hypot(p.x - CTL.x, p.y - CTL.y); if (d > CTL.r * 0.15) { pad.a = Math.atan2(p.y - CTL.y, p.x - CTL.x); pad.ta = pad.a; } }
+function slideAim(rec, p) { const now = performance.now(), dx = p.x - rec.last.x, v = Math.abs(dx) / Math.max(8, now - rec.last.t); const n = pad.a + dx / 110 * (1 + Math.min(2.5, v * 1.2)); pad.a = Math.atan2(Math.sin(n), Math.cos(n)); pad.ta = pad.a; rec.last = { x: p.x, y: p.y, t: now }; }
 function bindInput() {
 // each finger is tracked on its own, so a thumb can stay on the control ball while another finger taps
-const PT = new Map();
 cv.addEventListener('pointerdown', e => {
   const touch = e.pointerType !== 'mouse'; touchUser = touch;
   const p = toWorld(e); downPt = p; downT = performance.now(); dragged = 0;
-  const btn = btnAt(p), ballBusy = [...PT.values()].some(r => r.ball);
+  const btn = btnAt(p), ballBusy = [...FING.values()].some(r => r.ball);
   const rec = { p0: p, t0: performance.now(), drag: 0, btn, ball: false, last: { x: p.x, y: p.y, t: performance.now() } };
   if (state === 'play' && !btn) {
     if (!touch) action();          // mouse: click = launch / use power-up
+    else if (inCtl(p)) { const c = inCtl(p); rec.ctl = c; if (c === 'dome' && CTL) domeAim(p); if (c === 'holdL' || c === 'holdR') { rec.hold = c === 'holdL' ? -1 : 1; rec.ht0 = performance.now(); } }
     else if (inBall(p) && !ballBusy) { rec.ball = true; onBall = true; ballA = null; ballAim(p); }
   }
-  PT.set(e.pointerId, rec);
+  FING.set(e.pointerId, rec);
 });
 cv.addEventListener('pointermove', e => {
   if (state !== 'play') return;
   const p = toWorld(e), touch = e.pointerType !== 'mouse';
   if (!touch) { if (downPt) dragged = Math.max(dragged, Math.hypot(p.x - downPt.x, p.y - downPt.y)); if (!btnAt(p)) aimAt(p); return; }
-  const rec = PT.get(e.pointerId); if (!rec) return;
+  const rec = FING.get(e.pointerId); if (!rec) return;
   rec.drag = Math.max(rec.drag, Math.hypot(p.x - rec.p0.x, p.y - rec.p0.y));
-  if (rec.ball) { if (CB) ballAim(p); }
+  if (rec.ctl === 'slide') slideAim(rec, p);
+  else if (rec.ctl === 'dome') { if (CTL && CTL.t === 'dome') domeAim(p); }
+  else if (rec.ctl) {}
+  else if (rec.ball) { if (CB) ballAim(p); }
   else if (!rec.btn) { lastT = rec.last; dragAim(p); rec.last = lastT; }
 });
 const endPt = e => {
-  const rec = PT.get(e.pointerId); PT.delete(e.pointerId);
+  const rec = FING.get(e.pointerId); FING.delete(e.pointerId);
   if (rec && rec.ball) onBall = false;
-  if (!PT.size) { downPt = null; lastT = null; }
+  if (!FING.size) { downPt = null; lastT = null; }
   return rec;
 };
 cv.addEventListener('pointerup', e => {
@@ -1411,7 +1446,11 @@ cv.addEventListener('pointerup', e => {
   if (state === 'play' && touch && !rec.btn) {
     const quick = performance.now() - rec.t0;
     // a quick tap anywhere, including on the control ball, uses the power-up / launches; spinning the ball never does
-    if (rec.ball ? ((rec.drag < 18 && quick < 350) || balls.some(q => q.stuck)) : (rec.drag < 18 || quick < 220)) action();
+    const stuck = balls.some(q => q.stuck);
+    if (rec.ctl === 'slide') { if ((rec.drag < 18 && quick < 350) || stuck) action(); }       // tap the bar = power-up; let go = launch
+    else if (rec.ctl === 'dome') { if (stuck) action(); }                                       // tapping the mini dome only aims
+    else if (rec.ctl) {}                                                                        // hold buttons only spin
+    else if (rec.ball ? ((rec.drag < 18 && quick < 350) || stuck) : (rec.drag < 18 || quick < 220)) action();
   }
 });
 cv.addEventListener('pointercancel', e => endPt(e));
