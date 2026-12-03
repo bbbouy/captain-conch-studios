@@ -164,7 +164,7 @@ function stageSong() {
   return [2 + (i - 1) % 14, Math.floor((i - 1) / 14) % REMIX.length];
 }
 function musicUrl() {
-  if (window.__MYSONG) return window.__MYSONG + '#0';   // music test page: the player's own song
+  if (window.__MYSONG !== undefined) return window.__MYSONG ? window.__MYSONG + '#0' : '';   // music test page: only the player's own song, never the game's
   if (song === 'menu') return 'snd/music_menu.mp3';
   const [n, v] = stageSong(); return 'music/song' + String(n).padStart(2, '0') + '.mp3#' + v;
 }
@@ -1474,13 +1474,14 @@ function iconShot(k, sz) { const c = document.createElement('canvas'); c.width =
 window.__GB = { get btns() { return btns; }, get scv() { return [SC, OX, OY]; }, set shopTab(v) { shopTab = v; }, playEnding() { stage = NL - 1; clearStars = 3; state = 'ending'; endT = 0; }, get endT() { return endT; }, ENDING, get meter() { return meter; }, get chargeLock() { return chargeLock; }, get blastCount() { return blastCount; }, flash, save, checkGift, get NL() { return NL; }, ST, endRun, toggleMusic, toggleSfx, set selPage(v) { selPage = v; }, coverShot, iconShot, get rings() { return rings; }, get drops() { return drops; }, get parts() { return parts; }, get cv() { return cv; }, get snd() { return Object.keys(BUF).length + "buf/" + Object.keys(HTMLA).length + "html/" + (AC ? AC.state : "noAC") + "/" + musName; }, startStage, update, launch, action, useSlot, addSlot, pad, get state() { return state; }, set state(v) { state = v; }, get bricks() { return bricks; }, get balls() { return balls; }, get lives() { return lives; }, get slots() { return slots; }, get AC() { return AC; }, S, get gift() { return giftPop; }, claimGift, skipTut, get tutStep() { return tutStep; } };
 </script><script>// Music test page only (never in the Playgama build): load your own song and play the game with it.
 (function () {
+  window.__MYSONG = '';   // start silent: no game songs on this page
   const css = `#ml{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;
     background:rgba(20,8,46,.92);border:2px solid #fde68a;border-radius:18px;padding:10px 12px;font:600 16px/1.2 system-ui,sans-serif;color:#fff;max-width:94vw;box-shadow:0 6px 24px rgba(0,0,0,.5)}
   #ml label,#ml button{display:inline-flex;align-items:center;font:700 17px system-ui,sans-serif;border:0;border-radius:12px;padding:12px 16px;min-height:44px;cursor:pointer;color:#1a0b2e;background:#fbbf24}
-  #ml button.alt{background:#a78bfa;color:#fff}#ml #mln{opacity:.9;max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ml input{display:none}`;
+  #ml button.alt{background:#a78bfa;color:#fff}#ml #mln{opacity:.95;max-width:88vw;text-align:center}#ml input{display:none}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const bar = document.createElement('div'); bar.id = 'ml';
-  bar.innerHTML = '<label>Load my song<input type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.aif,.aiff,.flac"></label><span id="mln">Music test: load your song, then press PLAY</span><button class="alt" id="mlg">Game music</button>';
+  bar.innerHTML = '<label>Load my song<input type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.aif,.aiff,.flac"></label><span id="mln">No game music here. Load your song, then press PLAY.</span>';
   document.body.appendChild(bar);
   const inp = bar.querySelector('input'), name = bar.querySelector('#mln');
   inp.addEventListener('change', () => {
@@ -1489,7 +1490,6 @@ window.__GB = { get btns() { return btns; }, get scv() { return [SC, OX, OY]; },
     window.__MYSONG = URL.createObjectURL(f); name.textContent = 'Playing: ' + f.name;
     try { const S = window.__GB && __GB.S; if (S) S.music = true; } catch (e) {}
   });
-  bar.querySelector('#mlg').addEventListener('click', () => { window.__MYSONG = ''; name.textContent = 'Back to the game music'; });
   // show the bar on menus and pause, hide it while playing so it never covers the game
   setInterval(() => { const s = window.__GB && __GB.state; bar.style.display = s === 'play' || s === 'ending' ? 'none' : 'flex'; }, 250);
 })();
