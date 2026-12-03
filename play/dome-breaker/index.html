@@ -248,9 +248,9 @@ function ctlAds(k) { const i = CTLS.findIndex(c => c[0] === k); return i <= 3 ? 
 function ctlOwned(k) { return k === 'none' || !!(S.own && S.own['ctl_' + k]); }
 function curCtl() { return CTLS.some(c => c[0] === S.ctrl) && ctlOwned(S.ctrl) ? S.ctrl : 'none'; }
 let ctlMsg = '', ctlMsgT = 0, ctlAsk = null;
-const DCTLS = [['mouse', 'Mouse', 0], ['spinA', 'Red spinner', 400], ['spinB', 'Chrome spin', 600], ['spinC', 'Retro dial', 800]];
-function curDCtl() { return ['spinA', 'spinB', 'spinC'].includes(S.dctrl) && ctlOwned(S.dctrl) ? S.dctrl : 'mouse'; }
-function dSpin() { return !PORT && curDCtl() !== 'mouse'; }
+function curDCtl() { return CTLS.some(c => c[0] === S.dctrl) && ctlOwned(S.dctrl) ? S.dctrl : 'none'; }
+function ctlName(k, n) { return k === 'none' && !PORT ? 'Mouse only' : n; }
+function dSpin() { return false; }   // desktop controls are for show only; the mouse always steers
 function pickCtl(k) { if (PORT) S.ctrl = k; else S.dctrl = k; save(); }
 function buyCtl(k, n, pr) { if (S.crystals >= pr) { S.crystals -= pr; S.own['ctl_' + k] = 1; pickCtl(k); SFX.coin(); save(); ctlMsg = n + ' unlocked!'; ctlAsk = null; } else { ctlMsg = 'Need ◆ ' + pr + ' for ' + n; ctlAsk = rewardedOK() ? [k, n, pr] : null; } ctlMsgT = performance.now(); }
 function ctlAskBtn(x, y, w, h, fs) {   // pink "watch ads to unlock" button, or the last message
@@ -259,12 +259,12 @@ function ctlAskBtn(x, y, w, h, fs) {   // pink "watch ads to unlock" button, or 
   else if (ctlMsg && performance.now() - ctlMsgT < 2200) txt(ctlMsg, x, y, fs + 3, '#fde68a');
 }
 // desktop spinner: sits in the empty space to the right of the dome (or in the corner on narrow windows)
-function deskKnob() {
-  if (!dSpin()) { CTL = null; return; }
-  const R = 100, wide = EXTX > 2 * R + 80, x = wide ? W + Math.min(EXTX / 2, 300) : W - R + 20, y = H - R - 60, st = curDCtl();
-  spinKnob(x, y, R, st === 'spinA' ? 1 : st === 'spinB' ? 2 : 3);
-  txt('drag up / down or scroll', x, y + R + 56, 16, 'rgba(255,255,255,.6)');
-  CTL = { t: 'spin', x, y, r: R };
+let deskV = 0, deskLA = 0;
+function deskKnob() {   // shows the chosen control beside the dome; it moves along with the mouse
+  CTL = null; const k = curDCtl(); if (k === 'none') return;
+  const wide = EXTX > 240, size = wide ? Math.min(EXTX - 50, 330) : 180, x = wide ? W + Math.min(EXTX / 2, 330) : W - 90, y = H - size / 2 - 30;
+  deskV = deskV * 0.8 + angDiff(pad.a, deskLA) * 0.2; deskLA = pad.a;
+  drawCtlPreview(k, x, y, size, true);
 }
 const GIFTS = [50, 75, 100, 125, 150, 200, 300];
 function colOf(c, k) { return c === 'rainbow' ? `hsl(${(gameT * 120 + (k || 0)) % 360},100%,62%)` : c; }
@@ -469,7 +469,7 @@ function bCenter(b) { const [a0, a1] = bAng(b), m = (a0 + a1) / 2, r = (b.ring.r
 
 // ---------- tutorial & tips ----------
 const TUT = [
-  () => (touchUser ? (PORT ? ({ none: 'Drag your finger anywhere', spinA: 'Slide up or down on the spinner', spinB: 'Slide up or down on the spinner', spinC: 'Slide up or down on the spinner', fwheel: 'Touch the bottom of the screen and slide', fring: 'Touch the bottom of the screen and slide', fslide: 'Touch the bottom of the screen and slide', vbar: 'Slide up or down on the bar', vwheel: 'Roll the scroll wheel up or down', vknob: 'Slide the knob up or down', stick: 'Push the joystick toward where you want your shield', ball: 'Roll the spin ball', slide: 'Slide along the bar', dome: 'Tap the ring of the mini dome', hold: 'Hold the left or right button' })[curCtl()] + (curCtl() !== 'none' ? ' (or drag anywhere)' : '') : 'Drag your finger') : dSpin() ? 'Turn the spinner (drag it or scroll)' : 'Move your mouse') + ' to spin your shield around the core',
+  () => (touchUser ? (PORT ? ({ none: 'Drag your finger anywhere', spinA: 'Slide up or down on the spinner', spinB: 'Slide up or down on the spinner', spinC: 'Slide up or down on the spinner', fwheel: 'Touch the bottom of the screen and slide', fring: 'Touch the bottom of the screen and slide', fslide: 'Touch the bottom of the screen and slide', vbar: 'Slide up or down on the bar', vwheel: 'Roll the scroll wheel up or down', vknob: 'Slide the knob up or down', stick: 'Push the joystick toward where you want your shield', ball: 'Roll the spin ball', slide: 'Slide along the bar', dome: 'Tap the ring of the mini dome', hold: 'Hold the left or right button' })[curCtl()] + (curCtl() !== 'none' ? ' (or drag anywhere)' : '') : 'Drag your finger') : 'Move your mouse') + ' to spin your shield around the core',
   () => TAPWORD() + ' to launch the ball!',
   () => 'Bounce the ball back with your shield. Keep it away from the core!',
   () => 'Smash every gem! Glowing gems drop power-ups. Catch them with your shield.'
@@ -1103,14 +1103,14 @@ function radarDial(x, y, R) {
   for (const b of balls) { const bx = x + (b.x - CX) / RIM * R, bY = y + (b.y - CY) / RIM * R; cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(bx, bY, 6, 0, TAU); cx.fill(); }
   txt('TAP OR SLIDE ON THE RING', x, y + R + 22, 18, '#a5f3fc');
 }
-function holdPads(B) {
+function holdPads(B, fl, fr, live) {
   // two big hold buttons; the longer you hold, the faster it spins
-  const w = 330, h = 170, y = B - h - 8, hl = [...FING.values()].some(r => r.hold === -1), hr = [...FING.values()].some(r => r.hold === 1);
+  const w = 330, h = 170, y = B - h - 8, hl = fl || [...FING.values()].some(r => r.hold === -1), hr = fr || [...FING.values()].some(r => r.hold === 1);
   for (const [x, ar, lab, on] of [[24, '⟲', 'HOLD - spin left', hl], [W - 24 - w, '⟳', 'HOLD - spin right', hr]]) {
     cx.fillStyle = on ? 'rgba(56,189,248,.5)' : 'rgba(56,189,248,.25)'; rr(x, y, w, h, 34); cx.fill(); cx.strokeStyle = 'rgba(165,243,252,.8)'; cx.lineWidth = 4; cx.stroke();
     txt(ar, x + w / 2, y + h / 2 - 20, 74, '#fff'); txt(lab, x + w / 2, y + h - 30, 22, '#a5f3fc');
   }
-  txt('tap the middle of the screen to launch', W / 2, y - 26, 18, 'rgba(255,255,255,.75)');
+  if (!live) txt('tap the middle of the screen to launch', W / 2, y - 26, 18, 'rgba(255,255,255,.75)');
 }
 function holdZones(sy, ts) {
   const zw = 150, zh = ts + 60, zy = sy - ts / 2 - 10;
@@ -1324,16 +1324,21 @@ function drawSelectP() {
 let shopTab = 'ball';
 const SHOPTABS = [['ball', 'Balls'], ['shield', 'Shields'], ['boost', 'Boosts'], ['ctl', 'Controls']];
 const CTLICON = { none: '👆', mouse: '🖱', stick: '🕹', ball: '●', vbar: '↕', vwheel: '⟳', vknob: '⇕', slide: '↔', dome: '◠', hold: '◀ ▶', fwheel: '◎', fring: '○', fslide: '⇳' };
+function drawCtlPreview(k, x, y, size, live) {
+  const box = { spinA: 270, spinB: 270, spinC: 270, stick: 300, ball: 270, dome: 270, vbar: 310, vwheel: 310, vknob: 310, slide: 420, fwheel: 230, fring: 230, fslide: 230, hold: 780 }[k];
+  if (!box) return false; const sc = size / box, oj = JS;
+  if (k === 'stick') JS = { dx: Math.cos(pad.a) * 50, dy: Math.sin(pad.a) * 50 };   // knob leans toward the shield
+  cx.save(); cx.translate(x, y); cx.scale(sc, sc);
+  try { if (k === 'spinA' || k === 'spinB' || k === 'spinC') spinKnob(0, 0, 112, k === 'spinA' ? 1 : k === 'spinB' ? 2 : 3, !live);
+    else if (k === 'stick') joyStick(0, 0, 118); else if (k === 'ball') ctrlBall(0, 0, 118); else if (k === 'dome') radarDial(0, 0, 118);
+    else if (k[0] === 'v') vSlider(-75, -145, 150, 290, k === 'vbar' ? 1 : k === 'vwheel' ? 2 : 3); else if (k === 'slide') slideBar(-200, -55, 400, 110);
+    else if (k[0] === 'f') floatRoller(0, 0, 'v', k === 'fwheel' ? 1 : k === 'fring' ? 2 : 3);
+    else if (k === 'hold') { cx.translate(-W / 2, 95); holdPads(0, live && deskV < -0.004, live && deskV > 0.004, live); } } catch (e) {}
+  cx.restore(); JS = oj; return true;
+}
 function ctlIcon(k, x, y, r, locked) {
-  const box = { spinA: 270, spinB: 270, spinC: 270, stick: 280, ball: 270, dome: 270, vbar: 310, vwheel: 310, vknob: 310, slide: 420, fwheel: 230, fring: 230, fslide: 230, hold: 780 }[k];
-  cx.fillStyle = 'rgba(0,0,0,.25)'; rr(x - r, y - r, 2 * r, 2 * r, r / 3); cx.fill();
-  if (box) { const sc = (2 * r - 8) / box, sa = pad.a; cx.save(); cx.beginPath(); rr(x - r, y - r, 2 * r, 2 * r, r / 3); cx.clip(); cx.translate(x, y); cx.scale(sc, sc);
-    try { if (k === 'spinA' || k === 'spinB' || k === 'spinC') spinKnob(0, 0, 112, k === 'spinA' ? 1 : k === 'spinB' ? 2 : 3, true);
-      else if (k === 'stick') joyStick(0, 0, 118); else if (k === 'ball') ctrlBall(0, 0, 118); else if (k === 'dome') radarDial(0, 0, 118);
-      else if (k[0] === 'v') vSlider(-75, -145, 150, 290, k === 'vbar' ? 1 : k === 'vwheel' ? 2 : 3); else if (k === 'slide') slideBar(-200, -55, 400, 110);
-      else if (k[0] === 'f') floatRoller(0, 0, 'v', k === 'fwheel' ? 1 : k === 'fring' ? 2 : 3); else if (k === 'hold') { cx.translate(-W / 2, 95); holdPads(0); } } catch (e) {}
-    cx.restore(); pad.a = sa; }
-  else txt(k === 'mouse' ? '🖱' : '👆', x, y + 2, r * 1.1, '#e0f2fe');
+  if (CTLS.some(c => c[0] === k) && k !== 'none') { cx.save(); cx.beginPath(); rr(x - r, y - r, 2 * r, 2 * r, r / 3); cx.clip(); drawCtlPreview(k, x, y, 2 * r - 8, false); cx.restore(); }
+  else txt(PORT ? '👆' : '🖱', x, y + 2, r * 1.1, '#e0f2fe');
   if (locked) { cx.fillStyle = 'rgba(10,5,30,.25)'; rr(x - r, y - r, 2 * r, 2 * r, r / 3); cx.fill(); cx.fillStyle = 'rgba(10,5,30,.85)'; cx.beginPath(); cx.arc(x + r * 0.62, y + r * 0.62, r * 0.42, 0, TAU); cx.fill(); txt('🔒', x + r * 0.62, y + r * 0.64, r * 0.48, '#fff'); }
 }
 function drawCtlShop() {   // Controls tab: same unlocks as the pause menu (crystals or ads)
@@ -1353,18 +1358,17 @@ function drawCtlShop() {   // Controls tab: same unlocks as the pause menu (crys
     return; }
   txt('Shop', W / 2, 80, 44, '#fde68a');
   SHOPTABS.forEach(([k, n], i) => addBtn(W / 2 - 300 + i * 200, 150, 180, 50, n, () => { shopTab = k; }, 20, shopTab === k ? 'pink' : 'small'));
-  const dc = curDCtl();
-  DCTLS.forEach(([k, n, pr], i) => { const y = 240 + i * 100, own = ctlOwned(k) || k === 'mouse';
-    cx.fillStyle = 'rgba(255,255,255,.08)'; rr(90, y - 42, W - 180, 84, 20); cx.fill();
-    ctlIcon(k, 140, y, 38, !own); txt(n, 200, y - 12, 24, '#fff', 'left');
-    txt(k === 'mouse' ? 'Move your mouse to steer' : 'Drag it up / down or use the scroll wheel', 200, y + 18, 14, '#c4b5fd', 'left');
-    if (dc === k) txt('Using', W - 170, y, 22, '#4ade80');
-    else if (own) addBtn(W - 170, y, 150, 52, 'Use', () => { S.dctrl = k; save(); }, 22, 'green');
-    else addBtn(W - 170, y, 190, 52, '◆ ' + pr + '  or ▶' + ctlAds(k), () => buyCtl(k, n, pr), 20, S.crystals >= pr ? '' : 'grey'); });
-  txt('Tap a price: buy with ◆, or watch ▶ ads if you are short. On a phone there are 15 controls.', W / 2, 640, 15, 'rgba(255,255,255,.5)');
-  ctlAskBtn(W / 2, 690, 460, 46, 18);
-  if (rewardedOK()) addBtn(W / 2, H - 150, 320, 52, '▶ Watch ad: +◆ 40', () => rewarded(() => { S.crystals += 40; SFX.coin(); save(); }), 20, 'pink');
-  addBtn(W / 2, H - 80, 180, 52, 'Back', () => { state = 'title'; }, 22, 'small');
+  const dc = curDCtl(), cols = 5, cw = Math.min(250, (W + 2 * EXTX - 60) / cols), ch = 158;
+  CTLS.forEach(([k, n, pr], i) => { const x = W / 2 + (i % cols - 2) * (cw + 8), y = 268 + Math.floor(i / cols) * (ch + 10), own = ctlOwned(k);
+    cx.fillStyle = 'rgba(255,255,255,.08)'; rr(x - cw / 2, y - ch / 2, cw, ch, 20); cx.fill();
+    ctlIcon(k, x, y - 32, 40, !own); txt(ctlName(k, n), x, y + 24, 19, own ? '#fff' : 'rgba(255,255,255,.7)');
+    if (dc === k) txt('Using', x, y + 54, 20, '#4ade80');
+    else if (own) addBtn(x, y + 54, 130, 34, 'Use', () => { S.dctrl = k; save(); }, 18, 'green');
+    else addBtn(x, y + 54, Math.min(170, cw - 16), 34, '◆ ' + pr + '  or ▶' + ctlAds(k), () => buyCtl(k, n, pr), 16, S.crystals >= pr ? '' : 'grey'); });
+  txt('Your mouse still steers - the control you pick shows beside the dome and moves with it. Buy with ◆ or watch ▶ ads.', W / 2, 772, 15, 'rgba(255,255,255,.55)');
+  ctlAskBtn(W / 2, 735, 480, 44, 18);
+  if (rewardedOK()) addBtn(W / 2 - 110, H - 70, 300, 52, '▶ Watch ad: +◆ 40', () => rewarded(() => { S.crystals += 40; SFX.coin(); save(); }), 20, 'pink');
+  addBtn(rewardedOK() ? W / 2 + 150 : W / 2, H - 70, 180, 52, 'Back', () => { state = 'title'; }, 22, 'small');
 }
 function drawShop() {
   if (!PORT && window.__DSHOP) return drawShopD();
@@ -1487,14 +1491,14 @@ function buy(it) {
   save();
 }
 function drawPause() {
-  panel(PORT ? H / 2 + 165 : H / 2 + 65, PORT ? 700 : 500, PORT ? 580 : undefined); txt('Paused', W / 2, H / 2 - 120, 44, '#fde68a');
+  panel(PORT ? H / 2 + 165 : H / 2 + 90, PORT ? 700 : 560, PORT ? 580 : 700); txt('Paused', W / 2, H / 2 - 120, 44, '#fde68a');
   addBtn(W / 2, H / 2 - 40, 260, 60, 'Resume', () => { state = 'play'; song = 'game'; }, 26);
   addBtn(W / 2, H / 2 + 32, 260, 52, 'Restart', () => { keepBlast(); startStage(stage); }, 22, 'pink');
   addBtn(W / 2 - 70, H / 2 + 160, 130, 42, S.music !== false ? '♫ Music' : 'Music OFF', toggleMusic, 15, 'small');
   addBtn(W / 2 + 70, H / 2 + 160, 130, 42, S.sfx !== false ? '♪ Sound FX' : 'FX OFF', toggleSfx, 15, 'small');
-  if (!PORT) { txt('Controls', W / 2, H / 2 + 206, 18, '#a5f3fc'); const own = DCTLS.filter(c => ctlOwned(c[0]) || c[0] === 'mouse'), dc = curDCtl();
-    if (own.length < 2) txt('Unlock spinners in the Shop', W / 2, H / 2 + 250, 18, 'rgba(255,255,255,.6)');
-    else own.forEach(([k, n], i) => addBtn(W / 2 + (i - (own.length - 1) / 2) * 132, H / 2 + 250, 124, 42, n, () => { S.dctrl = k; save(); }, 14, dc === k ? 'cyan' : 'small')); }
+  if (!PORT) { txt('Controls', W / 2, H / 2 + 206, 18, '#a5f3fc'); const own = CTLS.filter(c => ctlOwned(c[0])), dc = curDCtl();
+    if (own.length < 2) txt('Unlock more in the Shop', W / 2, H / 2 + 250, 18, 'rgba(255,255,255,.6)');
+    else own.forEach(([k, n], i) => addBtn(W / 2 + (i % 5 - 2) * 132, H / 2 + 250 + Math.floor(i / 5) * 48, 124, 40, ctlName(k, n), () => { S.dctrl = k; save(); }, 13, dc === k ? 'cyan' : 'small')); }
   if (PORT) { txt('Phone controls', W / 2 - 60, H / 2 + 206, 20, '#a5f3fc'); txt('◆ ' + S.crystals, W / 2 + 150, H / 2 + 206, 20, '#67e8f9'); const c = curCtl();
     CTLS.forEach(([k, n, pr], i) => { const x = W / 2 + (i % 3 - 1) * 176, y = H / 2 + 250 + Math.floor(i / 3) * 52, own = ctlOwned(k);
       if (own) addBtn(x, y, 168, 44, n, () => { S.ctrl = k; save(); }, 15, c === k ? 'cyan' : 'small');
@@ -1672,9 +1676,7 @@ cv.addEventListener('pointerup', e => {
   }
 });
 cv.addEventListener('pointercancel', e => endPt(e));
-cv.addEventListener('wheel', e => { if (state !== 'play' || !dSpin()) return; e.preventDefault();
-  const st = -Math.sign(e.deltaY) * Math.min(0.5, 0.18 + Math.abs(e.deltaY) / 600), n = pad.a + st; pad.a = Math.atan2(Math.sin(n), Math.cos(n)); pad.ta = pad.a;
-  const now = performance.now(); if (now - lastClick > 40) { lastClick = now; play('click', 1.9, 0.22); } }, { passive: false });
+
 }
 addEventListener('keydown', e => {
   keys[e.key] = true;
