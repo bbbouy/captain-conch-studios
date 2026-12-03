@@ -610,7 +610,7 @@ function update(dt) {
   if (coreHit > 0) coreHit -= dt;
   if (keys.ArrowLeft || keys.a || keys.A) pad.ta -= 3.4 * dt;
   if (keys.ArrowRight || keys.d || keys.D) pad.ta += 3.4 * dt;
-  const da = angDiff(pad.ta, pad.a), mx = 11 * dt, mv = clamp(da, -mx, mx); pad.a += mv;
+  const da = angDiff(pad.ta, pad.a), mx = 42 * dt, mv = clamp(da, -mx, mx); pad.a += mv;   // fast enough to keep up with a quick mouse spin, no acceleration
   if (tutStep === 0) { tutAim += Math.abs(mv); if (tutAim > 1.5) tutNext(); }
   if (tutStep >= 3) { tutT += dt; if (tutT > 4) tutNext(); }
   if (pad.wideT > 0 && (pad.wideT -= dt) <= 0) pad.hw = 0.5;
