@@ -246,7 +246,7 @@ const BOOSTS = { beam: 120, blast: 100, ring: 90, life: 90, freeze: 80, thunder:
 const CTLS = [['none', 'Invisible', 0], ['spinA', 'Red spinner', 150], ['spinB', 'Chrome spin', 200], ['spinC', 'Retro dial', 250], ['stick', 'Joystick', 100], ['ball', 'Spin ball', 150], ['vbar', 'Up/down bar', 100], ['vwheel', 'Scroll wheel', 150], ['vknob', 'Slider knob', 150], ['slide', 'Slide bar', 100], ['dome', 'Mini dome', 200], ['hold', 'Hold buttons', 100], ['fwheel', 'Pop wheel', 200], ['fring', 'Glow ring', 250], ['fslide', 'Pop slider', 200]];
 function ctlOwned(k) { return k === 'none' || !!(S.own && S.own['ctl_' + k]); }
 function curCtl() { return CTLS.some(c => c[0] === S.ctrl) && ctlOwned(S.ctrl) ? S.ctrl : 'none'; }
-let ctlMsg = '', ctlMsgT = 0;
+let ctlMsg = '', ctlMsgT = 0, ctlAsk = null;
 const GIFTS = [50, 75, 100, 125, 150, 200, 300];
 function colOf(c, k) { return c === 'rainbow' ? `hsl(${(gameT * 120 + (k || 0)) % 360},100%,62%)` : c; }
 
@@ -1426,9 +1426,10 @@ function drawPause() {
   if (PORT) { txt('Phone controls', W / 2 - 60, H / 2 + 206, 20, '#a5f3fc'); txt('◆ ' + S.crystals, W / 2 + 150, H / 2 + 206, 20, '#67e8f9'); const c = curCtl();
     CTLS.forEach(([k, n, pr], i) => { const x = W / 2 + (i % 3 - 1) * 176, y = H / 2 + 250 + Math.floor(i / 3) * 52, own = ctlOwned(k);
       if (own) addBtn(x, y, 168, 44, n, () => { S.ctrl = k; save(); }, 15, c === k ? 'cyan' : 'small');
-      else { addBtn(x, y, 168, 44, '', () => { if (S.crystals >= pr) { S.crystals -= pr; S.own['ctl_' + k] = 1; S.ctrl = k; SFX.coin(); save(); ctlMsg = n + ' unlocked!'; } else ctlMsg = 'Need ◆ ' + pr + ' for ' + n; ctlMsgT = performance.now(); }, 15, 'grey');
+      else { addBtn(x, y, 168, 44, '', () => { if (S.crystals >= pr) { S.crystals -= pr; S.own['ctl_' + k] = 1; S.ctrl = k; SFX.coin(); save(); ctlMsg = n + ' unlocked!'; ctlAsk = null; } else { ctlMsg = 'Need ◆ ' + pr + ' for ' + n; ctlAsk = rewardedOK() ? [k, n] : null; } ctlMsgT = performance.now(); }, 15, 'grey');
         txt('🔒 ' + n, x, y - 8, 12, 'rgba(255,255,255,.6)'); txt('◆ ' + pr, x, y + 11, 13, '#67e8f9'); } });
-    if (ctlMsg && performance.now() - ctlMsgT < 2200) txt(ctlMsg, W / 2, H / 2 + 500, 17, '#fde68a'); }
+    if (ctlAsk && !ctlOwned(ctlAsk[0])) { const [ak, an] = ctlAsk; addBtn(W / 2, H / 2 + 497, 400, 34, '▶ Watch an ad to unlock ' + an, () => rewarded(() => { S.own['ctl_' + ak] = 1; S.ctrl = ak; SFX.coin(); save(); ctlAsk = null; ctlMsg = an + ' unlocked!'; ctlMsgT = performance.now(); }), 15, 'pink'); }
+    else if (ctlMsg && performance.now() - ctlMsgT < 2200) txt(ctlMsg, W / 2, H / 2 + 500, 17, '#fde68a'); }
   addBtn(W / 2, H / 2 + 100, 260, 48, 'Quit', () => { keepBlast(); save(); state = stage === 'daily' ? 'title' : 'select'; }, 20, 'small');
 }
 function drawClear() {
