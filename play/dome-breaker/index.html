@@ -248,7 +248,8 @@ function ctlAds(k) { const i = CTLS.findIndex(c => c[0] === k); return i <= 3 ? 
 function ctlOwned(k) { return k === 'none' || !!(S.own && S.own['ctl_' + k]); }
 function curCtl() { return CTLS.some(c => c[0] === S.ctrl) && ctlOwned(S.ctrl) ? S.ctrl : 'none'; }
 let ctlMsg = '', ctlMsgT = 0, ctlAsk = null;
-function curDCtl() { return CTLS.some(c => c[0] === S.dctrl) && ctlOwned(S.dctrl) ? S.dctrl : 'none'; }
+const DESK_CTL = false;   // desktop shop controls hidden for Playgama rule 1.5.4 (no on-screen controls on desktop)
+function curDCtl() { if (!DESK_CTL) return 'none'; return CTLS.some(c => c[0] === S.dctrl) && ctlOwned(S.dctrl) ? S.dctrl : 'none'; }
 function ctlName(k, n) { return k === 'none' && !PORT ? 'Mouse only' : n; }
 function dSpin() { return false; }   // desktop controls are for show only; the mouse always steers
 function pickCtl(k) { if (PORT) S.ctrl = k; else S.dctrl = k; save(); }
@@ -1402,6 +1403,7 @@ function drawCtlShop() {   // Controls tab: same unlocks as the pause menu (crys
   addBtn(rewardedOK() ? W / 2 + 150 : W / 2, H - 38, 180, 50, 'Back', () => { state = 'title'; }, 22, 'small');
 }
 function drawShop() {
+  if (!PORT && !DESK_CTL && shopTab === 'ctl') shopTab = 'ball';
   if (!PORT && window.__DSHOP) return drawShopD();
   if (PORT && shopTab === 'boost') { crystalTag(); const T = -EXT + 40;
     txt('Shop', W / 2, T + 50, 60, '#fde68a');
@@ -1415,7 +1417,7 @@ function drawShop() {
   crystalTag();
   txt('Shop', W / 2, 80, 44, '#fde68a');
   if (PORT) SHOPTABS.forEach(([k, n], i) => addBtn(W / 2 - 219 + i * 146, 150, 138, 50, n, () => { shopTab = k; }, 19, shopTab === k ? 'pink' : 'small'));
-  else SHOPTABS.forEach(([k, n], i) => addBtn(W / 2 - 300 + i * 200, 150, 180, 50, n, () => { shopTab = k; }, 20, shopTab === k ? 'pink' : 'small'));
+  else (DESK_CTL ? SHOPTABS : SHOPTABS.slice(0, 3)).forEach(([k, n], i, a) => addBtn(W / 2 + (i - (a.length - 1) / 2) * 200, 150, 180, 50, n, () => { shopTab = k; }, 20, shopTab === k ? 'pink' : 'small'));
   let items = [];
   if (shopTab === 'ball') items = Object.entries(BALLS).map(([k, v]) => ({ k: 'ball_' + k, n: v.n, c: v.c, p: v.p, kind: 'ball', id: k }));
   if (shopTab === 'shield') items = Object.entries(SHIELDS).map(([k, v]) => ({ k: 'shield_' + k, n: v.n, c: v.c, p: v.p, kind: 'shield', id: k }));
@@ -1523,12 +1525,12 @@ function buy(it) {
   save();
 }
 function drawPause() {
-  panel(PORT ? H / 2 + 165 : H / 2 + 90, PORT ? 700 : 560, PORT ? 580 : 700); txt('Paused', W / 2, H / 2 - 120, 44, '#fde68a');
+  panel(PORT ? H / 2 + 165 : DESK_CTL ? H / 2 + 90 : H / 2 + 25, PORT ? 700 : DESK_CTL ? 560 : 420, PORT ? 580 : DESK_CTL ? 700 : undefined); txt('Paused', W / 2, H / 2 - 120, 44, '#fde68a');
   addBtn(W / 2, H / 2 - 40, 260, 60, 'Resume', () => { state = 'play'; song = 'game'; }, 26);
   addBtn(W / 2, H / 2 + 32, 260, 52, 'Restart', () => { keepBlast(); startStage(stage); }, 22, 'pink');
   addBtn(W / 2 - 70, H / 2 + 160, 130, 42, S.music !== false ? '♫ Music' : 'Music OFF', toggleMusic, 15, 'small');
   addBtn(W / 2 + 70, H / 2 + 160, 130, 42, S.sfx !== false ? '♪ Sound FX' : 'FX OFF', toggleSfx, 15, 'small');
-  if (!PORT) { txt('Controls', W / 2, H / 2 + 206, 18, '#a5f3fc'); const own = CTLS.filter(c => ctlOwned(c[0])), dc = curDCtl();
+  if (!PORT && DESK_CTL) { txt('Controls', W / 2, H / 2 + 206, 18, '#a5f3fc'); const own = CTLS.filter(c => ctlOwned(c[0])), dc = curDCtl();
     if (own.length < 2) txt('Unlock more in the Shop', W / 2, H / 2 + 250, 18, 'rgba(255,255,255,.6)');
     else own.forEach(([k, n], i) => addBtn(W / 2 + (i % 5 - 2) * 132, H / 2 + 250 + Math.floor(i / 5) * 48, 124, 40, ctlName(k, n), () => { S.dctrl = k; save(); }, 13, dc === k ? 'cyan' : 'small')); }
   if (PORT) { txt('Phone controls', W / 2 - 60, H / 2 + 206, 20, '#a5f3fc'); txt('◆ ' + S.crystals, W / 2 + 150, H / 2 + 206, 20, '#67e8f9'); const c = curCtl();
