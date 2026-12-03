@@ -158,14 +158,19 @@ const REMIX = [
   { rate: 0.92, low: 2600, echo: 0.28 },         // deep + muffled + echo
   { rate: 1.12, high: 160, bass: 4 }             // fast + bright
 ];
+// Songs by Ari Knowles take over the remix slots of song 7 and song 8 (the originals on stages 7 and 8 stay).
+// stage number -> [file, remix]: her own mix first, then the heavy-bass remix, then the fast remix
+const ARI = { 21: ['ari1', 0], 35: ['ari1', 1], 49: ['ari1', 3], 22: ['ari2', 0], 36: ['ari2', 1], 50: ['ari2', 3] };
 function stageSong() {
   const i = stage === 'daily' ? dailyHash() % NL : stage;
-  if (i === 0) return [1, 0];
-  return [2 + (i - 1) % 14, Math.floor((i - 1) / 14) % REMIX.length];
+  if (ARI[i + 1]) return ARI[i + 1];
+  if (i === 0) return ['song01', 0];
+  return ['song' + String(2 + (i - 1) % 14).padStart(2, '0'), Math.floor((i - 1) / 14) % REMIX.length];
 }
 function musicUrl() {
+  if (window.__MYSONG !== undefined) return window.__MYSONG ? window.__MYSONG + '#0' : '';   // music test page: only the player's own song, never the game's
   if (song === 'menu') return 'snd/music_menu.mp3';
-  const [n, v] = stageSong(); return 'music/song' + String(n).padStart(2, '0') + '.mp3#' + v;
+  const [n, v] = stageSong(); return 'music/' + n + '.mp3#' + v;
 }
 function stopMusic() { if (musEl) { musEl.pause(); musEl = null; } musName = ''; }
 function makeMusic(key) {
