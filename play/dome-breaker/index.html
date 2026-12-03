@@ -260,10 +260,11 @@ function ctlAskBtn(x, y, w, h, fs) {   // pink "watch ads to unlock" button, or 
 }
 // desktop spinner: sits in the empty space to the right of the dome (or in the corner on narrow windows)
 let deskV = 0, deskLA = 0;
+function padVel() { deskV = deskV * 0.8 + angDiff(pad.a, deskLA) * 0.2; deskLA = pad.a; }
 function deskKnob() {   // shows the chosen control beside the dome; it moves along with the mouse
   CTL = null; const k = curDCtl(); if (k === 'none') return;
   const wide = EXTX > 240, size = wide ? Math.min(EXTX - 50, 330) : 180, x = wide ? W + Math.min(EXTX / 2, 330) : W - 90, y = H - size / 2 - 30;
-  deskV = deskV * 0.8 + angDiff(pad.a, deskLA) * 0.2; deskLA = pad.a;
+  padVel();
   drawCtlPreview(k, x, y, size, true);
 }
 const GIFTS = [50, 75, 100, 125, 150, 200, 300];
@@ -950,8 +951,8 @@ function mobHUD(L) {
       else txt('Touch down here and slide to spin', W / 2, B - 60, 20, 'rgba(255,255,255,.45)'); }
     else if (CT === 'none') { dockTop = B - 40; }   // invisible: nothing on screen, drag anywhere
     else if (CT === 'spinA' || CT === 'spinB' || CT === 'spinC') { const R = 112, by = B - 40 - R; spinKnob(W / 2, by, R, CT === 'spinA' ? 1 : CT === 'spinB' ? 2 : 3); CTL = { t: 'spin', x: W / 2, y: by, r: R }; dockTop = by - R - 12; }
-    else if (CT === 'stick') { const R = 118, by = B - 34 - R; joyStick(W / 2, by, R); CTL = { t: 'stick', x: W / 2, y: by, r: R }; dockTop = by - R - 10; }
-    else if (CT === 'hold') { const w = 330, h = 170, y = B - h - 8; holdPads(B); CTL = { t: 'hold', y, h, w }; dockTop = y - 44; }
+    else if (CT === 'stick') { const R = 118, by = B - 34 - R; padVel(); { const oj = JS, mine = [...FING.values()].some(r => r.ctl === 'stick'); if (!mine) JS = { dx: Math.cos(pad.a) * 50, dy: Math.sin(pad.a) * 50 }; joyStick(W / 2, by, R); JS = oj; } CTL = { t: 'stick', x: W / 2, y: by, r: R }; dockTop = by - R - 10; }
+    else if (CT === 'hold') { const w = 330, h = 170, y = B - h - 8; padVel(); holdPads(B, deskV < -0.004, deskV > 0.004); CTL = { t: 'hold', y, h, w }; dockTop = y - 44; }
     else { const R = 118, by = B - 34 - R; ctrlBall(W / 2, by, R); CB = { x: W / 2, y: by, r: R }; dockTop = by - R - 10; }   // same size as the mini dome
   } else if (L === 'B') {
     cx.fillStyle = 'rgba(10,5,30,.6)'; rr(8, T - 6, W - 16, 262, 26); cx.fill();
@@ -1341,34 +1342,35 @@ function ctlIcon(k, x, y, r, locked) {
   else txt(PORT ? '👆' : '🖱', x, y + 2, r * 1.1, '#e0f2fe');
   if (locked) { cx.fillStyle = 'rgba(10,5,30,.25)'; rr(x - r, y - r, 2 * r, 2 * r, r / 3); cx.fill(); cx.fillStyle = 'rgba(10,5,30,.85)'; cx.beginPath(); cx.arc(x + r * 0.62, y + r * 0.62, r * 0.42, 0, TAU); cx.fill(); txt('🔒', x + r * 0.62, y + r * 0.64, r * 0.48, '#fff'); }
 }
-function drawCtlShop() {   // Controls tab: same unlocks as the pause menu (crystals or ads)
-  crystalTag();
-  if (PORT) { const T = -EXT + 40, c = curCtl();
-    txt('Shop', W / 2, T + 50, 60, '#fde68a');
-    SHOPTABS.forEach(([k, n], i) => addBtn(W / 2 - 270 + i * 180, T + 140, 170, 72, n, () => { shopTab = k; }, 26, shopTab === k ? 'pink' : 'small'));
-    txt('Pick how you steer your shield', W / 2, T + 210, 24, '#c4b5fd');
-    CTLS.forEach(([k, n, pr], i) => { const x = W / 2 + (i % 3 - 1) * 240, y = T + 330 + Math.floor(i / 3) * 182, own = ctlOwned(k);
-      cx.fillStyle = 'rgba(255,255,255,.08)'; rr(x - 114, y - 86, 228, 172, 22); cx.fill();
-      ctlIcon(k, x, y - 34, 48, !own); txt(n, x, y + 30, 21, own ? '#fff' : 'rgba(255,255,255,.7)');
-      if (c === k) txt('Using', x, y + 62, 22, '#4ade80');
-      else if (own) addBtn(x, y + 62, 150, 36, 'Use', () => { S.ctrl = k; save(); }, 20, 'green');
-      else addBtn(x, y + 62, 170, 36, '◆ ' + pr + '  or ▶' + ctlAds(k), () => buyCtl(k, n, pr), 18, S.crystals >= pr ? '' : 'grey'); });
-    ctlAskBtn(W / 2, T + 1190, 640, 58, 22);
-    addBtn(W / 2, T + 1268, 220, 64, 'Back', () => { state = 'title'; }, 30, 'small');
-    return; }
-  txt('Shop', W / 2, 80, 44, '#fde68a');
-  SHOPTABS.forEach(([k, n], i) => addBtn(W / 2 - 300 + i * 200, 150, 180, 50, n, () => { shopTab = k; }, 20, shopTab === k ? 'pink' : 'small'));
-  const dc = curDCtl(), cols = 5, cw = Math.min(250, (W + 2 * EXTX - 60) / cols), ch = 158;
-  CTLS.forEach(([k, n, pr], i) => { const x = W / 2 + (i % cols - 2) * (cw + 8), y = 268 + Math.floor(i / cols) * (ch + 10), own = ctlOwned(k);
-    cx.fillStyle = 'rgba(255,255,255,.08)'; rr(x - cw / 2, y - ch / 2, cw, ch, 20); cx.fill();
-    ctlIcon(k, x, y - 32, 40, !own); txt(ctlName(k, n), x, y + 24, 19, own ? '#fff' : 'rgba(255,255,255,.7)');
-    if (dc === k) txt('Using', x, y + 54, 20, '#4ade80');
-    else if (own) addBtn(x, y + 54, 130, 34, 'Use', () => { S.dctrl = k; save(); }, 18, 'green');
-    else addBtn(x, y + 54, Math.min(170, cw - 16), 34, '◆ ' + pr + '  or ▶' + ctlAds(k), () => buyCtl(k, n, pr), 16, S.crystals >= pr ? '' : 'grey'); });
-  txt('Your mouse still steers - the control you pick shows beside the dome and moves with it. Buy with ◆ or watch ▶ ads.', W / 2, 772, 15, 'rgba(255,255,255,.55)');
-  ctlAskBtn(W / 2, 735, 480, 44, 18);
-  if (rewardedOK()) addBtn(W / 2 - 110, H - 70, 300, 52, '▶ Watch ad: +◆ 40', () => rewarded(() => { S.crystals += 40; SFX.coin(); save(); }), 20, 'pink');
-  addBtn(rewardedOK() ? W / 2 + 150 : W / 2, H - 70, 180, 52, 'Back', () => { state = 'title'; }, 22, 'small');
+let ctlScroll = 0, ctlScrollMax = 0, ctlView = null;
+function drawCtlShop() {   // Controls tab: same unlocks as the pause menu (crystals or ads); scroll for more
+  crystalTag(); const P = PORT, T = P ? -EXT + 40 : 0, c = P ? curCtl() : curDCtl();
+  txt('Shop', W / 2, P ? T + 50 : 64, P ? 60 : 52, '#fde68a');
+  if (P) SHOPTABS.forEach(([k, n], i) => addBtn(W / 2 - 270 + i * 180, T + 140, 170, 72, n, () => { shopTab = k; }, 25, shopTab === k ? 'pink' : 'small'));
+  else SHOPTABS.forEach(([k, n], i) => addBtn(W / 2 - 330 + i * 220, 136, 200, 60, n, () => { shopTab = k; }, 26, shopTab === k ? 'pink' : 'small'));
+  txt(P ? 'Pick how you steer your shield' : 'Your mouse steers - the control you pick shows beside the dome and moves with it', W / 2, P ? T + 212 : 190, P ? 26 : 20, '#c4b5fd');
+  const cols = P ? 2 : 3, cw = P ? 350 : 330, chh = P ? 250 : 232, gap = 16, top = P ? T + 240 : 210, bot = P ? H + EXT - 160 : H - 128;
+  const rows = Math.ceil(CTLS.length / cols); ctlScrollMax = Math.max(0, rows * (chh + gap) - gap - (bot - top)); ctlScroll = clamp(ctlScroll, 0, ctlScrollMax);
+  ctlView = { top, bot };
+  cx.save(); cx.beginPath(); cx.rect(-EXTX - 10, top, W + 2 * EXTX + 20, bot - top); cx.clip();
+  const vis = y => y > top + 10 && y < bot - 10, keep = (y, f) => { const n = btns.length; f(); if (!vis(y)) btns.length = n; };
+  CTLS.forEach(([k, n, pr], i) => { const x = W / 2 + (i % cols - (cols - 1) / 2) * (cw + gap), y = top + Math.floor(i / cols) * (chh + gap) + chh / 2 - ctlScroll, own = ctlOwned(k);
+    if (y + chh / 2 < top || y - chh / 2 > bot) return;
+    cx.fillStyle = own ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.06)'; rr(x - cw / 2, y - chh / 2, cw, chh, 26); cx.fill();
+    if (c === k) { cx.strokeStyle = '#4ade80'; cx.lineWidth = 4; rr(x - cw / 2, y - chh / 2, cw, chh, 26); cx.stroke(); }
+    ctlIcon(k, x, y - 52, P ? 66 : 62, !own); txt(P ? n : ctlName(k, n), x, y + 40, P ? 30 : 28, own ? '#fff' : 'rgba(255,255,255,.75)');
+    const by = y + 88;
+    if (c === k) txt('Using', x, by, 28, '#4ade80');
+    else if (own) keep(by, () => addBtn(x, by, 190, 50, 'Use', () => { if (P) S.ctrl = k; else S.dctrl = k; save(); }, 26, 'green'));
+    else keep(by, () => addBtn(x, by, 270, 50, '◆ ' + pr + '  or  ▶ ' + ctlAds(k), () => buyCtl(k, n, pr), 24, S.crystals >= pr ? '' : 'grey')); });
+  cx.restore();
+  if (ctlScrollMax > 0) { const sx = P ? W - 12 : W / 2 + 1.5 * (cw + gap) + 14, th = (bot - top) * (bot - top) / (bot - top + ctlScrollMax), ty = top + (bot - top - th) * ctlScroll / ctlScrollMax;
+    cx.fillStyle = 'rgba(255,255,255,.12)'; rr(sx - 4, top, 8, bot - top, 4); cx.fill(); cx.fillStyle = 'rgba(165,243,252,.7)'; rr(sx - 4, ty, 8, th, 4); cx.fill();
+    if (ctlScroll < ctlScrollMax - 5) txt(P ? '▼ swipe for more' : '▼ scroll for more', W / 2, bot + 18, P ? 22 : 18, 'rgba(255,255,255,.55)'); }
+  if (P) { ctlAskBtn(W / 2, H + EXT - 112, 660, 56, 24); addBtn(W / 2, H + EXT - 48, 220, 62, 'Back', () => { state = 'title'; }, 30, 'small'); return; }
+  ctlAskBtn(W / 2, H - 92, 520, 44, 20);
+  if (rewardedOK()) addBtn(W / 2 - 120, H - 38, 300, 50, '▶ Watch ad: +◆ 40', () => rewarded(() => { S.crystals += 40; SFX.coin(); save(); }), 20, 'pink');
+  addBtn(rewardedOK() ? W / 2 + 150 : W / 2, H - 38, 180, 50, 'Back', () => { state = 'title'; }, 22, 'small');
 }
 function drawShop() {
   if (!PORT && window.__DSHOP) return drawShopD();
@@ -1383,7 +1385,8 @@ function drawShop() {
   if (shopTab === 'ctl') return drawCtlShop();
   crystalTag();
   txt('Shop', W / 2, 80, 44, '#fde68a');
-  SHOPTABS.forEach(([k, n], i) => addBtn(W / 2 - 300 + i * 200, 150, 180, 50, n, () => { shopTab = k; }, 20, shopTab === k ? 'pink' : 'small'));
+  if (PORT) SHOPTABS.forEach(([k, n], i) => addBtn(W / 2 - 219 + i * 146, 150, 138, 50, n, () => { shopTab = k; }, 19, shopTab === k ? 'pink' : 'small'));
+  else SHOPTABS.forEach(([k, n], i) => addBtn(W / 2 - 300 + i * 200, 150, 180, 50, n, () => { shopTab = k; }, 20, shopTab === k ? 'pink' : 'small'));
   let items = [];
   if (shopTab === 'ball') items = Object.entries(BALLS).map(([k, v]) => ({ k: 'ball_' + k, n: v.n, c: v.c, p: v.p, kind: 'ball', id: k }));
   if (shopTab === 'shield') items = Object.entries(SHIELDS).map(([k, v]) => ({ k: 'shield_' + k, n: v.n, c: v.c, p: v.p, kind: 'shield', id: k }));
@@ -1558,7 +1561,7 @@ function frame(now) {
   else if (state === 'loading') txt('Loading...', W / 2, H / 2, 30);
   else if (state === 'title') { if (PORT) { const g = giftPop; giftPop = null; zoomed(drawTitle, 1.24, 470, 20); giftPop = g; if (g) { cx.fillStyle = 'rgba(0,0,0,.6)'; cx.fillRect(0, -EXT, W, H + EXT * 2); zoomed(drawGift, 1.36, H / 2, 22); } } else drawTitle(); }
   else if (state === 'select') drawSelect();
-  else if (state === 'shop') { if (PORT && shopTab !== 'boost' && shopTab !== 'ctl') zoomed(drawShop, 1.26, 440, 22); else drawShop(); }
+  else if (state === 'shop') { if (PORT && shopTab !== 'boost' && shopTab !== 'ctl') zoomed(drawShop, 1.26, 440, 22); else if (!PORT && shopTab !== 'ctl') zoomed(drawShop, 1.16, 450, 0); else drawShop(); }
   else {
     drawGame(); if (state !== 'play') { btns = []; cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(0, -EXT, W, H + EXT * 2); }
     const zp = f => PORT ? zoomed(f, 1.36, H / 2 + 20, 22) : f();
@@ -1635,6 +1638,7 @@ cv.addEventListener('pointerdown', e => {
   FING.set(e.pointerId, rec);
 });
 cv.addEventListener('pointermove', e => {
+  if (state === 'shop' && shopTab === 'ctl') { const r = FING.get(e.pointerId); if (r && (e.buttons || e.pointerType !== 'mouse')) { const p = toWorld(e), dy = p.y - (r.sy == null ? r.p0.y : r.sy); r.sy = p.y; r.drag = Math.max(r.drag, Math.abs(p.y - r.p0.y)); if (r.drag > 12) ctlScroll = clamp(ctlScroll - dy, 0, ctlScrollMax); } return; }
   if (state !== 'play') return;
   const p = toWorld(e), mr = FING.get(e.pointerId), touch = e.pointerType !== 'mouse' || !!(mr && mr.ctl);
   if (!touch) { if (downPt) dragged = Math.max(dragged, Math.hypot(p.x - downPt.x, p.y - downPt.y)); if (!btnAt(p) && !dSpin()) aimAt(p); return; }
@@ -1663,7 +1667,7 @@ cv.addEventListener('pointerup', e => {
   if (state === 'ending') { if (endT > 1.5) state = 'clear'; endPt(e); return; }
   const p = toWorld(e), b = btnAt(p), rec = endPt(e), touch = e.pointerType !== 'mouse' || !!(rec && rec.ctl);
   if (!rec) return;
-  if (b && rec.btn && btnAt(rec.p0) === b) { SFX.click(); b.fn(); return; }
+  if (b && rec.btn && btnAt(rec.p0) === b && !(state === 'shop' && rec.drag > 12)) { SFX.click(); b.fn(); return; }
   if (state === 'play' && touch && !rec.btn) {
     const quick = performance.now() - rec.t0;
     // a quick tap anywhere, including on the control ball, uses the power-up / launches; spinning the ball never does
@@ -1676,6 +1680,7 @@ cv.addEventListener('pointerup', e => {
   }
 });
 cv.addEventListener('pointercancel', e => endPt(e));
+cv.addEventListener('wheel', e => { if (state === 'shop' && shopTab === 'ctl') { e.preventDefault(); ctlScroll = clamp(ctlScroll + e.deltaY * 0.8, 0, ctlScrollMax); } }, { passive: false });
 
 }
 addEventListener('keydown', e => {
