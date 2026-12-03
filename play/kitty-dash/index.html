@@ -595,7 +595,7 @@ function drawHUD() {
   const pr = clamp((P.x - 140) / (lv.finish - 140), 0, 1);
   cx.fillStyle = 'rgba(40,20,70,.45)'; rr(20, T + 38, 310, 10, 5); cx.fill(); cx.fillStyle = '#f472b6'; rr(20, T + 38, 310 * pr, 10, 5); cx.fill();
   drawYarn(332, T + 43, 7, gameT);
-  if (P.modeT > 0) { const mx = VW / 2, my = 26; cx.fillStyle = 'rgba(40,20,70,.55)'; rr(mx - 120, my - 18, 240, 36, 18); cx.fill(); cx.fillStyle = P.mode === 'cat' ? '#fb923c' : '#e879f9'; rr(mx - 112, my - 10, 224 * clamp(P.modeT / (P.mode === 'cat' ? 12 : 10), 0, 1), 20, 10); cx.fill(); txt(P.mode === 'cat' ? 'MOCHI TIME' : 'MOCHI RIDE', mx, my, 18, '#fff'); }
+  if (P.modeT > 0) { const mx = VW < 820 ? 140 : VW / 2, my = VW < 820 ? 100 : 26; cx.fillStyle = 'rgba(40,20,70,.55)'; rr(mx - 120, my - 18, 240, 36, 18); cx.fill(); cx.fillStyle = P.mode === 'cat' ? '#fb923c' : '#e879f9'; rr(mx - 112, my - 10, 224 * clamp(P.modeT / (P.mode === 'cat' ? 12 : 10), 0, 1), 20, 10); cx.fill(); txt(P.mode === 'cat' ? 'MOCHI TIME' : 'MOCHI RIDE', mx, my, 18, '#fff'); }
   // powers
   let px = 20; for (const k of ['magnet', 'bubble', 'star']) if (pow[k] > 0) { powIcon(k, px + 20, T + 86, 0.9); if (k !== 'bubble') { cx.fillStyle = '#fff'; rr(px + 2, T + 108, 36 * Math.min(1, pow[k] / (k === 'magnet' ? 9 : 5)), 4, 2); cx.fill(); } px += 46; }
   // buttons
@@ -642,14 +642,21 @@ function menuBG(dark) {
 }
 function panel(x, y, w, h) { cx.fillStyle = 'rgba(40,20,70,.82)'; rr(x - w / 2, y - h / 2, w, h, 28); cx.fill(); cx.strokeStyle = '#f9a8d4'; cx.lineWidth = 4; cx.stroke(); }
 function title2(a, b, y, sz) { txt(a, VW / 2, y, sz, '#fde047'); txt(b, VW / 2, y + sz * 0.95, sz * 0.8, '#f9a8d4'); }
-function fishTag() { cx.fillStyle = 'rgba(40,20,70,.55)'; rr(VW - 160, 14, 146, 46, 20); cx.fill(); coinIcon(VW - 132, 37, 1.3); txt('' + S.fish, VW - 108, 38, 26, '#fff', 'left'); }
+function fishTag() { const n = VW < 760 && VH < 860, w = n ? 104 : 146, x = VW - w - 10; cx.fillStyle = 'rgba(40,20,70,.55)'; rr(x, 12, w, n ? 38 : 46, 18); cx.fill(); coinIcon(x + 24, n ? 31 : 35, n ? 1 : 1.3); txt('' + S.fish, x + 44, n ? 32 : 36, n ? 20 : 26, '#fff', 'left'); }
 function drawTitle() {
   menuBG(); fishTag();
-  const port = VH > VW * 1.1, cy = port ? VH * 0.2 : VH * 0.14;
-  title2('MIA & MOCHI', 'KITTY DASH', cy, port ? 64 : 62);
-  const gy = port ? VH * 0.6 : VH * 0.63, cs = port ? 1.9 : 1.6;
+  const port = VH > VW * 1.1, cmp = !port && VW < 760, cy = port ? VH * 0.2 : VH * (cmp ? 0.11 : 0.14);
+  title2('MIA & MOCHI', 'KITTY DASH', cy + (cmp ? 8 : 0), port ? 64 : cmp ? 46 : 62);
+  const gy = port ? VH * 0.6 : VH * (cmp ? 0.55 : 0.63), cs = port ? 1.9 : cmp ? 1.3 : 1.6;
   drawYarn(VW / 2 + 150 + Math.sin(gameT * 2) * 10, gy - 22, 22, gameT);
   drawCat(VW / 2 + 40, gy, gameT * 12, { s: cs }); drawMia(VW / 2 - 60, gy, gameT * 10, { s: cs });
+  if (cmp) {
+    addBtn(VW / 2, VH * 0.67, 240, 70, 'PLAY', () => { selPage = 0; state = 'select'; }, 40, 'pink');
+    addBtn(VW / 2 - 100, VH * 0.81, 180, 54, 'Stages', () => { state = 'select'; }, 26, 'green'); addBtn(VW / 2 + 100, VH * 0.81, 180, 54, 'Shop', () => { state = 'shop'; }, 26, 'blue');
+    const sy = VH - 32; addBtn(VW / 2 - 120, sy, 110, 42, '', toggleMusic, 20, S.music !== false ? 'small' : 'grey'); noteIcon(VW / 2 - 120, sy, true); if (S.music === false) slash(VW / 2 - 120, sy);
+    addBtn(VW / 2, sy, 110, 42, 'FX', toggleSfx, 22, S.sfx !== false ? 'small' : 'grey'); if (S.sfx === false) slash(VW / 2, sy);
+    addBtn(VW / 2 + 120, sy, 110, 42, 'Credits', () => { state = 'credits'; }, 18, 'small'); return;
+  }
   const by = port ? VH * 0.7 : VH * 0.76;
   addBtn(VW / 2, by + (port ? 40 : 0), 260, 80, 'PLAY', () => { let u = 0; while (u < NL - 1 && unlocked(u + 1)) u++; selPage = 0; state = 'select'; }, 44, 'pink');
   if (port) addBtn(VW / 2, by + 140, 220, 62, 'Shop', () => { state = 'shop'; }, 30, 'blue');
@@ -662,41 +669,42 @@ function drawTitle() {
 }
 function drawSelect() {
   menuBG(true); fishTag();
-  const port = VH > VW * 1.1;
-  txt('Choose a world', VW / 2, port ? 110 : 60, port ? 48 : 44, '#fde047');
-  const tot = S.stars.reduce((a, b) => a + (b || 0), 0); yarnIcon(VW / 2 - 50, port ? 160 : 104, 1.1, true); txt(tot + ' / 30', VW / 2 - 30, port ? 161 : 105, 26, '#fff', 'left');
-  const cols = port ? 2 : 5, cw = port ? 250 : 168, ch = port ? 124 : 170, x0 = VW / 2 - (cols - 1) * (cw + 14) / 2, y0 = port ? 250 : 210;
+  const port = VH > VW * 1.1 && VH >= 860, cmp = !port && VW < 900;
+  txt('Choose a world', VW / 2, port ? 110 : cmp ? 44 : 60, port ? 48 : cmp ? 34 : 44, '#fde047');
+  const tot = S.stars.reduce((a, b) => a + (b || 0), 0), ty2 = port ? 160 : cmp ? 86 : 104; yarnIcon(VW / 2 - 50, ty2, 1.1, true); txt(tot + ' / 30', VW / 2 - 30, ty2 + 1, 26, '#fff', 'left');
+  const cols = port ? 2 : cmp ? 4 : 5, cw = port ? 250 : cmp ? Math.min(150, (VW - 40) / 4 - 12) : 168, ch = port ? 124 : cmp ? 118 : 170, x0 = VW / 2 - (cols - 1) * (cw + 14) / 2, y0 = port ? 250 : cmp ? 170 : 210;
   for (let i = 0; i < NL; i++) {
     const c = i % cols, r = Math.floor(i / cols), x = x0 + c * (cw + 14), y = y0 + r * (ch + 14), ok = unlocked(i), w = WORLDS[i];
     const g = cx.createLinearGradient(0, y - ch / 2, 0, y + ch / 2); g.addColorStop(0, w.sky[0]); g.addColorStop(1, w.sky[1]);
     cx.fillStyle = ok ? g : 'rgba(255,255,255,.12)'; rr(x - cw / 2, y - ch / 2, cw, ch, 22); cx.fill();
-    if (ok) { cx.fillStyle = w.top; rr(x - cw / 2, y + ch / 2 - 34, cw, 34, 14); cx.fill(); txt('' + (i + 1), x, y - ch * 0.18, 46, '#fff'); txt(w.n, x, y + ch * 0.12, 18, '#fff'); for (let k = 0; k < 3; k++) yarnIcon(x - 30 + k * 30, y + ch / 2 - 18, 0.9, k < (S.stars[i] || 0)); btns.push({ x: x - cw / 2, y: y - ch / 2, w: cw, h: ch, fn: () => startStage(i), label: 'stage' + (i + 1) }); }
+    if (ok) { cx.fillStyle = w.top; rr(x - cw / 2, y + ch / 2 - 34, cw, 34, 14); cx.fill(); txt('' + (i + 1), x, y - ch * 0.2, cmp ? 38 : 46, '#fff'); txt(w.n, x, y + ch * 0.1, cmp ? 14 : 18, '#fff'); for (let k = 0; k < 3; k++) yarnIcon(x - 30 + k * 30, y + ch / 2 - 18, 0.9, k < (S.stars[i] || 0)); btns.push({ x: x - cw / 2, y: y - ch / 2, w: cw, h: ch, fn: () => startStage(i), label: 'stage' + (i + 1) }); }
     else { lockIcon(x, y - 8, 1.2); txt(w.n, x, y + ch * 0.28, 16, 'rgba(255,255,255,.5)'); }
   }
-  addBtn(VW / 2, port ? VH - 70 : VH - 46, 180, 56, 'Back', () => { state = 'title'; }, 26, 'small');
+  addBtn(VW / 2, port ? VH - 70 : VH - 40, 180, 52, 'Back', () => { state = 'title'; }, 26, 'small');
 }
 function lockIcon(x, y, s) { cx.save(); cx.translate(x, y); cx.scale(s, s); cx.strokeStyle = 'rgba(255,255,255,.6)'; cx.lineWidth = 5; cx.beginPath(); cx.arc(0, -10, 10, Math.PI, 0); cx.stroke(); cx.fillStyle = 'rgba(255,255,255,.6)'; rr(-15, -10, 30, 24, 6); cx.fill(); cx.restore(); }
 function drawShop() {
   menuBG(true); fishTag();
-  const port = VH > VW * 1.1;
-  txt('Shop', VW / 2, port ? 100 : 50, port ? 56 : 46, '#fde047');
-  addBtn(VW / 2 - 110, port ? 180 : 110, 200, 56, "Mia's Outfits", () => { shopTab = 'dress'; }, 20, shopTab === 'dress' ? 'pink' : 'small');
-  addBtn(VW / 2 + 110, port ? 180 : 110, 200, 56, "Mochi's Coat", () => { shopTab = 'cat'; }, 20, shopTab === 'cat' ? 'pink' : 'small');
+  const port = VH > VW * 1.1 && VH >= 860, cmp = !port && VW < 820;
+  txt('Shop', VW / 2, port ? 100 : cmp ? 40 : 50, port ? 56 : 46, '#fde047');
+  addBtn(VW / 2 - 110, port ? 180 : cmp ? 98 : 110, 200, 56, "Mia's Outfits", () => { shopTab = 'dress'; }, 20, shopTab === 'dress' ? 'pink' : 'small');
+  addBtn(VW / 2 + 110, port ? 180 : cmp ? 98 : 110, 200, 56, "Mochi's Coat", () => { shopTab = 'cat'; }, 20, shopTab === 'cat' ? 'pink' : 'small');
   const list = shopTab === 'dress' ? DRESSES : CATS, kind = shopTab;
-  const keys = Object.keys(list), cols = port ? 2 : 3, cw = port ? 250 : 250, ch = port ? 190 : 150, x0 = VW / 2 - (cols - 1) * (cw + 16) / 2, y0 = port ? 330 : 236;
+  const keys = Object.keys(list), cols = port ? 2 : 3, cw = port ? 250 : cmp ? Math.min(170, (VW - 40) / 3 - 14) : 250, ch = port ? 190 : cmp ? 160 : 150, x0 = VW / 2 - (cols - 1) * (cw + 16) / 2, y0 = port ? 330 : cmp ? 222 : 236;
   keys.forEach((k, i) => {
     const it = list[k], c = i % cols, r = Math.floor(i / cols), x = x0 + c * (cw + 16), y = y0 + r * (ch + 16), id = kind + '_' + k, own = S.own[id], eq = S[kind] === k;
     cx.fillStyle = eq ? 'rgba(244,114,182,.35)' : 'rgba(255,255,255,.12)'; rr(x - cw / 2, y - ch / 2, cw, ch, 22); cx.fill();
     if (eq) { cx.strokeStyle = '#f472b6'; cx.lineWidth = 4; cx.stroke(); }
-    if (kind === 'dress') drawMia(x - 40, y + 20, gameT * 3, { dress: k, s: 1.1 }); else drawCat(x - 30, y + 20, gameT * 3, { coat: k, s: 1.6 });
-    txt(it.n, x + 50, y - 34, 20, '#fff');
-    if (eq) txt('Wearing', x + 50, y + 22, 22, '#86efac');
-    else if (own) addBtn(x + 50, y + 22, 110, 44, 'Wear', () => { S[kind] = k; save(); play('click'); }, 22, 'green');
-    else addBtn(x + 50, y + 22, 120, 44, '', () => { if (S.fish >= it.p) { S.fish -= it.p; S.own[id] = 1; S[kind] = k; save(); play('bell'); } else { play('hurt', 1.3, 0.4); } }, 22, S.fish >= it.p ? 'gold' : 'grey');
-    if (!eq && !own) { coinIcon(x + 22, y + 22, 0.85); txt('' + it.p, x + 40, y + 23, 22, '#fff', 'left'); }
+    const nx = cmp ? x : x + 50, ny = cmp ? y - ch / 2 + 18 : y - 34, bx = cmp ? x : x + 50, by2 = cmp ? y + ch / 2 - 24 : y + 22;
+    if (kind === 'dress') drawMia(cmp ? x - 8 : x - 40, cmp ? y + 30 : y + 20, gameT * 3, { dress: k, s: cmp ? 0.85 : 1.1 }); else drawCat(cmp ? x - 18 : x - 30, cmp ? y + 30 : y + 20, gameT * 3, { coat: k, s: cmp ? 1.3 : 1.6 });
+    txt(it.n, nx, ny, cmp ? 16 : 20, '#fff');
+    if (eq) txt('Wearing', bx, by2, 22, '#86efac');
+    else if (own) addBtn(bx, by2, 110, 40, 'Wear', () => { S[kind] = k; save(); play('click'); }, 22, 'green');
+    else addBtn(bx, by2, 120, 40, '', () => { if (S.fish >= it.p) { S.fish -= it.p; S.own[id] = 1; S[kind] = k; save(); play('bell'); } else { play('hurt', 1.3, 0.4); } }, 22, S.fish >= it.p ? 'gold' : 'grey');
+    if (!eq && !own) { coinIcon(bx - 28, by2, 0.85); txt('' + it.p, bx - 10, by2 + 1, 22, '#fff', 'left'); }
   });
-  const by = port ? VH - 70 : VH - 44;
-  if (rewardedOK()) addBtn(VW / 2 - 130, by, 250, 56, '▶ Watch ad: +40 coins', () => rewarded(() => { S.fish += 40; save(); play('bell'); }), 20, 'pink');
+  const by = port ? VH - 70 : VH - 36;
+  if (rewardedOK()) addBtn(VW / 2 - 130, by, 250, 52, '▶ Watch ad: +40 coins', () => rewarded(() => { S.fish += 40; save(); play('bell'); }), 20, 'pink');
   addBtn(rewardedOK() ? VW / 2 + 130 : VW / 2, by, 170, 56, 'Back', () => { state = 'title'; }, 26, 'small');
 }
 function drawPause() {
@@ -724,7 +732,7 @@ function drawOver() {
   cx.fillStyle = 'rgba(30,10,50,.55)'; cx.fillRect(0, 0, VW, VH);
   panel(VW / 2, VH / 2, 420, 420);
   txt('Oh no!', VW / 2, VH / 2 - 160, 50, '#fda4af');
-  drawCat(VW / 2 + 30, VH / 2 - 60, 0, { s: 1.4 }); drawMia(VW / 2 - 30, VH / 2 - 60, 0, { s: 1.2, hurt: true });
+  drawCat(VW / 2 + 24, VH / 2 - 32, 0, { s: 1.15 }); drawMia(VW / 2 - 26, VH / 2 - 32, 0, { s: 0.95, hurt: true });
   let y = VH / 2 + 10;
   if (rewardedOK() && !revived) { addBtn(VW / 2, y, 340, 58, '▶ Watch ad: +1 heart, keep going', () => rewarded(() => { revived = true; lives = 1; P.inv = 2; const sx = respawnX(); P.x = sx; camX = sx - VW / zoomW() * 0.28; P.y = groundAt(sx) || GROUND; P.vy = 0; state = 'play'; song = 'stage'; }), 19, 'pink'); y += 72; }
   addBtn(VW / 2, y, 240, 58, 'Try again', () => startStage(stage), 28, 'green');
@@ -736,6 +744,23 @@ function drawCredits() {
   const L = ['Mia & Mochi: Kitty Dash', 'Music (CC0, OpenGameArt.org): TinyWorlds,', 'Zane Little Music, qubodup', 'Jingles (CC0): Beatscribe', 'Sound effects (CC0): Kenney - kenney.nl', 'Font: Luckiest Guy by Astigmatic'];
   L.forEach((l, i) => txt(l, VW / 2, VH / 2 - 120 + i * 44, i === 0 ? 30 : 17, i === 0 ? '#f9a8d4' : '#fff'));
   addBtn(VW / 2, VH / 2 + 180, 180, 54, 'Close', () => { state = 'title'; }, 26, 'small');
+}
+function drawCover() {   // store artwork: big Mia & Mochi chasing the yarn, with the world items around them
+  const port = VH > VW * 1.1, sq = !port && VW < VH * 1.3;
+  const g = cx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#60a5fa'); g.addColorStop(0.6, '#bae6fd'); g.addColorStop(1, '#fbcfe8'); cx.fillStyle = g; cx.fillRect(0, 0, VW, VH);
+  cx.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 6; i++) cloud(hash(i + 1) * VW, 40 + hash(i + 7) * VH * 0.35, 1.2 + hash(i) * 0.8);
+  const gy = port ? VH * 0.74 : VH * 0.82;
+  cx.fillStyle = '#86efac'; cx.beginPath(); cx.moveTo(0, VH); for (let x = 0; x <= VW; x += 20) cx.lineTo(x, gy - 60 - 40 * Math.sin(x * 0.006 + 1)); cx.lineTo(VW, VH); cx.fill();
+  cx.fillStyle = '#22c55e'; rr(-20, gy - 8, VW + 40, 30, 12); cx.fill(); cx.fillStyle = '#a16207'; cx.fillRect(0, gy + 18, VW, VH);
+  const it = ['fish', 'daisy', 'shell', 'candy', 'star', 'gem', 'snow', 'acorn'];
+  for (let i = 0; i < 16; i++) { const x = hash(i * 3 + 1) * VW, y = (port ? VH * 0.32 : VH * 0.18) + hash(i * 5 + 2) * VH * 0.38; if (y < VH * (port ? 0.42 : 0.6) && Math.abs(x - (!port && !(VW < VH * 1.3) ? VW * 0.27 : VW / 2)) < VW * 0.3) continue; itemIcon(it[i % 8], x, y, 1.8 + hash(i) * 0.8); }
+  const cs = port ? 3.5 : sq ? 2.15 : 2.7, mx = port ? VW / 2 - 130 : sq ? VW * 0.36 : VW * 0.63;
+  drawYarn(mx + cs * 95, gy - 38 * cs * 0.4, 18 * cs * 0.75, 1.2);
+  drawCat(mx + cs * 38, gy, 3.5, { s: cs }); drawMia(mx - cs * 18, gy, 2.2, { s: cs });
+  const land = !port && !sq, tx = land ? VW * 0.27 : VW / 2, ty = port ? VH * 0.11 : sq ? VH * 0.1 : VH * 0.24, ts = port ? 92 : sq ? 66 : 84;
+  txt('MIA & MOCHI', tx, ty, ts, '#fde047'); txt('KITTY DASH', tx, ty + ts * 0.98, ts * 0.86, '#f9a8d4');
+  if (!sq) txt('Run, jump & slide with your kitty!', tx, ty + ts * 1.85, ts * (land ? 0.3 : 0.32), '#fff');
+  if (port) { txt('10 WORLDS', VW / 2, gy + (VH - gy) * 0.38, 54, '#fde047'); txt('Play as Mochi the cat!', VW / 2, gy + (VH - gy) * 0.68, 34, '#fff'); }
 }
 function drawEnding() {
   menuBG(); endT += 1 / 60;
@@ -773,6 +798,7 @@ function frame(now) {
   else if (state === 'shop') drawShop();
   else if (state === 'credits') drawCredits();
   else if (state === 'ending') drawEnding();
+  else if (state === 'cover') drawCover();
   else { drawWorld(); drawHUD(); if (state === 'pause') { btns = []; drawPause(); } else if (state === 'clear') { btns = []; drawClear(); } else if (state === 'over') { btns = []; drawOver(); } }
 }
 function toView(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * DPR / SC, y: (e.clientY - r.top) * DPR / SC }; }
