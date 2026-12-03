@@ -94,6 +94,7 @@ const NL = 10;
 
 // ---------- level ----------
 let stage = 0, lv = null, P = null, cat = null, camX = 0, parts = [], pops = [], lives = 3, fishRun = 0, bellsGot = 0, state = 'loading', revived = false, resultFish = 0, doubled = false, tutMsg = '', tutT = 0, endT = 0;
+let swipe = null, spdT = 0, slideTT = 0;
 let pow = { magnet: 0, bubble: 0, star: 0 }, spdIn = 0, spdMul = 1, keyL = false, keyR = false, padId = null, keyD = false, slideIn = false, slideId = null;
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 function genLevel(s) {
@@ -159,7 +160,7 @@ function genLevel(s) {
   return { G, PL, HZ, F, BL, PW, CB, TIPS, finish: x + 420, end: x + 1400, v, w: WORLDS[s] };
 }
 function startStage(s) {
-  stage = s; lv = genLevel(s); lives = 3; fishRun = 0; bellsGot = 0; revived = false; doubled = false; parts = []; pops = []; pow = { magnet: 0, bubble: 0, star: 0 }; spdIn = 0; spdMul = 1; padId = null; slideIn = false; slideId = null;
+  stage = s; lv = genLevel(s); lives = 3; fishRun = 0; bellsGot = 0; revived = false; doubled = false; parts = []; pops = []; pow = { magnet: 0, bubble: 0, star: 0 }; spdIn = 0; spdMul = 1; padId = null; slideIn = false; slideId = null; spdT = 0; slideTT = 0; swipe = null;
   P = { flip: 0, mode: 'mia', modeT: 0, jumps: 0, slideT: 0, slideLock: false, x: 140, y: GROUND, vy: 0, on: true, dbl: false, held: false, inv: 0, safeX: 140, anim: 0, squash: 0, hurtT: 0, win: false };
   cat = { hist: [], x: 90, y: GROUND, jump: 0 };
   camX = 0; tutMsg = ''; tutT = 0; state = 'play'; song = 'stage';
@@ -201,6 +202,8 @@ function update(dt) {
   pops = pops.filter(q => q.life > 0);
   if (shake > 0) shake -= dt;
   if (state !== 'play') return;
+  if (spdT > 0) { spdT -= dt; if (spdT <= 0) spdIn = 0; }
+  if (slideTT > 0) { slideTT -= dt; if (slideTT <= 0) slideIn = false; }
   const want = (keyR ? 1 : 0) - (keyL ? 1 : 0) || spdIn; spdMul += ((want > 0 ? 1.4 : want < 0 ? 0.55 : 1) - spdMul) * Math.min(1, dt * 6);
   if (P.modeT > 0 && !P.win) { P.modeT -= dt; if (P.modeT <= 0) setMode('mia'); }
   const sp = lv.v * spdMul * MODES[P.mode].spd * (pow.star > 0 ? 1.35 : 1) * (P.win ? 0.6 : 1);
@@ -603,15 +606,20 @@ function drawHUD() {
   addBtn(VW - 76 - bw / 2, T + 26, bw, 50, S.sfx !== false ? 'FX' : 'FX', toggleSfx, 18, S.sfx !== false ? 'small' : 'grey');
   addBtn(VW - 136 - bw / 2, T + 26, bw, 50, '', toggleMusic, 18, S.music !== false ? 'small' : 'grey'); noteIcon(VW - 136 - bw / 2, T + 26, S.music !== false);
   if (S.sfx === false) slash(VW - 76 - bw / 2, T + 26); if (S.music === false) slash(VW - 136 - bw / 2, T + 26);
-  if (touchUser && state === 'play') drawPads();
+  if (touchUser && state === 'play' && (spdT > 0)) { txt(spdIn > 0 ? '>> FAST' : '<< SLOW', VW - 20, VW < 820 ? 100 : 90, 22, spdIn > 0 ? '#fde047' : '#7dd3fc', 'right'); }
   // world title pop
   for (const q of pops) if (q.big) { const a = clamp(q.life, 0, 1); cx.globalAlpha = a; txt(q.sub, VW / 2, VH * 0.3 - 40, 30, '#fde68a'); txt(q.t, VW / 2, VH * 0.3, 56, '#fff'); cx.globalAlpha = 1; }
   // tutorial
   if (tutT > 0 && tutMsg) {
     const a = clamp(tutT, 0, 1), tap = isTouch() ? 'Tap' : 'Click (or press Space)';
-    const m = { tap: tap + ' to JUMP!', double: tap + ' again in the air: Mochi gives you a DOUBLE JUMP!', bop: 'Land on bees and critters to BOP them!', yarn: 'Get all 3 yarn balls to RIDE Mochi!', cat: 'You are Mochi! Triple jump and fit under things!', slide: isTouch() ? 'Hold SLIDE to slide under things!' : 'Hold Down to SLIDE under things!', speed: isTouch() ? 'Hold SLOW or FAST at the bottom to change speed!' : 'Hold Left to slow down, Right to run faster!' }[tutMsg];
+    const m = { tap: tap + ' to JUMP!', double: tap + ' again in the air: Mochi gives you a DOUBLE JUMP!', bop: 'Land on bees and critters to BOP them!', yarn: 'Get all 3 yarn balls to RIDE Mochi!', cat: 'You are Mochi! Triple jump and fit under things!', slide: isTouch() ? 'Swipe DOWN to slide under things!' : 'Hold Down to SLIDE under things!', speed: isTouch() ? 'Swipe RIGHT to run fast, LEFT to slow down!' : 'Hold Left to slow down, Right to run faster!' }[tutMsg];
     cx.globalAlpha = a; cx.fillStyle = 'rgba(40,20,70,.7)'; rr(VW / 2 - Math.min(VW - 40, 620) / 2, VH * 0.42 - 34, Math.min(VW - 40, 620), 68, 22); cx.fill();
-    txt(m, VW / 2, VH * 0.42, m.length > 34 ? (VW < 700 ? 19 : 24) : 32, '#fff'); cx.globalAlpha = 1;
+    txt(m, VW / 2, VH * 0.42, Math.min(32, (Math.min(VW - 40, 620) - 30) / (m.length * 0.56)), '#fff');
+    if (isTouch()) { const k = (gameT * 1.2) % 1, hx = VW / 2, hy = VH * 0.42 + 80, d = tutMsg === 'slide' ? [0, 1] : tutMsg === 'speed' ? [1, 0] : null;   // little finger showing the move
+      const fx = hx + (d ? d[0] * (k * 120 - 60) : 0), fy = hy + (d ? d[1] * (k * 70 - 20) : 0), tap = !d && k < 0.25;
+      if (d) { cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.lineWidth = 6; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(hx - d[0] * 60, hy - d[1] * 20); cx.lineTo(fx, fy); cx.stroke(); }
+      cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(fx, fy, tap ? 13 : 16, 0, TAU); cx.fill(); if (tap) { cx.strokeStyle = 'rgba(255,255,255,.7)'; cx.lineWidth = 3; cx.beginPath(); cx.arc(fx, fy, 26 + k * 40, 0, TAU); cx.stroke(); } }
+    cx.globalAlpha = 1;
   }
 }
 function padRects() { const s = Math.min(104, VW * 0.19), y = VH - s - 18; return [{ x: 14, y, w: s, h: s, d: -1 }, { x: 26 + s, y, w: s, h: s, d: 2 }, { x: VW - 14 - s, y, w: s, h: s, d: 1 }]; }
@@ -803,22 +811,30 @@ function frame(now) {
 }
 function toView(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * DPR / SC, y: (e.clientY - r.top) * DPR / SC }; }
 let downBtn = null;
+function doSwipe(dx, dy) {
+  if (Math.abs(dy) > Math.abs(dx)) { if (dy < 0) jumpPress(); else { slideIn = true; slideTT = 0.95; P.slideLock = false; } }
+  else { spdIn = dx > 0 ? 1 : -1; spdT = 2.5; pops.push({ t: dx > 0 ? 'FAST!' : 'SLOW', x: P.x, y: P.y - 100, life: 0.6 }); }
+}
 function bindInput() {
   cv.addEventListener('pointerdown', e => {
     touchUser = e.pointerType !== 'mouse';
     const p = toView(e), b = btnAt(p); downBtn = b;
-    if (!b && state === 'play' && touchUser) { const z = padZone(p); if (z === 2) { slideIn = true; slideId = e.pointerId; return; } if (z) { spdIn = z; padId = e.pointerId; return; } }
+    if (!b && state === 'play' && touchUser) { swipe = { id: e.pointerId, x: p.x, y: p.y, t: performance.now(), done: false }; return; }
     if (!b && state === 'play') jumpPress();
   });
+  cv.addEventListener('pointermove', e => {
+    if (!swipe || e.pointerId !== swipe.id || swipe.done || state !== 'play') return;
+    const p = toView(e), dx = p.x - swipe.x, dy = p.y - swipe.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > 32) { swipe.done = true; doSwipe(dx, dy); }
+  });
   cv.addEventListener('pointerup', e => {
-    if (e.pointerId === padId) { padId = null; spdIn = 0; return; }
-    if (e.pointerId === slideId) { slideId = null; slideIn = false; return; }
+    if (swipe && e.pointerId === swipe.id) { const sw = swipe; swipe = null; if (!sw.done && state === 'play' && performance.now() - sw.t < 450) jumpPress(); downBtn = null; return; }
     const p = toView(e), b = btnAt(p);
     if (b && downBtn && b.label === downBtn.label && Math.abs(b.x - downBtn.x) < 2) { play('click', 1, 0.6); b.fn(); }
     else if (state === 'play') jumpRelease();
     downBtn = null;
   });
-  cv.addEventListener('pointercancel', e => { if (e.pointerId === padId) { padId = null; spdIn = 0; } if (e.pointerId === slideId) { slideId = null; slideIn = false; } if (state === 'play') jumpRelease(); downBtn = null; });
+  cv.addEventListener('pointercancel', e => { if (swipe && e.pointerId === swipe.id) swipe = null; if (state === 'play') jumpRelease(); downBtn = null; });
 }
 addEventListener('keydown', e => {
   if (e.repeat) return;
