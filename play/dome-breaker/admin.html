@@ -969,8 +969,9 @@ function joyStick(x, y, R) {
   k.addColorStop(0, '#fff'); k.addColorStop(1, '#f59e0b'); cx.fillStyle = k; cx.beginPath(); cx.arc(kx, ky, kr, 0, TAU); cx.fill();
   txt('JOYSTICK', x, y + R + 22, 20, '#a5f3fc');
 }
-function stickAim(p) {
-  let dx = p.x - CTL.x, dy = p.y - CTL.y; const d = Math.hypot(dx, dy), m = CTL.r * 0.66;
+function stickAim(p, o) {
+  // measured from where the thumb first touched, so touching never moves the shield; only pushing does
+  let dx = p.x - o.x, dy = p.y - o.y; const d = Math.hypot(dx, dy), m = CTL.r * 0.66;
   if (d > m) { dx *= m / d; dy *= m / d; }
   JS = { dx, dy };
   if (d > CTL.r * 0.2) pad.ta = Math.atan2(dy, dx);   // small pushes near the middle do nothing (dead zone)
@@ -1433,7 +1434,7 @@ cv.addEventListener('pointerdown', e => {
   const rec = { p0: p, t0: performance.now(), drag: 0, btn, ball: false, last: { x: p.x, y: p.y, t: performance.now() } };
   if (state === 'play' && !btn) {
     if (!touch) action();          // mouse: click = launch / use power-up
-    else if (inCtl(p)) { const c = inCtl(p); rec.ctl = c; if (c === 'dome' && CTL) domeAim(p); if (c === 'stick' && CTL) stickAim(p); if (c === 'holdL' || c === 'holdR') { rec.hold = c === 'holdL' ? -1 : 1; rec.ht0 = performance.now(); } }
+    else if (inCtl(p)) { const c = inCtl(p); rec.ctl = c; if (c === 'dome' && CTL) domeAim(p); if (c === 'stick') rec.o = { x: p.x, y: p.y }; if (c === 'holdL' || c === 'holdR') { rec.hold = c === 'holdL' ? -1 : 1; rec.ht0 = performance.now(); } }
     else if (inBall(p) && !ballBusy) { rec.ball = true; onBall = true; ballA = null; ballAim(p); }
   }
   FING.set(e.pointerId, rec);
@@ -1446,7 +1447,7 @@ cv.addEventListener('pointermove', e => {
   rec.drag = Math.max(rec.drag, Math.hypot(p.x - rec.p0.x, p.y - rec.p0.y));
   if (rec.ctl === 'slide') slideAim(rec, p);
   else if (rec.ctl === 'dome') { if (CTL && CTL.t === 'dome') domeAim(p); }
-  else if (rec.ctl === 'stick') { if (CTL && CTL.t === 'stick') stickAim(p); }
+  else if (rec.ctl === 'stick') { if (CTL && CTL.t === 'stick') stickAim(p, rec.o); }
   else if (rec.ctl) {}
   else if (rec.ball) { if (CB) ballAim(p); }
   else if (!rec.btn) { lastT = rec.last; dragAim(p); rec.last = lastT; }
