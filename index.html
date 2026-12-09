@@ -60,6 +60,9 @@
   .logo { font-family: Fraunces, serif; font-weight: 800; font-size: 1.3rem; letter-spacing: .4px; text-shadow: 0 2px 8px rgba(0,0,0,.35); }
   .logo .logo-text { color: #fff; }
   .logo .logo-text span { color: var(--gold); }
+  .navr { display:flex; gap:8px; }
+  @media (max-width:480px){ .navr a.btn-sm:not(.alt){ display:none; } }
+  nav a.btn-sm.alt { background:var(--gold); color:var(--black); }
   nav a.btn-sm { font-size: .9rem; font-weight: 600; text-decoration: none; background: var(--black); color: var(--gold); padding: 8px 16px; border-radius: 999px; }
 
   .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 24px; padding: 48px 0 80px; }
@@ -112,6 +115,14 @@
   .dust .lead { color: rgba(246,237,226,.82); }
   .dust-grid { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 36px; align-items: center; }
   .conch-c { background: #031a20; }
+  .everything { background:#fff; }
+  .links3 ul { list-style:none; margin-top:8px; }
+  .links3 li { padding:7px 0; border-bottom:1px solid rgba(0,119,139,.12); font-size:.97rem; }
+  .links3 li:last-child { border-bottom:0; }
+  .links3 li a { text-decoration:none; }
+  .links3 li a:hover { text-decoration:underline; }
+  .links3 .from { color:#6b7d81; font-size:.85rem; white-space:nowrap; }
+  .all-links { text-align:center; margin-top:8px; }
   .dust-pic img { width: 100%; height: auto; display: block; border-radius: 14px; }
   @media (max-width: 760px) { .dust-grid { grid-template-columns: 1fr; gap: 20px; } }
   .band { background: var(--black); color: #fff; }
@@ -193,7 +204,7 @@
   <div class="wrap">
     <nav>
       <a class="logo" href="#"><img src="images/logo.webp" alt="Captain Conch Studios logo" width="58" height="58"><span class="logo-text">Captain Conch <span>Studios</span></span></a>
-      <a class="btn-sm" href="#contact">Work with us</a>
+      <span class="navr"><a class="btn-sm alt" href="links/">All links</a><a class="btn-sm" href="#contact">Work with us</a></span>
     </nav>
     <div class="hero-grid">
       <div class="hero-card">
@@ -228,7 +239,7 @@
       <div class="card reveal">
         <div class="icon">🎮</div>
         <h3>Games</h3>
-        <p>Roblox and browser games full of Caribbean colour, including the lane-runner Jungle Run Jump Dash.</p>
+        <p>Roblox and browser games full of Caribbean colour. <a href="#everything">Play them free</a>.</p>
       </div>
       <div class="card reveal">
         <div class="icon">🐚</div>
@@ -236,6 +247,19 @@
         <p>Helpful guides for cruise visitors exploring Nassau, like <a href="https://captainconchbahamas.com">captainconchbahamas.com</a>.</p>
       </div>
     </div>
+  </div>
+</section>
+
+<section id="everything" class="everything">
+  <div class="wrap">
+    <h2>Play, watch &amp; read</h2>
+    <p class="lead">Free games you can play right in your browser, the Captain Conch &amp; Crew cartoon, and books made in the Bahamas.</p>
+    <div class="cards links3">
+      <div class="card reveal"><div class="icon">🎮</div><h3>Free games</h3><ul><li><a href="https://playgama.ai/play/6k56bnjrm2d6kr" target="_blank" rel="noopener">Captain Conch Splash Dash</a></li><li><a href="https://playgama.ai/play/i6ucxkhhumdhmn" target="_blank" rel="noopener">Dome Breaker</a></li><li><a href="https://playgama.ai/play/6bdllmwqmgjrqg" target="_blank" rel="noopener">Island Dash</a></li><li><a href="https://playgama.ai/play/zv2qd5fytegpfw" target="_blank" rel="noopener">Storm Streets</a></li><li><a href="https://playgama.ai/play/cgmlom7ejq" target="_blank" rel="noopener">Jungle Run Jump Dash</a></li><li><a href="https://playgama.ai/play/vx4r5aj6rl7eed" target="_blank" rel="noopener">Tidewind</a></li></ul></div>
+      <div class="card reveal"><div class="icon">📺</div><h3>Watch</h3><ul><li><a href="https://www.youtube.com/@CaptainConchCrew?sub_confirmation=1" target="_blank" rel="noopener">Captain Conch &amp; Crew on YouTube</a></li><li><a href="https://www.youtube.com/@CaptainConchCrew/shorts" target="_blank" rel="noopener">Captain Conch Shorts</a></li><li><a href="https://www.tiktok.com/@drop.zone.daily242" target="_blank" rel="noopener">BBBOUY 242 on TikTok</a></li><li><a href="https://www.youtube.com/@bbbouy242" target="_blank" rel="noopener">BBBOUY 242 on YouTube</a></li><li><a href="https://www.youtube.com/@bbbouy242/shorts" target="_blank" rel="noopener">Rocket League Shorts</a></li><li><a href="play/the-same-dust/">The Same Dust</a></li><li><a href="play/conch-constellation/">The Conch Constellation</a></li></ul></div>
+      <div class="card reveal"><div class="icon">📚</div><h3>Books &amp; eBooks</h3><ul><li><a href="https://www.amazon.com/dp/B0HJB6P1BW" target="_blank" rel="noopener">Captain Conch &amp; Crew Comics Vol. 1</a> <span class="from">from $4.99</span></li><li><a href="https://www.amazon.com/dp/B0HV29Z35D" target="_blank" rel="noopener">Captain Conch &amp; Crew Comics Vol. 2</a> <span class="from">from $4.99</span></li><li><a href="https://www.amazon.com/dp/B0H4RB2139" target="_blank" rel="noopener">The Comic Book: Complete Collection</a> <span class="from">from $7.99</span></li><li><a href="https://www.amazon.com/dp/B0HTS8K6SD" target="_blank" rel="noopener">Bahamas Coloring &amp; Activity Book</a> <span class="from">from $2.99</span></li><li><a href="https://payhip.com/b/QLSW0" target="_blank" rel="noopener">Comics Bundle: Vol. 1 + Vol. 2</a> <span class="from">from $7.99</span></li><li><a href="https://payhip.com/b/FuRNt" target="_blank" rel="noopener">Complete 3-Book Bundle</a> <span class="from">from $9.99</span></li><li><a href="https://www.amazon.com/dp/B0H12X3GBJ" target="_blank" rel="noopener">From Fat 2 Fit the Eazy Way!</a> <span class="from">from $4.99</span></li><li><a href="https://www.amazon.com/dp/B008986SYC" target="_blank" rel="noopener">“Potcake” Sayings of a Street “Bum”</a> <span class="from">from $2.99</span></li></ul></div>
+    </div>
+    <p class="all-links"><a class="cta" href="links/">See every link, with prices</a></p>
   </div>
 </section>
 
@@ -287,8 +311,8 @@
       <a href="#" class="soon" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
       <a href="#" class="soon" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
       <a href="#" class="soon" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
-      <a href="#" class="soon" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></a>
-      <a href="#" class="soon" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+      <a href="https://www.tiktok.com/@drop.zone.daily242" target="_blank" rel="noopener" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></a>
+      <a href="https://www.youtube.com/@CaptainConchCrew" target="_blank" rel="noopener" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
     </div>
   </div>
 </section>
@@ -299,8 +323,8 @@
     <a href="#" class="soon" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
     <a href="#" class="soon" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
     <a href="#" class="soon" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
-    <a href="#" class="soon" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></a>
-    <a href="#" class="soon" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+    <a href="https://www.tiktok.com/@drop.zone.daily242" target="_blank" rel="noopener" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></a>
+    <a href="https://www.youtube.com/@CaptainConchCrew" target="_blank" rel="noopener" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
     </div>
   © 2026 Captain Conch Studios · Nassau, Bahamas<br>
   Queen conch photo by <a href="https://commons.wikimedia.org/wiki/File:Strombus_gigas_(queen_conch)_3_(25058998465).jpg">James St. John</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, background removed
