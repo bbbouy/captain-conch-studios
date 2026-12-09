@@ -37,7 +37,7 @@ body{font:16px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-
 <style>
 .zone{position:fixed;left:0;right:0;display:grid;justify-items:center;align-items:center;text-align:center;padding:0 max(6vw,18px);pointer-events:none}
 #mid{top:0;height:66%}
-#low{bottom:clamp(26px,7vh,84px);align-items:end}
+#low{bottom:max(clamp(26px,7vh,84px),calc(66px + env(safe-area-inset-bottom)));align-items:end}
 .ln{grid-area:1/1;opacity:0;transform:translateY(10px);transition:opacity .8s ease,transform 1.1s cubic-bezier(.2,.7,.2,1);max-width:min(30ch,92vw)}
 #low .ln{max-width:min(34ch,92vw);transition-duration:.35s,.6s}
 .ln.on{opacity:1;transform:none}
@@ -66,9 +66,9 @@ body{font:16px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-
 #cnt b{color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums}
 #ctl{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(2vw,12px);display:flex;gap:8px;opacity:0;pointer-events:none;transition:opacity .8s}
 #ctl.on{opacity:1;pointer-events:auto}
-#tp{position:fixed;z-index:5;left:max(2vw,12px);bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;opacity:0;pointer-events:none;transition:opacity .8s}
+#tp{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));display:flex;gap:6px;opacity:0;pointer-events:none;transition:opacity .8s}
 #tp.on{opacity:1;pointer-events:auto}
-#tp .btn{padding:0;width:44px}#tp svg{width:20px;height:20px}
+#tp .btn{padding:0;width:36px;min-width:36px;min-height:36px;background:rgba(1,19,24,.45)}#tp svg{width:15px;height:15px}
 .btn{appearance:none;display:inline-grid;place-items:center;min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,205,90,.4);background:rgba(1,19,24,.6);color:var(--ink);font:500 15px Outfit,system-ui,sans-serif;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .btn:hover{border-color:var(--gold);background:rgba(1,30,36,.8)}
 .btn:active{transform:translateY(1px)}
