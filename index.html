@@ -85,12 +85,12 @@
     width: 100%;
     height: auto;
     filter: drop-shadow(0 26px 30px rgba(0,0,0,.40));
-    transform: rotate(-12deg);
+    transform: rotate(0deg);
     animation: bob 6s ease-in-out infinite;
   }
   @keyframes bob {
-    0%, 100% { transform: rotate(-12deg) translateY(0); }
-    50% { transform: rotate(-9deg) translateY(-12px); }
+    0%, 100% { transform: rotate(0deg) translateY(0); }
+    50% { transform: rotate(3deg) translateY(-12px); }
   }
   @media (prefers-reduced-motion: reduce) { .conch { animation: none; } }
 
@@ -215,7 +215,7 @@
       </div>
       <div class="conch-wrap">
         <button class="conch-btn" id="conch" aria-label="Blow the conch shell">
-          <img class="conch" src="images/conch.webp" alt="A Bahamian queen conch shell">
+          <img class="conch" src="images/conch-up.webp" alt="A Bahamian queen conch shell">
         </button>
         <span class="conch-hint">🐚 Tap the conch</span>
       </div>
