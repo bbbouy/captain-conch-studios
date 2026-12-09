@@ -107,6 +107,12 @@
   .card p { color: #3d5257; font-size: .97rem; }
   .card a { color: var(--aqua-deep); font-weight: 600; }
 
+  .dust { background: #07050c; color: #f6ede2; }
+  .dust h2 { color: #f6ede2; }
+  .dust .lead { color: rgba(246,237,226,.82); }
+  .dust-grid { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 36px; align-items: center; }
+  .dust-pic img { width: 100%; height: auto; display: block; border-radius: 14px; }
+  @media (max-width: 760px) { .dust-grid { grid-template-columns: 1fr; gap: 20px; } }
   .band { background: var(--black); color: #fff; }
   .band h2 { color: var(--gold); }
   .band .lead { color: rgba(255,255,255,.8); }
@@ -228,6 +234,17 @@
         <h3>Tourism guides</h3>
         <p>Helpful guides for cruise visitors exploring Nassau, like <a href="https://captainconchbahamas.com">captainconchbahamas.com</a>.</p>
       </div>
+    </div>
+  </div>
+</section>
+
+<section class="dust">
+  <div class="wrap dust-grid">
+    <a class="dust-pic reveal" href="play/the-same-dust/"><img src="images/same-dust.webp" alt="A whale made of glowing points of light" width="1200" height="560" loading="lazy"></a>
+    <div>
+      <h2>The Same Dust</h2>
+      <p class="lead">A short interactive film made of 221,184 points of light, with its own music. It runs in your browser on a phone or a computer, and at the end it turns your name into a song.</p>
+      <a class="cta" href="play/the-same-dust/">Watch The Same Dust</a>
     </div>
   </div>
 </section>
