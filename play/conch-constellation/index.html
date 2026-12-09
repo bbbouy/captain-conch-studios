@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Conch Constellation</title>
-<meta name="claude:search" content="A three-minute night-sky music show: over a moonlit harbour, gold stars land one by one on the beat, each playing part of a Junkanoo-style tune made entirely in code, until they trace a glowing spiral shell that bursts into a galaxy with flower-shaped fireworks. Afterwards the constellation becomes a 3D spiral shell you can drag to spin; every star opens a card with pictures and details, and new stars can be added. Constellation toy, generative music visualizer, interactive portfolio.">
+<meta name="claude:search" content="A three-minute night-sky music show: over a moonlit harbour, gold stars land one by one on the beat, each playing part of a Junkanoo-style tune made entirely in code, until they trace a glowing spiral shell that bursts into a galaxy with flower-shaped fireworks. Afterwards the constellation becomes a 3D spiral shell you can drag to spin; every star opens a card with pictures and details. Constellation toy, generative music visualizer, interactive portfolio.">
 <meta name="theme-color" content="#011318">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -504,7 +504,7 @@ function dom(T,b){
  midOn=mo;
  const h=T>=0&&b>=CHB[0]&&b<B0;if(h!==hudOn){hudOn=h;hud.classList.toggle('on',h);}
  if(h){let ci=0;while(ci+1<CHB.length&&CHB[ci+1]<=b)ci++;if(ci!==chapI){chapI=ci;chapEl.textContent=CHAPTERS[ci].t;}let n=0;for(const s of STARS)if(s.land<=T)n++;if(n!==cntN){cntN=n;cntEl.textContent=n;}}
- const fr=T>=0&&b>=END;if(fr!==freeOn){freeOn=fr;skipB.hidden=fr;againB.hidden=!fr;addB.hidden=!fr;cv.classList.toggle('free',fr);if(fr)onFree();else closeCard();}
+ const fr=T>=0&&b>=END;if(fr!==freeOn){freeOn=fr;skipB.hidden=fr;againB.hidden=!fr;addB.hidden=!fr||!OWN;cv.classList.toggle('free',fr);if(fr)onFree();else closeCard();}
 }
 let toastT=0,tipT=0;
 function say(t){toast.textContent=t;toast.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toast.classList.remove('on'),2800);}
@@ -513,6 +513,8 @@ function hideTip(){tip.classList.remove('on');hov=null;}
 function hitStar(x,y,rad){let best=null,bd=rad*rad;const chk=o=>{if(o.px<-50)return;const d=(o.px-x)**2+(o.py-y)**2;if(d<bd){bd=d;best={o,name:o.name,sub:o.info?o.info.kind:''};}};for(const s of ALL())chk(s);for(const f of FAMILY)chk(f);chk(HOME);return best;}
 
 /* ---------- exploring: spin it, open the stars, add new ones ---------- */
+let OWN=false;try{OWN=localStorage.getItem('cc-owner')==='1'}catch(e){}
+(async()=>{const h=location.hash;if(!h)return;if(h==='#lock'){OWN=false;try{localStorage.removeItem('cc-owner')}catch(e){}}else{try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(h)),x=[...new Uint8Array(d)].map(v=>v.toString(16).padStart(2,'0')).join('');if(x!=='8acd1d43430d70e3eca36471c18ac1c61245771b252ad6f164f23822979fcf67')return;OWN=true;try{localStorage.setItem('cc-owner','1')}catch(e){}if(freeOn)addB.hidden=false;}catch(e){return}}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
 const KEY='conch-constellation-v1',PENT=[60,62,65,67,69,72,74,77,79,81,84];
 let store={stars:[],pics:{}},caught=0,keys='',delArm=0,gal=[],gi=0;
 try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v==='object'){if(Array.isArray(v.stars))store.stars=v.stars.filter(x=>x&&typeof x.name==='string'&&typeof x.id==='string');if(v.pics&&typeof v.pics==='object')store.pics=v.pics;}}catch(e){}
@@ -555,7 +557,7 @@ cAdd.onclick=()=>cFile.click();
 cFile.onchange=()=>{const f=cFile.files&&cFile.files[0];cFile.value='';const o=sel;if(!f||!o)return;readPic(f,url=>{if(!url){say('That picture could not be opened.');return;}const prev=store.pics[o.id];store.pics[o.id]=url;if(!saveStore()){if(prev)store.pics[o.id]=prev;else delete store.pics[o.id];say('This browser is out of room for pictures.');return;}if(sel===o){gal=picsOf(o);gi=0;showPic();}});};
 cRm.onclick=()=>{if(!sel)return;delete store.pics[sel.id];saveStore();gal=picsOf(sel);gi=0;showPic();};
 cDel.onclick=()=>{const o=sel;if(!o||!o.cus)return;if(!delArm){delArm=1;cDel.textContent='Tap again to remove';return;}store.stars=store.stars.filter(c=>c.id!==o.id);delete store.pics[o.id];saveStore();const i=CUS.indexOf(o);if(i>=0)CUS.splice(i,1);closeCard();resize();};
-addB.onclick=()=>{closeCard();aMsg.textContent='';aN.value='';aD.value='';aP.value='';addF.hidden=false;setTimeout(()=>aN.focus(),30);};
+addB.onclick=()=>{if(!OWN)return;closeCard();aMsg.textContent='';aN.value='';aD.value='';aP.value='';addF.hidden=false;setTimeout(()=>aN.focus(),30);};
 $('#acancel').onclick=()=>{addF.hidden=true;};
 addF.addEventListener('pointerdown',e=>{if(e.target===addF)addF.hidden=true;});
 $('#addform').addEventListener('submit',e=>{e.preventDefault();const name=aN.value.trim().slice(0,40),desc=aD.value.trim().slice(0,120);if(!name){aMsg.textContent='Give it a name first.';aN.focus();return;}
