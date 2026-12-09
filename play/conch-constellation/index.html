@@ -334,19 +334,21 @@ const R0=PLAN.length;
 for(let i=0;i<12;i++)add({ch:PROG[i%4],L:S(i<8?'p K c s b x m':i<10?'p K c s b':'p k c b'),hook:(i+4)%8,pv:.05});
 FW.push({t:R0*BAR,x:.24,y:.22,k:1},{t:R0*BAR+4*STEP,x:.76,y:.18,k:0});
 let ca=R0;
-[[1.5,'<span class="big d">The Conch Constellation</span>'],[1.5,'Starring everything<br>Angelo “bbbouy” Knowles built'],[1,'Captain Conch Studios'],[2,'Crew<span class="sub">Latisha, Amora, Angel, Arhianna and two granddaughters</span>'],[2,'Music<span class="sub">Junkanoo from scratch: goatskin drums, cowbells, whistles, a conch horn, tuba, brass and a saw</span>'],[2,'Every sound and every light here is made live by code.<span class="sub">No audio files. No images.</span>'],[1,'Code<span class="sub">Claude</span>'],[1,'“Conch” is pronounced “conk.”']].forEach(([d,h])=>{cue(ca+.06,ca+d-.1,'mid',h,'say d');ca+=d;});
+[[1.5,'<span class="big d">The Conch Constellation</span>'],[1.5,'Starring everything<br>Angelo “bbbouy” Knowles built'],[1,'Captain Conch Studios'],[2,'Crew<span class="sub">Latisha, Amora, Angel, Arhianna and two granddaughters</span>'],[2,'Music<span class="sub">Junkanoo from scratch: goatskin drums, cowbells, whistles, a conch horn, tuba, brass and a saw</span>'],[2,'Every sound and every light here was made by code.<span class="sub">No recorded instruments. No images.</span>'],[1,'Code<span class="sub">Claude</span>'],[1,'“Conch” is pronounced “conk.”']].forEach(([d,h])=>{cue(ca+.06,ca+d-.1,'mid',h,'say d');ca+=d;});
 const END=PLAN.length;
 const HINT=cue(END+.3,1e9,'low','<div class="nm d">Your constellation.</div><div class="bl">Drag to spin it all the way around. Tap any star to open it.</div><div class="bl tiny">psst: type C-O-N-K</div>');
 const FREE=S('p k c s b');
 const planAt=i=>i<END?PLAN[i]:{ch:PROG[(i-END)%4],L:FREE,vs:.72,pv:.045};
 
 /* ---------- sound: every instrument built from oscillators and noise ---------- */
+let TRK=null,TRKL=null,TS=[];const RAW=['music.mp3','music-loop.wav'].map(u=>fetch(u).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));
+function stopTrack(){const t=A?A.currentTime:0;TS.forEach(n=>{try{n.stop(t+.05)}catch(e){}});TS=[];}
 let A=null,NO=null,BS=null,OC=null,t0=0,t0p=0,startRT=0,nextBar=0,running=false,timer=0,muted=false,clk='perf';
 const CHD={ocean:[0,.66,.2,0],pad:[0,.42,.5,0],conch:[0,.48,.5,.06],dlo:[0,.5,.07,0],dhi:[.12,.42,.1,0],bell:[0,.64,.38,.32],cow:[-.35,.42,.12,0],cowl:[.35,.36,.12,0],saw:[.45,.36,.1,0],bass:[0,.58,.05,0],brass:[-.15,.48,.22,0],lead:[.1,.58,.3,.08],whi:[.55,.13,.2,0],fx:[0,.6,.3,0],user:[0,.62,.45,.3],fam:[0,.6,.6,.28]};
 function noiseBuf(c,sec,brown){const n=Math.floor(c.sampleRate*sec),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;if(brown){l=(l+.02*w)/1.02;d[i]=l*3.5;}else d[i]=w;}if(brown){const f=Math.floor(c.sampleRate*.08);for(let i=0;i<f;i++){d[i]*=i/f;d[n-1-i]*=i/f;}}return b;}
 function irBuf(c,sec){const n=Math.floor(c.sampleRate*sec),b=c.createBuffer(2,n,c.sampleRate),pre=Math.floor(c.sampleRate*.012);for(let k=0;k<2;k++){const d=b.getChannelData(k);for(let i=pre;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.4);}return b;}
 function scrBuf(c,sec){const sr=c.sampleRate,n=Math.floor(sr*sec),b=c.createBuffer(1,n,sr),d=b.getChannelData(0),teeth=Math.floor(sec*230);for(let k=0;k<teeth;k++){const p=Math.floor((k+Math.random()*.35)/teeth*n),a=Math.sin(Math.PI*(k+.5)/teeth)*(.5+Math.random()*.5);for(let i=0;i<64&&p+i<n;i++)d[p+i]+=(Math.random()*2-1)*a*Math.exp(-i/11);}return b;}
-function mkGraph(c){const g={};g.comp=c.createDynamicsCompressor();g.comp.threshold.value=-18;g.comp.knee.value=10;g.comp.ratio.value=3.2;g.comp.attack.value=.005;g.comp.release.value=.22;g.master=c.createGain();g.master.gain.value=muted?0:.82;g.master.connect(g.comp);g.comp.connect(c.destination);const cv=c.createConvolver();cv.buffer=irBuf(c,2.6);g.rev=c.createGain();g.rev.connect(cv);const rg=c.createGain();rg.gain.value=.5;cv.connect(rg);rg.connect(g.master);g.dly=c.createGain();const d=c.createDelay(1.5);d.delayTime.value=BEAT*.75;const fb=c.createGain();fb.gain.value=.3;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;g.dly.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);const dg=c.createGain();dg.gain.value=.55;lp.connect(dg);dg.connect(g.master);dg.connect(g.rev);g.nz=noiseBuf(c,2,0);g.br=noiseBuf(c,6,1);g.scr=[scrBuf(c,.2),scrBuf(c,.1)];return g;}
+function mkGraph(c){const g={};g.comp=c.createDynamicsCompressor();g.comp.threshold.value=-18;g.comp.knee.value=10;g.comp.ratio.value=3.2;g.comp.attack.value=.005;g.comp.release.value=.22;g.master=c.createGain();g.master.gain.value=muted?0:.82;g.master.connect(g.comp);g.comp.connect(c.destination);g.trk=c.createGain();g.trk.gain.value=muted?0:1;g.trk.connect(c.destination);const cv=c.createConvolver();cv.buffer=irBuf(c,2.6);g.rev=c.createGain();g.rev.connect(cv);const rg=c.createGain();rg.gain.value=.5;cv.connect(rg);rg.connect(g.master);g.dly=c.createGain();const d=c.createDelay(1.5);d.delayTime.value=BEAT*.75;const fb=c.createGain();fb.gain.value=.3;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;g.dly.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);const dg=c.createGain();dg.gain.value=.55;lp.connect(dg);dg.connect(g.master);dg.connect(g.rev);g.nz=noiseBuf(c,2,0);g.br=noiseBuf(c,6,1);g.scr=[scrBuf(c,.2),scrBuf(c,.1)];return g;}
 function mkBus(){const b={all:[]};for(const k in CHD){const[p,dr,rv,dl]=CHD[k],inp=A.createGain();let nd=inp;if(p&&A.createStereoPanner){const pn=A.createStereoPanner();pn.pan.value=p;inp.connect(pn);nd=pn;}const snd=(dst,v)=>{if(!v)return;const g=A.createGain();g.gain.value=v;nd.connect(g);g.connect(dst);b.all.push(g);};snd(NO.master,dr);snd(NO.rev,rv);snd(NO.dly,dl);b[k]=inp;}return b;}
 function killBus(b){if(!b)return;const t=A.currentTime;for(const g of b.all){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+.12);}setTimeout(()=>b.all.forEach(g=>{try{g.disconnect();}catch(e){}}),700);}
 function out(node,pan,ch){if(pan&&A.createStereoPanner){const p=A.createStereoPanner();p.pan.value=clamp(pan,-.9,.9);node.connect(p);p.connect(ch);}else node.connect(ch);}
@@ -391,12 +393,12 @@ function schedBar(i,t){
  if(P.z)riser(t,P.z*BAR);
  for(const f of FW)if(!f.ns&&f.t>=i*BAR&&f.t<(i+1)*BAR){const ft=t+(f.t-i*BAR);launch(ft-.6);boom(ft,.5,(f.x-.5)*1.2);}
 }
-function tick(){if(!running||clk!=='audio')return;const ct=A.currentTime;while(t0+nextBar*BAR<ct+1.4){const bt=t0+nextBar*BAR;if(bt>ct-.05)schedBar(nextBar,bt);nextBar++;}}
+function tick(){if(!running||clk!=='audio'||TRK)return;const ct=A.currentTime;while(t0+nextBar*BAR<ct+1.4){const bt=t0+nextBar*BAR;if(bt>ct-.05)schedBar(nextBar,bt);nextBar++;}}
 let paused=false,pT=0;
 const now=()=>!running?-1:paused?pT:clk==='audio'?A.currentTime-t0:performance.now()/1000-t0p;
 function startShow(from){
  const rt=performance.now()/1000;
- if(A&&NO){killBus(BS);BS=mkBus();stopOcean();startOcean();t0=A.currentTime+.15-from*BAR;clk='audio';}else clk='perf';
+ if(A&&NO){killBus(BS);BS=mkBus();stopOcean();stopTrack();t0=A.currentTime+.15-from*BAR;clk='audio';if(TRK){const at=A.currentTime+.15,mk=(b,lp)=>{const n=A.createBufferSource();n.buffer=b;n.loop=lp;n.connect(NO.trk);TS.push(n);return n};if(from<END)mk(TRK,false).start(at,from*BAR);mk(TRKL,true).start(Math.max(at,t0+END*BAR));}else startOcean();}else clk='perf';
  t0p=rt+.15-from*BAR;startRT=rt;nextBar=from;running=true;
  const T0=from*BAR;STARS.forEach(s=>s.done=s.land<T0?1:0);for(let i=FW.length-1;i>=0;i--){if(FW[i].ns)FW.splice(i,1);else FW[i].done=FW[i].t<T0?1:0;}
  FX.length=0;FL.length=0;SH.length=0;HINT.stop=undefined;resetView();
@@ -582,7 +584,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if(!addF.hidden)addF.hidden=
  keys=(keys+(e.key||'').toLowerCase()).slice(-4);if(keys==='conk'&&running){keys='';conk();}});
 const ICON_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>',ICON_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
 muteB.innerHTML=ICON_ON;
-muteB.addEventListener('click',()=>{muted=!muted;if(NO){const t=A.currentTime;NO.master.gain.cancelScheduledValues(t);NO.master.gain.setTargetAtTime(muted?0:.82,t,.05);}muteB.setAttribute('aria-pressed',String(muted));muteB.setAttribute('aria-label',muted?'Turn sound on':'Mute sound');muteB.innerHTML=muted?ICON_OFF:ICON_ON;});
+muteB.addEventListener('click',()=>{muted=!muted;if(NO){const t=A.currentTime;NO.master.gain.cancelScheduledValues(t);NO.master.gain.setTargetAtTime(muted?0:.82,t,.05);NO.trk.gain.cancelScheduledValues(t);NO.trk.gain.setTargetAtTime(muted?0:1,t,.05);}muteB.setAttribute('aria-pressed',String(muted));muteB.setAttribute('aria-label',muted?'Turn sound on':'Mute sound');muteB.innerHTML=muted?ICON_OFF:ICON_ON;});
 skipB.addEventListener('click',()=>{unpause();startShow(END);});
 const ppB=$('#pp'),P_PAUSE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',P_PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>';
 function ppIcon(){ppB.innerHTML=paused?P_PLAY:P_PAUSE;ppB.setAttribute('aria-label',paused?'Play':'Pause');ppB.title=paused?'Play (Space)':'Pause (Space)';}
@@ -596,7 +598,8 @@ $('#go').addEventListener('click',()=>{
  try{const C=window.AudioContext||window.webkitAudioContext;if(C){A=new C({latencyHint:'interactive'});NO=mkGraph(A);if(A.resume)A.resume();}}catch(e){A=null;NO=null;}
  $('#start').classList.add('off');setTimeout(()=>{$('#start').hidden=true;},1500);
  $('#ctl').classList.add('on');$('#tp').classList.add('on');
- startShow(0);
+ let went=false;const go=()=>{if(went)return;went=true;startShow(0);};setTimeout(go,6000);
+ if(A)Promise.all(RAW.map(r=>r.then(b=>b?A.decodeAudioData(b.slice(0)):null))).then(([f,l])=>{if(f&&l&&!went){TRK=f;TRKL=l;}}).catch(()=>{}).finally(go);else go();
 },{once:true});
 
 /* ---------- the loop ---------- */
