@@ -299,7 +299,7 @@ CHAPTERS.forEach((c,ci)=>{
   const h=evn%8,bi=add({ch:HCH(h),L:S(LAY[ci]),ev:evn,hook:h});
   const names=e.names||[e.n],k=names.length,notes=k>1?arp(HCH(h),HOOK[h][0],k):[HOOK[h][0]];
   e.stars=names.map((nm,j)=>{STARS.push({name:nm,chap:ci,ev:evn,land:bi*BAR+(k>1?j*2*STEP:0),sz:k>1?.82:1,m:notes[j]});return STARS.length-1;});
-  cue(bi+.02,bi+.96,'low',`<div class="nm d">${e.n}</div><div class="bl">${e.b}</div>`);
+  e.q=cue(bi+.02,bi+.96,'low',`<div class="nm d">${e.n}</div><div class="bl">${e.b}</div>`);
   EVENTS.push(e);evn++;
  });
 });
@@ -329,7 +329,7 @@ const Y0=PLAN.length;
 for(let i=0;i<4;i++){add({ch:HCH(i),L:S('p K c s b m'),hook:i,pv:.05});FW.push({t:(Y0+i)*BAR,x:.1+rnd()*.8,y:.1+rnd()*.38,k:1});}
 const BD=bday();
 cue(Y0+.05,Y0+1.96,'mid',`${BD[0]}<span class="sub">${BD[1]}</span>`,'big d');
-cue(Y0+2.05,Y0+3.94,'mid',`${BD[2]}<span class="sub">${BD[3]}</span>`,'big d');
+const BDQ=cue(Y0+2.05,Y0+3.94,'mid',`${BD[2]}<span class="sub">${BD[3]}</span>`,'big d');
 const R0=PLAN.length;
 for(let i=0;i<12;i++)add({ch:PROG[i%4],L:S(i<8?'p K c s b x m':i<10?'p K c s b':'p k c b'),hook:(i+4)%8,pv:.05});
 FW.push({t:R0*BAR,x:.24,y:.22,k:1},{t:R0*BAR+4*STEP,x:.76,y:.18,k:0});
@@ -513,8 +513,14 @@ function hideTip(){tip.classList.remove('on');hov=null;}
 function hitStar(x,y,rad){let best=null,bd=rad*rad;const chk=o=>{if(o.px<-50)return;const d=(o.px-x)**2+(o.py-y)**2;if(d<bd){bd=d;best={o,name:o.name,sub:o.info?o.info.kind:''};}};for(const s of ALL())chk(s);for(const f of FAMILY)chk(f);chk(HOME);return best;}
 
 /* ---------- exploring: spin it, open the stars, add new ones ---------- */
+
+/* owner-only star: locked, opens only with the owner link */
+const PRIV={s:'CDKzKcg8jGM5aYP3/6b/aQ==',i:'uDIuWkAdfXA7VnCl',c:'NlWz/oXKvqrD0YEAII6pwQLdltcNO8UP2H8uuJ1nGPUL+KvN0MIKSMhI8JvOW0NjZxFDh7Yyfhtx4EBwSNJtdxcPGlcyHGgo/AbFdXvg57VjXQb5KsFicZH1UsA08uxKTEAmdCz73T2IMi6wHKPVlVLJeAytHbfKBrDnxIEBGq2CcLKidK+5cBay0RemO4tI3aMISVa362YqisMuuFFwI2f9lxuW3+XrUHnY+z+7r7J/0+ZqsBlkHGHySUpdl3bWNqoGatSm4FP0W0DhmrYBHRUXFsXBSWwBvKzuhovZ9CRiMSVELY94Tmth6qMx/O6B4RkKmV8T119dA1u2rwN9CjXnKI7r3U/u9VZ64D7wlDGH8KMDIzc3cPIjzuN6Dv7kYN4MVqjPM5f29qPMe8CteYXi8hMW8FRGv8uTIA=='};
+async function privOpen(){let k=null;try{k=localStorage.getItem('cc-key')}catch(e){}if(!k)return;try{const u=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)),bk=await crypto.subtle.importKey('raw',new TextEncoder().encode(k),'PBKDF2',false,['deriveKey']),ak=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u(PRIV.s),iterations:150000,hash:'SHA-256'},bk,{name:'AES-GCM',length:256},false,['decrypt']),p=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u(PRIV.i)},ak,u(PRIV.c))));const e=EVENTS[EVENTS.length-1];e.n=p.n;e.b=p.b;e.q.h=`<div class="nm d">${p.n}</div><div class="bl">${p.b}</div>`;const st=STARS[NS-1];st.name=p.n;st.info=p.info;st.id=p.info.id;if(n0())BDQ.h=`${p.bd[0]}<span class="sub">${p.bd[1]}</span>`;}catch(e){}}
+function n0(){const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())<=new Date(2026,11,16);}
+privOpen();
 let OWN=false;try{OWN=localStorage.getItem('cc-owner')==='1'}catch(e){}
-(async()=>{const h=location.hash;if(!h)return;if(h==='#lock'){OWN=false;try{localStorage.removeItem('cc-owner')}catch(e){}}else{try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(h)),x=[...new Uint8Array(d)].map(v=>v.toString(16).padStart(2,'0')).join('');if(x!=='8acd1d43430d70e3eca36471c18ac1c61245771b252ad6f164f23822979fcf67')return;OWN=true;try{localStorage.setItem('cc-owner','1')}catch(e){}if(freeOn)addB.hidden=false;}catch(e){return}}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
+(async()=>{const h=location.hash;if(!h)return;if(h==='#lock'){OWN=false;try{localStorage.removeItem('cc-owner');localStorage.removeItem('cc-key')}catch(e){}}else{try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(h)),x=[...new Uint8Array(d)].map(v=>v.toString(16).padStart(2,'0')).join('');if(x!=='8acd1d43430d70e3eca36471c18ac1c61245771b252ad6f164f23822979fcf67')return;OWN=true;try{localStorage.setItem('cc-owner','1');localStorage.setItem('cc-key',h)}catch(e){}privOpen();if(freeOn)addB.hidden=false;}catch(e){return}}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
 const KEY='conch-constellation-v1',PENT=[60,62,65,67,69,72,74,77,79,81,84];
 let store={stars:[],pics:{}},caught=0,keys='',delArm=0,gal=[],gi=0;
 try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v==='object'){if(Array.isArray(v.stars))store.stars=v.stars.filter(x=>x&&typeof x.name==='string'&&typeof x.id==='string');if(v.pics&&typeof v.pics==='object')store.pics=v.pics;}}catch(e){}
