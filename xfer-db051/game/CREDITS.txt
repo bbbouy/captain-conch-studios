@@ -1,8 +1,0 @@
-Dome Breaker - audio credits (all CC0 / public domain, no attribution required)
-Sound effects: Kenney (kenney.nl) Starter Kits - CC0
-Jingles and menu/stage 1 music: Beatscribe (github.com/Beatscribe/homebrew_vgm) - CC0
-Stage music (from OpenGameArt.org CC0 entries): Fast Cheerful punk rock lo-fi & Feel good slow ambient track (annandistance), fierce battle! & first (haruta), Fight Against Corruption (Naoki-UtsuP), Fight in the city remix (glitchart), Galaxy (limafresh), Frenzied Swimming (Some Weirdo), Gates to Infinity (Tsorthan Grove), Forbidden Space (SkyleTheFrench), Found you (AndyNope), Evil Awaits (bosslevelaudio)
-Original songs on stages 21, 22, 35, 36, 49 and 50: Ari Knowles (made for Dome Breaker, used with permission)
-Each song is reused on several stages with an in-game remix (speed, pitch and tone).
-
-Font: Luckiest Guy by Astigmatic (Google Fonts), Apache License 2.0 - see LICENSE-LuckiestGuy.txt
