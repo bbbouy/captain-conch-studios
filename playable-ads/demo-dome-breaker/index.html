@@ -13,6 +13,68 @@ canvas{display:block;width:100%;height:100%}
 <body>
 <canvas id="c"></canvas>
 <script>
+// ---------- sound (made with code: no sound files, adds ~4 KB) ----------
+var SFX=(function(){
+  var ac=null, master=null, muted=false, last={}, noiseBuf=null, btn=null;
+  function unlock(){
+    try{
+      if(!ac){ var C=window.AudioContext||window.webkitAudioContext; if(!C) return; ac=new C();
+        var comp=ac.createDynamicsCompressor(); comp.connect(ac.destination);
+        master=ac.createGain(); master.gain.value=muted?0:0.55; master.connect(comp);
+        noiseBuf=ac.createBuffer(1,ac.sampleRate*1,ac.sampleRate); var d=noiseBuf.getChannelData(0); for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+      if(ac.state==="suspended") ac.resume();
+    }catch(e){}
+  }
+  ["touchstart","touchend","mousedown","pointerdown","keydown"].forEach(function(ev){ window.addEventListener(ev,unlock,true); });
+  document.addEventListener("visibilitychange",function(){ if(!ac) return; try{ if(document.hidden) ac.suspend(); else if(!muted) ac.resume(); }catch(e){} });
+  try{ if(window.mraid&&mraid.addEventListener) mraid.addEventListener("viewableChange",function(v){ if(!ac) return; try{ if(v) ac.resume(); else ac.suspend(); }catch(e){} }); }catch(e){}
+  function ok(name,gap){ if(!ac||muted||ac.state!=="running") return false; var n=ac.currentTime; if(gap&&last[name]&&n-last[name]<gap) return false; last[name]=n; return true; }
+  function tone(f,dur,type,vol,f2,delay){ var t0=ac.currentTime+(delay||0), o=ac.createOscillator(), g=ac.createGain();
+    o.type=type||"sine"; o.frequency.setValueAtTime(f,t0); if(f2) o.frequency.exponentialRampToValueAtTime(f2,t0+dur);
+    g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vol||0.3,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0+dur+0.05); return o; }
+  function noise(dur,vol,ftype,f,f2,delay){ var t0=ac.currentTime+(delay||0), s=ac.createBufferSource(), fl=ac.createBiquadFilter(), g=ac.createGain();
+    s.buffer=noiseBuf; fl.type=ftype||"lowpass"; fl.frequency.setValueAtTime(f||2000,t0); if(f2) fl.frequency.exponentialRampToValueAtTime(f2,t0+dur);
+    g.gain.setValueAtTime(vol||0.3,t0); g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    s.connect(fl); fl.connect(g); g.connect(master); s.start(t0,Math.random()*0.5); s.stop(t0+dur+0.05); }
+  function notes(list,type,vol,len){ list.forEach(function(n,i){ tone(n,len||0.18,type||"triangle",vol||0.25,null,i*(len||0.18)*0.75); }); }
+  var P={
+    pop:function(k){ var f=500+(k||0)*90+Math.random()*60; tone(f,0.09,"square",0.12,f*2.2); noise(0.05,0.12,"highpass",3000); },
+    boing:function(){ tone(220,0.16,"sine",0.32,520); },
+    thud:function(){ tone(140,0.2,"sine",0.4,60); noise(0.08,0.15,"lowpass",600); },
+    ding:function(){ tone(1320,0.35,"sine",0.25); tone(1980,0.25,"sine",0.12,null,0.05); },
+    zap:function(){ tone(90,2.5,"sawtooth",0.13,220); tone(880,0.4,"square",0.08,1760); noise(0.4,0.15,"bandpass",1800,5000); },
+    click:function(){ tone(900,0.05,"square",0.15,400); noise(0.12,0.18,"bandpass",2500,800); },
+    whoosh:function(){ noise(0.3,0.25,"bandpass",600,3000); },
+    splash:function(){ noise(0.5,0.3,"lowpass",3000,300); tone(500,0.15,"sine",0.15,180); },
+    sizzle:function(){ noise(0.35,0.12,"highpass",4000,7000); },
+    coin:function(k){ var f=1400+(k||0)*40; tone(f,0.08,"square",0.09); tone(f*1.5,0.18,"square",0.08,null,0.06); },
+    oink:function(){ for(var i=0;i<2;i++){ var d=i*0.22; tone(260,0.16,"sawtooth",0.22,150,d); noise(0.14,0.12,"bandpass",700,400,d); } },
+    fail:function(){ notes([392,370,349,262],"sawtooth",0.14,0.26); },
+    jingle:function(){ notes([523,659,784,1047,784,1047],"triangle",0.22,0.13); },
+    fanfare:function(){ notes([523,523,659,784,1047,1319,1568],"square",0.14,0.15); notes([262,330,392,523],"triangle",0.18,0.3); },
+    tick:function(){ tone(2200,0.025,"square",0.05); },
+    stop:function(k){ tone(300-(k||0)*20,0.12,"triangle",0.3,120); noise(0.05,0.15,"lowpass",1200); },
+    tense:function(){ tone(300,1.2,"triangle",0.15,900); },
+    aww:function(){ tone(440,0.5,"triangle",0.2,300); tone(330,0.6,"triangle",0.15,220,0.3); },
+    win:function(){ notes([659,784,988,1319],"triangle",0.22,0.12); },
+    count:function(){ tone(1800+Math.random()*400,0.04,"square",0.05); },
+    tap:function(){ tone(700,0.06,"triangle",0.2,1000); }
+  };
+  function play(name,k,gap){ if(!ok(name,gap)) return; try{ P[name](k); }catch(e){} }
+  function setMuted(m){ muted=m; if(master) master.gain.value=m?0:0.55; if(btn) btn.innerHTML=icon(); }
+  function icon(){ return '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 9h4l5-4v14l-5-4H3z" fill="#fff"/>'+(muted?'<path d="M16 9l6 6M22 9l-6 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>':'<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>')+'</svg>'; }
+  function addButton(){ btn=document.createElement("button"); btn.setAttribute("aria-label","Sound on/off");
+    btn.style.cssText="position:fixed;left:10px;bottom:10px;width:40px;height:40px;border-radius:20px;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.45);padding:0;display:flex;align-items:center;justify-content:center;z-index:10;cursor:pointer;-webkit-tap-highlight-color:transparent";
+    btn.innerHTML=icon();
+    function tg(e){ e.preventDefault(); e.stopPropagation(); unlock(); setMuted(!muted); }
+    btn.addEventListener("touchstart",tg,{passive:false}); btn.addEventListener("mousedown",tg);
+    document.body.appendChild(btn); }
+  if(document.body) addButton(); else document.addEventListener("DOMContentLoaded",addButton);
+  return {play:play, setMuted:setMuted, isOn:function(){ return !!ac&&!muted&&ac.state==="running"; }};
+})();
+
+
 (function(){
 "use strict";
 // ---------- settings ----------
@@ -95,12 +157,12 @@ function aim(p){ targetA=Math.atan2(p.y-CY,p.x-CX); }
 cv.addEventListener("mousedown",down); window.addEventListener("mousemove",function(e){ if(dragging) move(e); }); window.addEventListener("mouseup",up);
 cv.addEventListener("touchstart",down,{passive:false}); cv.addEventListener("touchmove",move,{passive:false}); cv.addEventListener("touchend",up);
 
-function fireBeam(){ power.used=true; power.beam=2.6; power.len=0; tipText="Sweep the beam across the dome!"; }
+function fireBeam(){ SFX.play("zap"); power.used=true; power.beam=2.6; power.len=0; tipText="Sweep the beam across the dome!"; }
 
 // ---------- effects ----------
 function burst(x,y,hue,n){ for(var i=0;i<n;i++){ var a=Math.random()*TAU, s=0.15+Math.random()*0.5; parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:0.6+Math.random()*0.4,hue:hue}); } }
 function breakBrick(b, beam){
-  b.alive=false; broken++; var gain = beam?400:200; score+=gain; blast=Math.min(1,blast+0.012);
+  b.alive=false; broken++; SFX.play("pop",b.ring||((b.r0*10)|0)%6,beam?0.07:0.03); var gain = beam?400:200; score+=gain; blast=Math.min(1,blast+0.012);
   var rm=(b.r0+b.r1)/2, x=Math.cos(b.am)*rm, y=Math.sin(b.am)*rm;
   burst(x,y,b.hue,beam?5:9); if(!beam || (broken%3===0)) pops.push({x:x,y:y,txt:"+"+gain,life:0.9});
 }
@@ -124,13 +186,13 @@ function step(dt){
       var k=clamp(off/PAD_HALF,-1,1)*0.85, out=th+k;
       ball.vx=Math.cos(out)*SPEED; ball.vy=Math.sin(out)*SPEED;
       ball.x=nx*(PAD_R+PAD_T/2+BALL_R+0.002); ball.y=ny*(PAD_R+PAD_T/2+BALL_R+0.002);
-      burst(ball.x,ball.y,35,4); return;
+      burst(ball.x,ball.y,35,4); SFX.play("boing",0,0.05); return;
     }
   }
   // core (forgiving in the ad: it just bounces)
   if (r-BALL_R<CORE && vr<0){
     var o=th+(Math.random()-0.5)*0.6; ball.vx=Math.cos(o)*SPEED; ball.vy=Math.sin(o)*SPEED;
-    ball.x=Math.cos(o)*(CORE+BALL_R+0.01); ball.y=Math.sin(o)*(CORE+BALL_R+0.01); coreFlash=0.5; shake=0.25; return;
+    ball.x=Math.cos(o)*(CORE+BALL_R+0.01); ball.y=Math.sin(o)*(CORE+BALL_R+0.01); coreFlash=0.5; shake=0.25; SFX.play("thud",0,0.1); return;
   }
   // bricks
   for (var i=0;i<bricks.length;i++){
@@ -143,7 +205,7 @@ function step(dt){
     if (penR<penA){ ball.vx-=2*vr*nx; ball.vy-=2*vr*ny; }
     else { var tx=-ny, ty=nx, vt=ball.vx*tx+ball.vy*ty; ball.vx-=2*vt*tx; ball.vy-=2*vt*ty; }
     b.hp--; b.hit=0.15;
-    if (b.hp<=0) breakBrick(b,false); else burst(Math.cos(b.am)*r,Math.sin(b.am)*r,b.hue,4);
+    if (b.hp<=0) breakBrick(b,false); else { SFX.play("tap",0,0.03); } if(b.hp>0) burst(Math.cos(b.am)*r,Math.sin(b.am)*r,b.hue,4);
     return;
   }
 }
@@ -167,7 +229,7 @@ function update(dt){
     for (var s=0;s<6;s++) step(dt/6);
     ensureRadial();
     trail.push({x:ball.x,y:ball.y}); if(trail.length>10) trail.shift();
-    if (!power.shown && t>=POWER_AT){ power.shown=true; power.showAt=t; tipText="Tap OPTIC BEAM!"; }
+    if (!power.shown && t>=POWER_AT){ power.shown=true; power.showAt=t; SFX.play("ding"); tipText="Tap OPTIC BEAM!"; }
     if (power.shown && !power.used && t-power.showAt>3.5) fireBeam();
     if (power.beam>0){
       power.beam-=dt; beamA=padA; power.len=Math.min(RIM,(power.len||0)+dt*2.2);
@@ -179,7 +241,7 @@ function update(dt){
       if (power.beam<=0) tipText="Keep breaking!";
     }
     if (t>3 && !touched && tipText==="Drag to spin the paddle!") {}
-    if (t>=GAME_SECONDS || (t>=14 && broken/total>=END_AT_DOME)){ state="end"; endT=t; }
+    if (t>=GAME_SECONDS || (t>=14 && broken/total>=END_AT_DOME)){ state="end"; endT=t; SFX.play("jingle"); }
   }
   for (var i=parts.length-1;i>=0;i--){ var p=parts[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=0.96; p.vy*=0.96; p.life-=dt; if(p.life<=0) parts.splice(i,1); }
   for (var j=pops.length-1;j>=0;j--){ pops[j].life-=dt; pops[j].y-=dt*0.12; if(pops[j].life<=0) pops.splice(j,1); }
