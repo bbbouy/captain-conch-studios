@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Swim With Pigs Slots - Playable Ad</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#05303a;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;width:100%;height:100%}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(function(){
+"use strict";
+var STORE_URL = "https://bbbouy.github.io/captain-conch-studios/playable-ads/";
+function openStore(){
+  try { if (window.mraid && typeof mraid.open === "function") { mraid.open(STORE_URL); return; } } catch(e){}
+  try { if (window.FbPlayableAd && FbPlayableAd.onCTAClick) { FbPlayableAd.onCTAClick(); return; } } catch(e){}
+  try { if (window.ExitApi && ExitApi.exit) { ExitApi.exit(); return; } } catch(e){}
+  try { if (typeof window.openAppStore === "function") { window.openAppStore(); return; } } catch(e){}
+  try { if (typeof window.install === "function") { window.install(); return; } } catch(e){}
+  window.open(STORE_URL, "_blank");
+}
+var cv=document.getElementById("c"), ctx=cv.getContext("2d"), TAU=Math.PI*2;
+var W,H,DPR,S,OX,OY;
+function layout(){ DPR=Math.min(window.devicePixelRatio||1,2); W=innerWidth; H=innerHeight; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+  S=Math.min(W/400,H/720); OX=(W-400*S)/2; OY=(H-720*S)/2; }
+addEventListener("resize",layout);
+
+// symbols: 0 pig (wild), 1 conch, 2 pineapple, 3 coconut, 4 starfish, 5 shell
+var COLS=5, ROWS=3, CW=70, RH=82, RX=25, RY=228;
+var SCRIPT=[
+  {grid:[[5,4,1],[2,4,3],[1,4,5],[3,2,0],[5,1,2]], win:300, line:[1,1,1,-1,-1], label:"WIN"},
+  {grid:[[0,2,5],[3,0,1],[4,5,2],[1,3,0],[2,5,4]], win:0, line:null, label:"SO CLOSE!"},
+  {grid:[[1,0,3],[5,0,2],[4,0,1],[2,0,5],[3,0,4]], win:25000, line:[1,1,1,1,1], label:"MEGA WIN"}
+];
+var reels=[], spinIdx=0, spinning=false, balance=10000, bet=100, shownWin=0, winTarget=0, winLabel="", winT=-9, t=0, state="play", endT=0, lastInput=0, coins=[], spinBtn=null, ctaRect=null, line=null, nearMiss=false;
+function rndSym(){ return Math.floor(Math.random()*6); }
+for (var c=0;c<COLS;c++){ reels.push({strip:[rndSym(),rndSym(),rndSym(),2,4,1],pos:0,speed:0,stopAt:-1,final:null,bounce:0,stopped:true}); }
+reels.forEach(function(r,i){ r.final=[[4,5,1],[2,3,4],[5,1,2],[3,4,5],[1,2,3]][i]; });
+
+function spin(){
+  if (spinning || state!=="play" || spinIdx>=SCRIPT.length) return;
+  var sc=SCRIPT[spinIdx]; spinning=true; line=null; winLabel=""; shownWin=0; winTarget=0; nearMiss=(spinIdx===1);
+  balance-=bet;
+  reels.forEach(function(r,i){ r.stopped=false; r.speed=26; r.spinT=0; r.stopTime=0.9+i*0.28+(nearMiss&&i===4?1.2:0); r.final=sc.grid[i]; r.bounce=0; });
+}
+function finishSpin(){
+  var sc=SCRIPT[spinIdx]; spinning=false; spinIdx++;
+  if (sc.win>0){ winTarget=sc.win; winT=t; winLabel=sc.label; line=sc.line; if (sc.win>=10000) for (var i=0;i<90;i++) coins.push({x:200+(Math.random()-0.5)*80,y:330,vx:(Math.random()-0.5)*420,vy:-200-Math.random()*520,r:Math.random()*TAU,life:3}); }
+  else { winLabel=sc.label; winT=t; }
+  if (spinIdx>=SCRIPT.length) setTimeout(function(){ state="end"; endT=t; }, 4800);
+}
+
+// ---------- input ----------
+function pt(e){ var p=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0])||e; return {x:p.clientX,y:p.clientY}; }
+function inR(p,r){ return r && p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h; }
+function down(e){ e.preventDefault(); var p=pt(e); lastInput=t;
+  if (state==="end"){ if (t-endT>0.4) openStore(); return; }
+  if (inR(p,ctaRect)){ openStore(); return; }
+  spin();
+}
+cv.addEventListener("mousedown",down); cv.addEventListener("touchstart",down,{passive:false});
+
+// ---------- update ----------
+function update(dt){
+  t+=dt;
+  reels.forEach(function(r,i){ if (r.stopped){ if(r.bounce>0) r.bounce=Math.max(0,r.bounce-dt*3); return; }
+    r.spinT+=dt; r.pos+=r.speed*dt;
+    if (r.spinT>=r.stopTime){ r.stopped=true; r.pos=0; r.bounce=1;
+      if (reels.every(function(x){return x.stopped;})) finishSpin(); } });
+  if (winTarget>0 && shownWin<winTarget){ shownWin=Math.min(winTarget, shownWin+Math.max(17,winTarget*dt*0.9)); if (shownWin>=winTarget) balance+=winTarget; }
+  for (var i=coins.length-1;i>=0;i--){ var c=coins[i]; c.vy+=900*dt; c.x+=c.vx*dt; c.y+=c.vy*dt; c.r+=dt*8; c.life-=dt; if(c.life<=0||c.y>760) coins.splice(i,1); }
+  // keep the ad moving if nobody taps
+  if (state==="play" && !spinning && spinIdx<SCRIPT.length && t-lastInput>3.2 && t-winT>1.6){ lastInput=t; spin(); }
+}
+
+// ---------- drawing ----------
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function sym(id,x,y,s,glow){
+  ctx.save(); ctx.translate(x,y); ctx.scale(s/60,s/60);
+  if (glow){ ctx.shadowColor="#ffe066"; ctx.shadowBlur=22; }
+  if (id===0){ // pig wild
+    ctx.fillStyle="#ffb3c7"; ctx.beginPath(); ctx.moveTo(-20,-12); ctx.lineTo(-13,-28); ctx.lineTo(-5,-14); ctx.fill(); ctx.beginPath(); ctx.moveTo(20,-12); ctx.lineTo(13,-28); ctx.lineTo(5,-14); ctx.fill();
+    ctx.beginPath(); ctx.arc(0,0,22,0,TAU); ctx.fill(); ctx.shadowBlur=0;
+    ctx.fillStyle="#ff8fab"; ctx.beginPath(); ctx.ellipse(0,6,10,7,0,0,TAU); ctx.fill(); ctx.fillStyle="#c2456a"; ctx.beginPath(); ctx.arc(-3.5,6,2,0,TAU); ctx.arc(3.5,6,2,0,TAU); ctx.fill();
+    ctx.fillStyle="#222"; ctx.beginPath(); ctx.arc(-8,-6,3,0,TAU); ctx.arc(8,-6,3,0,TAU); ctx.fill();
+    ctx.fillStyle="#ffcd2a"; rr(-20,18,40,13,6); ctx.fill(); ctx.fillStyle="#7a3e00"; ctx.font="900 10px Arial"; ctx.textAlign="center"; ctx.fillText("WILD",0,28);
+  } else if (id===1){ // conch
+    ctx.fillStyle="#ffb48a"; ctx.beginPath(); ctx.moveTo(-22,12); ctx.quadraticCurveTo(-18,-26,14,-24); ctx.quadraticCurveTo(26,-4,18,16); ctx.quadraticCurveTo(0,26,-22,12); ctx.fill(); ctx.shadowBlur=0;
+    ctx.fillStyle="#ff6f91"; ctx.beginPath(); ctx.ellipse(4,4,9,13,-0.5,0,TAU); ctx.fill();
+    ctx.strokeStyle="#c96a3d"; ctx.lineWidth=2; for (var k=0;k<3;k++){ ctx.beginPath(); ctx.arc(-6+k*6,-12+k*2,5,0.5,3); ctx.stroke(); }
+  } else if (id===2){ // pineapple
+    ctx.fillStyle="#3fae4a"; for (var l=-2;l<=2;l++){ ctx.beginPath(); ctx.moveTo(l*4,-12); ctx.lineTo(l*7,-30); ctx.lineTo(l*4+4,-12); ctx.fill(); }
+    ctx.fillStyle="#ffcc33"; ctx.beginPath(); ctx.ellipse(0,6,16,21,0,0,TAU); ctx.fill(); ctx.shadowBlur=0;
+    ctx.strokeStyle="#c98a10"; ctx.lineWidth=1.5; for (var m=-3;m<=3;m++){ ctx.beginPath(); ctx.moveTo(-16,6+m*7-8); ctx.lineTo(16,6+m*7+8); ctx.stroke(); ctx.beginPath(); ctx.moveTo(16,6+m*7-8); ctx.lineTo(-16,6+m*7+8); ctx.stroke(); }
+  } else if (id===3){ // coconut
+    ctx.fillStyle="#8a5631"; ctx.beginPath(); ctx.arc(0,4,20,0,TAU); ctx.fill(); ctx.shadowBlur=0;
+    ctx.fillStyle="#4a2a12"; ctx.beginPath(); ctx.arc(-6,-4,3,0,TAU); ctx.arc(6,-4,3,0,TAU); ctx.arc(0,5,3,0,TAU); ctx.fill();
+    ctx.fillStyle="#3fae4a"; ctx.beginPath(); ctx.ellipse(12,-20,14,5,-0.5,0,TAU); ctx.fill();
+  } else if (id===4){ // starfish
+    ctx.fillStyle="#ff8c42"; ctx.beginPath(); for (var q=0;q<10;q++){ var a=-Math.PI/2+q*Math.PI/5, rr2=q%2?10:25; ctx.lineTo(Math.cos(a)*rr2,Math.sin(a)*rr2+2); } ctx.closePath(); ctx.fill(); ctx.shadowBlur=0;
+    ctx.fillStyle="#ffd1a6"; for (var z=0;z<5;z++){ var b=-Math.PI/2+z*TAU/5; ctx.beginPath(); ctx.arc(Math.cos(b)*13,Math.sin(b)*13+2,2,0,TAU); ctx.fill(); }
+  } else { // shell
+    ctx.fillStyle="#ffe3c7"; ctx.beginPath(); ctx.moveTo(0,18); for (var u=0;u<=8;u++){ var a2=Math.PI+u*Math.PI/8; ctx.lineTo(Math.cos(a2)*22,Math.sin(a2)*22+4); } ctx.closePath(); ctx.fill(); ctx.shadowBlur=0;
+    ctx.strokeStyle="#d9a77a"; ctx.lineWidth=1.6; for (var v=1;v<8;v++){ var a3=Math.PI+v*Math.PI/8; ctx.beginPath(); ctx.moveTo(0,18); ctx.lineTo(Math.cos(a3)*21,Math.sin(a3)*21+4); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+function bg(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  var g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,"#0ec2d6"); g.addColorStop(0.45,"#0a7f9a"); g.addColorStop(1,"#063447"); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  for (var i=0;i<6;i++){ ctx.fillStyle="rgba(255,255,255,0.07)"; ctx.beginPath(); ctx.moveTo(W*(i/6)+Math.sin(t+i)*30,0); ctx.lineTo(W*(i/6)+60+Math.sin(t+i)*30,0); ctx.lineTo(W*(i/6)-40,H); ctx.lineTo(W*(i/6)-90,H); ctx.fill(); }
+}
+function V(){ ctx.setTransform(DPR*S,0,0,DPR*S,DPR*OX,DPR*OY); }
+function drawMachine(){
+  // title
+  ctx.lineJoin="round"; ctx.textAlign="center"; ctx.font="900 34px Arial"; var g=ctx.createLinearGradient(80,0,320,0); g.addColorStop(0,"#ffcd5a"); g.addColorStop(0.5,"#fff3b0"); g.addColorStop(1,"#ffcd5a");
+  ctx.lineWidth=6; ctx.strokeStyle="#7a3e00"; ctx.strokeText("SWIM WITH PIGS",200,150); ctx.fillStyle=g; ctx.fillText("SWIM WITH PIGS",200,150);
+  ctx.font="900 16px Arial"; ctx.fillStyle="#fff"; ctx.fillText("★ SLOTS ★",200,174);
+  // frame
+  rr(RX-12,RY-14,COLS*CW+24,ROWS*RH+28,18); ctx.fillStyle="#ffcd5a"; ctx.fill();
+  rr(RX-6,RY-8,COLS*CW+12,ROWS*RH+16,14); ctx.fillStyle="#7a3e00"; ctx.fill();
+  for (var c=0;c<COLS;c++){
+    var x=RX+c*CW; rr(x+2,RY,CW-4,ROWS*RH,8); ctx.fillStyle="#fff8ec"; ctx.fill();
+    ctx.save(); rr(x+2,RY,CW-4,ROWS*RH,8); ctx.clip();
+    var r=reels[c];
+    if (!r.stopped){ var off=(r.pos*RH)%RH;
+      for (var k=-1;k<ROWS+1;k++){ var id=r.strip[(Math.floor(r.pos)+k+60)%r.strip.length]; ctx.globalAlpha=0.75; sym(id,x+CW/2,RY+k*RH+off+RH/2,52); }
+      ctx.globalAlpha=1; ctx.fillStyle="rgba(255,255,255,0.25)"; ctx.fillRect(x,RY,CW,ROWS*RH);
+    } else {
+      var by=Math.sin(r.bounce*Math.PI)*8;
+      for (var j=0;j<ROWS;j++){ var glow=line && line[c]===j && t-winT<5; sym(r.final[j],x+CW/2,RY+j*RH+RH/2+by,glow?(56+Math.sin(t*10)*4):52,glow); }
+    }
+    ctx.restore();
+  }
+  if (line && t-winT<6){ ctx.strokeStyle="rgba(255,224,102,"+(0.6+0.4*Math.sin(t*10))+")"; ctx.lineWidth=5; ctx.lineCap="round"; ctx.beginPath(); var first=true;
+    for (var c2=0;c2<COLS;c2++){ if(line[c2]<0) continue; var lx=RX+c2*CW+CW/2, ly=RY+line[c2]*RH+RH/2; if(first){ctx.moveTo(lx,ly);first=false;} else ctx.lineTo(lx,ly);} ctx.stroke(); }
+  if (nearMiss && spinning && reels[3].stopped && !reels[4].stopped){ ctx.strokeStyle="rgba(255,90,90,"+(0.5+0.5*Math.sin(t*16))+")"; ctx.lineWidth=5; rr(RX+4*CW,RY-4,CW,ROWS*RH+8,10); ctx.stroke(); }
+  // balance + win
+  rr(30,500,160,48,12); ctx.fillStyle="rgba(0,0,0,0.35)"; ctx.fill(); rr(210,500,160,48,12); ctx.fill();
+  ctx.fillStyle="#bfe9f0"; ctx.font="bold 12px Arial"; ctx.fillText("COINS",110,518); ctx.fillText("WIN",290,518);
+  ctx.fillStyle="#fff"; ctx.font="900 20px Arial"; ctx.fillText(balance.toLocaleString("en-US"),110,540);
+  ctx.fillStyle="#ffe066"; ctx.fillText(Math.round(shownWin).toLocaleString("en-US"),290,540);
+  // spin button
+  var pul= spinning?1:(1+0.06*Math.sin(t*8)), bx=200, byy=620;
+  ctx.fillStyle="#7a3e00"; ctx.beginPath(); ctx.arc(bx,byy+5,52*pul,0,TAU); ctx.fill();
+  var gb=ctx.createRadialGradient(bx,byy-15,5,bx,byy,52); gb.addColorStop(0,spinning?"#b5b5b5":"#7dff9a"); gb.addColorStop(1,spinning?"#7a7a7a":"#18a84a");
+  ctx.fillStyle=gb; ctx.beginPath(); ctx.arc(bx,byy,50*pul,0,TAU); ctx.fill(); ctx.strokeStyle="#ffcd5a"; ctx.lineWidth=5; ctx.stroke();
+  ctx.fillStyle="#fff"; ctx.font="900 24px Arial"; ctx.fillText("SPIN",bx,byy+8);
+  ctx.fillStyle="#d6f6fb"; ctx.font="bold 12px Arial"; ctx.fillText("BET "+bet,bx,byy+75);
+  if (!spinning && spinIdx<SCRIPT.length && t-lastInput>0.8){ hand(bx+40,byy+40); }
+  // win banner
+  if (winLabel && t-winT<3.5){ var k=Math.min(1,(t-winT)*4), big=winTarget>=10000;
+    ctx.save(); ctx.translate(200,big?380:205); ctx.scale(k*(big?1.15+0.05*Math.sin(t*9):1),k*(big?1.15+0.05*Math.sin(t*9):1));
+    ctx.font="900 "+(big?46:26)+"px Arial"; ctx.lineWidth=big?8:5; ctx.strokeStyle="#7a3e00"; ctx.strokeText(winLabel,0,0); ctx.fillStyle= winTarget>0?"#ffe066":"#ff8c8c"; ctx.fillText(winLabel,0,0);
+    if (big){ ctx.font="900 30px Arial"; ctx.strokeText(Math.round(shownWin).toLocaleString("en-US"),0,44); ctx.fillStyle="#fff"; ctx.fillText(Math.round(shownWin).toLocaleString("en-US"),0,44); }
+    ctx.restore(); }
+  coins.forEach(function(c){ ctx.save(); ctx.translate(c.x,c.y); ctx.scale(Math.cos(c.r),1); ctx.fillStyle="#ffcd2a"; ctx.beginPath(); ctx.arc(0,0,11,0,TAU); ctx.fill(); ctx.strokeStyle="#b07800"; ctx.lineWidth=2; ctx.stroke(); ctx.fillStyle="#b07800"; ctx.font="900 11px Arial"; ctx.fillText("$",0,4); ctx.restore(); });
+}
+function hand(x,y){ var b=Math.sin(t*7)*5; ctx.save(); ctx.translate(x+b*0.6,y+b); ctx.fillStyle="#fff"; ctx.strokeStyle="#222"; ctx.lineWidth=2;
+  rr(-6,-26,12,30,6); ctx.fill(); ctx.stroke(); rr(-13,-2,28,22,8); ctx.fill(); ctx.stroke(); ctx.restore(); }
+function drawHud(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  var f=Math.max(14,Math.round(Math.min(W,H)*0.042)), bw=f*5, bh=f*1.6, bx=OX+400*S-bw-14*S, by=OY+16*S; ctaRect={x:bx,y:by,w:bw,h:bh};
+  rr(bx,by,bw,bh,bh/2); ctx.fillStyle="#ffcd5a"; ctx.fill(); ctx.fillStyle="#3a1a00"; ctx.font="900 "+Math.round(f*0.75)+"px Arial"; ctx.textAlign="center"; ctx.fillText("PLAY FREE",bx+bw/2,by+bh*0.66);
+  ctx.textAlign="left"; ctx.fillStyle="rgba(255,255,255,0.75)"; ctx.font=Math.round(f*0.62)+"px Arial"; ctx.fillText("Free social casino demo • no real money",OX+14*S,by+bh*0.66);
+}
+function drawEnd(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  var k=Math.min(1,(t-endT)/0.5); ctx.lineJoin="round"; ctx.fillStyle="rgba(3,28,36,"+(0.94*k)+")"; ctx.fillRect(0,0,W,H); if(k<0.2) return;
+  var m=Math.min(W,H), f=Math.round(m*0.08), cy=H*0.3;
+  for (var i=0;i<5;i++){ var a=t*0.8+i*TAU/5; sym([0,1,2,4,5][i],W/2+Math.cos(a)*m*0.3,cy+Math.sin(a)*m*0.12,m*0.12,false); }
+  sym(0,W/2,cy,m*0.2,true);
+  ctx.textAlign="center"; ctx.font="900 "+f+"px Arial"; ctx.lineWidth=f*0.15; ctx.strokeStyle="#7a3e00"; ctx.strokeText("SWIM WITH PIGS",W/2,cy+m*0.3); ctx.fillStyle="#ffcd5a"; ctx.fillText("SWIM WITH PIGS",W/2,cy+m*0.3);
+  ctx.fillStyle="#fff"; ctx.font="bold "+Math.round(f*0.42)+"px Arial"; ctx.fillText("Collect 10,000 FREE coins to start!",W/2,cy+m*0.3+f*0.85);
+  ctx.fillStyle="#bfe9f0"; ctx.font=Math.round(f*0.3)+"px Arial"; ctx.fillText("Free social casino game. No real money gambling. 18+",W/2,cy+m*0.3+f*1.4);
+  var bw=Math.min(W*0.7,f*5.5), bh=f*1.1, pul=1+0.05*Math.sin(t*7), bx=W/2-bw*pul/2, by=cy+m*0.3+f*1.9;
+  rr(bx,by,bw*pul,bh*pul,bh*0.5); ctx.fillStyle="#ffcd5a"; ctx.fill(); ctx.strokeStyle="#fff"; ctx.lineWidth=3; ctx.stroke();
+  ctx.fillStyle="#3a1a00"; ctx.font="900 "+Math.round(f*0.5)+"px Arial"; ctx.fillText("PLAY FREE  ▶",W/2,by+bh*pul*0.66);
+  ctx.fillStyle="rgba(255,255,255,0.5)"; ctx.font=Math.round(f*0.24)+"px Arial"; ctx.fillText("Demo by Captain Conch Studios",W/2,H-f*0.4);
+}
+function draw(){ bg(); V(); drawMachine(); drawHud(); if(state==="end") drawEnd(); }
+var last=0; function frame(ts){ if(!last) last=ts; var dt=Math.min(0.033,(ts-last)/1000); last=ts; update(dt); draw(); requestAnimationFrame(frame); }
+function start(){ layout(); requestAnimationFrame(frame); }
+try { if (window.mraid && mraid.getState && mraid.getState()==="loading") mraid.addEventListener("ready",start); else start(); } catch(e){ start(); }
+})();
+</script>
+</body>
+</html>

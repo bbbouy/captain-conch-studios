@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playable Ads for Mobile Games | Captain Conch Studios</title>
+<meta name="description" content="Network-ready HTML5 playable ads for mobile games and apps. First playable in 3 days. AppLovin, Unity, Google, Meta, TikTok, Mintegral.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="../images/logo.png">
+<style>
+  :root { --aqua:#00ABC9; --aqua-deep:#00778B; --gold:#FFC72C; --black:#0B0B0B; --sand:#FFFBEF; --ink:#142226; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:Inter, system-ui, sans-serif; color:var(--ink); background:var(--sand); line-height:1.6; }
+  a { color:inherit; }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 20px; }
+  header { background:linear-gradient(135deg, #0b1a3a, #2a0e5a 60%, #00778B); color:#fff; padding:0 0 64px; }
+  nav { display:flex; justify-content:space-between; align-items:center; padding-top:22px; gap:12px; }
+  .logo { font-family:Fraunces, serif; font-weight:800; font-size:1.2rem; text-decoration:none; }
+  .logo span { color:var(--gold); }
+  .btn { display:inline-block; font-weight:700; text-decoration:none; background:var(--gold); color:var(--black); padding:12px 22px; border-radius:999px; transition:transform .2s, box-shadow .2s; }
+  .btn:hover { transform:translateY(-3px); box-shadow:0 10px 22px rgba(0,0,0,.3); }
+  .btn.ghost { background:transparent; color:#fff; border:2px solid rgba(255,255,255,.6); }
+  .btn.small { padding:8px 16px; font-size:.9rem; }
+  .hero { display:grid; grid-template-columns:1.2fr 1fr; gap:40px; align-items:center; margin-top:48px; }
+  .tag { display:inline-block; background:rgba(255,199,44,.18); color:var(--gold); font-weight:700; font-size:.85rem; padding:6px 12px; border-radius:999px; margin-bottom:14px; }
+  h1 { font-family:Fraunces, serif; font-size:clamp(2rem, 4.5vw, 3.2rem); line-height:1.1; margin-bottom:16px; }
+  h1 em { color:var(--gold); font-style:normal; }
+  .hero p { font-size:1.1rem; opacity:.92; margin-bottom:24px; max-width:540px; }
+  .hero .row { display:flex; gap:12px; flex-wrap:wrap; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .stat { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); border-radius:16px; padding:18px; text-align:center; }
+  .stat b { display:block; font-family:Fraunces, serif; font-size:1.8rem; color:var(--gold); }
+  .stat span { font-size:.85rem; opacity:.85; }
+  section { padding:64px 0; }
+  h2 { font-family:Fraunces, serif; font-size:clamp(1.6rem, 3vw, 2.3rem); margin-bottom:10px; }
+  .lead { max-width:680px; margin-bottom:30px; color:#3b4a4e; }
+  .demos { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; }
+  .demo { background:#fff; border-radius:22px; box-shadow:0 10px 30px rgba(0,0,0,.08); overflow:hidden; display:flex; flex-direction:column; }
+  .phone { background:#0b0b0b; padding:12px; border-radius:22px 22px 0 0; }
+  .phone iframe { display:block; width:100%; aspect-ratio:9/16; border:0; border-radius:14px; background:#111; }
+  .demo .body { padding:18px 20px 22px; display:flex; flex-direction:column; gap:8px; flex:1; }
+  .demo h3 { font-family:Fraunces, serif; font-size:1.25rem; }
+  .demo .kind { font-size:.8rem; font-weight:700; color:var(--aqua-deep); text-transform:uppercase; letter-spacing:.5px; }
+  .demo p { font-size:.95rem; color:#3b4a4e; flex:1; }
+  .demo .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .demo .btn { font-size:.9rem; padding:9px 16px; }
+  .demo .btn.line { background:transparent; border:2px solid var(--ink); color:var(--ink); }
+  .alt { background:#fff; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+  .card { background:var(--sand); border-radius:18px; padding:22px; border:1px solid #efe6cc; }
+  .card h3 { font-family:Fraunces, serif; margin-bottom:6px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border-radius:16px; overflow:hidden; box-shadow:0 8px 24px rgba(0,0,0,.06); }
+  th, td { text-align:left; padding:14px 16px; border-bottom:1px solid #eee; vertical-align:top; }
+  th { background:var(--ink); color:#fff; font-size:.9rem; }
+  td.price { font-weight:800; white-space:nowrap; }
+  .nets { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+  .nets span { background:#fff; border:1px solid #e5e5e5; border-radius:999px; padding:8px 14px; font-weight:600; font-size:.9rem; }
+  .steps { counter-reset:s; display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+  .step { background:#fff; border-radius:16px; padding:20px; box-shadow:0 6px 18px rgba(0,0,0,.05); }
+  .step::before { counter-increment:s; content:counter(s); display:inline-grid; place-items:center; width:34px; height:34px; border-radius:50%; background:var(--gold); font-weight:800; margin-bottom:8px; }
+  .contact { background:linear-gradient(135deg, #2a0e5a, #00778B); color:#fff; text-align:center; }
+  .contact p { opacity:.9; margin:0 auto 24px; max-width:560px; }
+  footer { text-align:center; padding:24px; font-size:.85rem; color:#667; }
+  @media (max-width:860px){ .hero, .demos, .grid3, .steps { grid-template-columns:1fr; } .stats { grid-template-columns:repeat(3,1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="../">Captain Conch <span>Studios</span></a>
+      <a class="btn small" href="#contact">Get a quote</a>
+    </nav>
+    <div class="hero">
+      <div>
+        <span class="tag">Playable Ads Studio</span>
+        <h1>Playable ads that make players <em>tap install</em>.</h1>
+        <p>We build network-ready HTML5 playable ads for mobile games and apps. Your first playable in 3 days, then fresh versions every week so your ads never go stale.</p>
+        <div class="row"><a class="btn" href="#demos">Play our demos</a><a class="btn ghost" href="#pricing">See prices</a></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>3 days</b><span>first playable</span></div>
+        <div class="stat"><b>6</b><span>ad networks</span></div>
+        <div class="stat"><b>&lt;5 MB</b><span>single HTML file</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="demos">
+  <div class="wrap">
+    <h2>Play the demos</h2>
+    <p class="lead">Each one is a real playable ad: tutorial hand, a hook, a satisfying moment and an end card with an install button. Play them right here, or open them full screen on your phone.</p>
+    <div class="demos">
+      <div class="demo">
+        <div class="phone"><iframe src="demo-dome-breaker/index.html" title="Dome Breaker playable ad" loading="lazy"></iframe></div>
+        <div class="body">
+          <span class="kind">Arcade &middot; real game</span>
+          <h3>Dome Breaker</h3>
+          <p>Spin the paddle, smash the rainbow dome, then unleash the Optic Beam power-up. Built for our own live game on Playgama.</p>
+          <div class="row"><a class="btn" href="demo-dome-breaker/index.html" target="_blank" rel="noopener">Full screen</a></div>
+        </div>
+      </div>
+      <div class="demo">
+        <div class="phone"><iframe src="demo-pull-the-pin/index.html" title="Pull the pin playable ad" loading="lazy"></iframe></div>
+        <div class="body">
+          <span class="kind">Puzzle &middot; fail then win</span>
+          <h3>Treasure Pig: Pull the Pin</h3>
+          <p>The classic hook: the wrong pin drops lava on the pig, the right order turns it to stone and rains gold. Real physics, ~21 KB.</p>
+          <div class="row"><a class="btn" href="demo-pull-the-pin/index.html" target="_blank" rel="noopener">Full screen</a></div>
+        </div>
+      </div>
+      <div class="demo">
+        <div class="phone"><iframe src="demo-slot-spin/index.html" title="Slot spin playable ad" loading="lazy"></iframe></div>
+        <div class="body">
+          <span class="kind">Social casino</span>
+          <h3>Swim With Pigs Slots</h3>
+          <p>Three spins: a small win, a near miss, then a Mega Win coin shower. Made for social casino apps, with a no-real-money notice.</p>
+          <div class="row"><a class="btn" href="demo-slot-spin/index.html" target="_blank" rel="noopener">Full screen</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>What every playable includes</h2>
+    <div class="grid3" style="margin-top:20px">
+      <div class="card"><h3>Built for your networks</h3><p>One build, packaged the way each network wants it: single HTML for AppLovin and Unity, ZIP for Google and TikTok, under 2 MB for Meta.</p></div>
+      <div class="card"><h3>Tested on real phones</h3><p>Portrait and landscape, fast loading, install button checked on every network's own preview tool before delivery.</p></div>
+      <div class="card"><h3>Versions, not just one ad</h3><p>New hooks, levels, colours and endings every week, so you can test what wins and scale it.</p></div>
+    </div>
+    <div class="nets"><span>AppLovin</span><span>Unity Ads</span><span>Google Ads</span><span>Meta</span><span>TikTok / Pangle</span><span>Mintegral</span></div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <h2>Simple pricing</h2>
+    <p class="lead">Half up front, half on delivery. Paid by Payoneer or bank wire.</p>
+    <table>
+      <tr><th>Package</th><th>What you get</th><th>Price (USD)</th></tr>
+      <tr><td><b>Pilot</b><br><small>first-time clients</small></td><td>One playable for one network, 3-day delivery</td><td class="price">$400</td></tr>
+      <tr><td><b>Single playable</b></td><td>One playable for up to 2 networks, 1 round of changes</td><td class="price">$800</td></tr>
+      <tr><td><b>Extra version</b></td><td>Same playable with a new hook, level, character or ending</td><td class="price">$150</td></tr>
+      <tr><td><b>Monthly</b></td><td>4 new playables + 8 versions a month, weekly delivery</td><td class="price">$2,500 / mo</td></tr>
+      <tr><td><b>Monthly Plus</b></td><td>8 new playables + 16 versions a month</td><td class="price">$4,500 / mo</td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <div class="steps" style="margin-top:20px">
+      <div class="step"><h3>Send your game</h3><p>Store link, art files, your best video ads and your networks.</p></div>
+      <div class="step"><h3>We build</h3><p>Core mechanic, hook and end card, built around what already works in your ads.</p></div>
+      <div class="step"><h3>You test</h3><p>Play it on your phone and in each network's preview tool. One round of changes included.</p></div>
+      <div class="step"><h3>Scale the winners</h3><p>We turn the best performer into fresh versions every week.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="contact" class="contact">
+  <div class="wrap">
+    <h2>Want a playable for your game?</h2>
+    <p>Send your store link and we'll reply within one business day. We can build a free 15-second sample of your game first, so you can see it before you pay.</p>
+    <a class="btn" href="mailto:sssupagogeta@gmail.com?subject=Playable%20ad%20for%20my%20game">sssupagogeta@gmail.com</a>
+  </div>
+</section>
+
+<footer>Captain Conch Studios &middot; The Bahamas &middot; <a href="../">Home</a> &middot; <a href="../links/">All links</a></footer>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="ad.size" content="width=320,height=480">
+<title>Dome Breaker - Playable Ad</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#12082e;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;width:100%;height:100%}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(function(){
+"use strict";
+// ---------- settings ----------
+var STORE_URL = "https://playgama.ai/play/i6ucxkhhumdhmn";
+var GAME_SECONDS = 22;      // play time before the end card
+var END_AT_DOME = 0.8;      // or end early when this much of the dome is broken (after 14 s)
+var POWER_AT = 6;           // seconds until the Optic Beam is offered
+
+// ---------- install button: works on the main ad networks ----------
+function openStore(){
+  try { if (window.mraid && typeof mraid.open === "function") { mraid.open(STORE_URL); return; } } catch(e){}
+  try { if (window.FbPlayableAd && FbPlayableAd.onCTAClick) { FbPlayableAd.onCTAClick(); return; } } catch(e){}
+  try { if (window.ExitApi && ExitApi.exit) { ExitApi.exit(); return; } } catch(e){}
+  try { if (typeof window.openAppStore === "function") { window.openAppStore(); return; } } catch(e){}
+  try { if (typeof window.install === "function") { window.install(); return; } } catch(e){}
+  window.open(STORE_URL, "_blank");
+}
+
+var cv = document.getElementById("c"), ctx = cv.getContext("2d");
+var W=0,H=0,DPR=1,CX=0,CY=0,R=100,U=1;
+var TAU = Math.PI*2;
+function angDiff(a,b){ var d=(a-b)%TAU; if(d>Math.PI)d-=TAU; if(d<-Math.PI)d+=TAU; return d; }
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+var seed=7; function rnd(){ seed=(seed*9301+49297)%233280; return seed/233280; }
+
+// ---------- layout ----------
+var hudH, bottomH;
+function layout(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
+  U = Math.min(W,H)/100;
+  hudH = Math.max(H*0.13, 60); bottomH = Math.max(H*0.15, 70);
+  var availH = H - hudH - bottomH;
+  R = Math.max(40, Math.min(W*0.47, availH*0.5));
+  CX = W/2; CY = hudH + availH/2;
+}
+window.addEventListener("resize", layout);
+
+// ---------- dome (all sizes are in units of the dome radius) ----------
+var RIM=0.95, CORE=0.085, PAD_R=0.215, PAD_T=0.038, PAD_HALF=0.52, BALL_R=0.024, SPEED=1.15;
+var bricks=[], total=0, broken=0;
+(function build(){
+  var rIn=0.40, rOut=0.87, rings=5, th=(rOut-rIn)/rings;
+  for (var i=0;i<rings;i++){
+    var r0=rIn+i*th+0.004, r1=rIn+(i+1)*th-0.004, rm=(r0+r1)/2;
+    var n=Math.round(TAU*rm/0.16), span=TAU/n, gap=0.012/rm;
+    for (var j=0;j<n;j++){
+      var a0=j*span+gap/2+i*0.11, a1=(j+1)*span-gap/2+i*0.11;
+      var hue=((a0+a1)/2/TAU*360+200)%360;
+      bricks.push({r0:r0,r1:r1,a0:a0,a1:a1,am:(a0+a1)/2,half:(a1-a0)/2,hue:hue,
+        hp: rnd()<0.14?2:1, eyes: rnd()<0.22, alive:true, hit:0});
+    }
+  }
+  total=bricks.length;
+})();
+
+// ---------- state ----------
+var ball={x:0,y:-PAD_R-0.06,vx:0,vy:-SPEED}, trail=[];
+var padA=-Math.PI/2, targetA=padA;
+var score=0, blast=0, t=0, state="play", endT=0, lastTouch=-99, touched=false, dragging=false;
+var parts=[], pops=[], shake=0, coreFlash=0;
+var power={shown:false, used:false, beam:0, showAt:0}, beamA=0;
+var tipText="Drag to spin the paddle!";
+
+// ---------- input ----------
+function pt(e){ var p=(e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0])||e; return {x:p.clientX,y:p.clientY}; }
+function inRect(p,r){ return r && p.x>=r.x && p.x<=r.x+r.w && p.y>=r.y && p.y<=r.y+r.h; }
+var ctaRect=null, powerRect=null, endBtnRect=null;
+function down(e){
+  e.preventDefault(); var p=pt(e);
+  if (state==="end"){ if (t-endT>0.4) openStore(); return; }
+  if (inRect(p,ctaRect)){ openStore(); return; }
+  if (power.shown && !power.used && inRect(p,powerRect)){ fireBeam(); return; }
+  dragging=true; touched=true; lastTouch=t; aim(p);
+}
+function move(e){ if(!dragging) return; e.preventDefault(); aim(pt(e)); lastTouch=t; }
+function up(){ dragging=false; }
+function aim(p){ targetA=Math.atan2(p.y-CY,p.x-CX); }
+cv.addEventListener("mousedown",down); window.addEventListener("mousemove",function(e){ if(dragging) move(e); }); window.addEventListener("mouseup",up);
+cv.addEventListener("touchstart",down,{passive:false}); cv.addEventListener("touchmove",move,{passive:false}); cv.addEventListener("touchend",up);
+
+function fireBeam(){ power.used=true; power.beam=2.6; power.len=0; tipText="Sweep the beam across the dome!"; }
+
+// ---------- effects ----------
+function burst(x,y,hue,n){ for(var i=0;i<n;i++){ var a=Math.random()*TAU, s=0.15+Math.random()*0.5; parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:0.6+Math.random()*0.4,hue:hue}); } }
+function breakBrick(b, beam){
+  b.alive=false; broken++; var gain = beam?400:200; score+=gain; blast=Math.min(1,blast+0.012);
+  var rm=(b.r0+b.r1)/2, x=Math.cos(b.am)*rm, y=Math.sin(b.am)*rm;
+  burst(x,y,b.hue,beam?5:9); if(!beam || (broken%3===0)) pops.push({x:x,y:y,txt:"+"+gain,life:0.9});
+}
+
+// ---------- physics ----------
+function step(dt){
+  var px=ball.x, py=ball.y;
+  ball.x+=ball.vx*dt; ball.y+=ball.vy*dt;
+  var r=Math.hypot(ball.x,ball.y), th=Math.atan2(ball.y,ball.x);
+  var nx=ball.x/r, ny=ball.y/r, vr=ball.vx*nx+ball.vy*ny;
+  // outer rim
+  if (r+BALL_R>RIM && vr>0){
+    ball.vx-=2*vr*nx; ball.vy-=2*vr*ny; ball.x=nx*(RIM-BALL_R); ball.y=ny*(RIM-BALL_R);
+    var rot=(Math.random()-0.5)*0.25, c=Math.cos(rot), s=Math.sin(rot), vx=ball.vx*c-ball.vy*s; ball.vy=ball.vx*s+ball.vy*c; ball.vx=vx;
+    return;
+  }
+  // paddle
+  if (vr<0 && r-BALL_R<=PAD_R+PAD_T/2 && r-BALL_R>=PAD_R-PAD_T*1.5){
+    var off=angDiff(th,padA);
+    if (Math.abs(off)<PAD_HALF+BALL_R/r){
+      var k=clamp(off/PAD_HALF,-1,1)*0.85, out=th+k;
+      ball.vx=Math.cos(out)*SPEED; ball.vy=Math.sin(out)*SPEED;
+      ball.x=nx*(PAD_R+PAD_T/2+BALL_R+0.002); ball.y=ny*(PAD_R+PAD_T/2+BALL_R+0.002);
+      burst(ball.x,ball.y,35,4); return;
+    }
+  }
+  // core (forgiving in the ad: it just bounces)
+  if (r-BALL_R<CORE && vr<0){
+    var o=th+(Math.random()-0.5)*0.6; ball.vx=Math.cos(o)*SPEED; ball.vy=Math.sin(o)*SPEED;
+    ball.x=Math.cos(o)*(CORE+BALL_R+0.01); ball.y=Math.sin(o)*(CORE+BALL_R+0.01); coreFlash=0.5; shake=0.25; return;
+  }
+  // bricks
+  for (var i=0;i<bricks.length;i++){
+    var b=bricks[i]; if(!b.alive) continue;
+    if (r+BALL_R<b.r0 || r-BALL_R>b.r1) continue;
+    var d=angDiff(th,b.am), lim=b.half+BALL_R/r;
+    if (Math.abs(d)>lim) continue;
+    var penR=Math.min(r+BALL_R-b.r0, b.r1-(r-BALL_R)), penA=(lim-Math.abs(d))*r;
+    ball.x=px; ball.y=py;
+    if (penR<penA){ ball.vx-=2*vr*nx; ball.vy-=2*vr*ny; }
+    else { var tx=-ny, ty=nx, vt=ball.vx*tx+ball.vy*ty; ball.vx-=2*vt*tx; ball.vy-=2*vt*ty; }
+    b.hp--; b.hit=0.15;
+    if (b.hp<=0) breakBrick(b,false); else burst(Math.cos(b.am)*r,Math.sin(b.am)*r,b.hue,4);
+    return;
+  }
+}
+function ensureRadial(){
+  var r=Math.hypot(ball.x,ball.y); if(r<0.001) return;
+  var nx=ball.x/r, ny=ball.y/r, vr=ball.vx*nx+ball.vy*ny;
+  if (Math.abs(vr)<SPEED*0.3){ var s=vr<0?-1:1, tx=-ny, ty=nx, vt=ball.vx*tx+ball.vy*ty;
+    var vr2=s*SPEED*0.3, vt2=Math.sign(vt||1)*Math.sqrt(SPEED*SPEED-vr2*vr2);
+    ball.vx=nx*vr2+tx*vt2; ball.vy=ny*vr2+ty*vt2; }
+}
+
+// ---------- update ----------
+function update(dt){
+  t+=dt;
+  if (state==="play"){
+    // helper: if the player isn't touching, the paddle follows the ball (keeps the ad lively)
+    if (!dragging && t-lastTouch>1.2){
+      var bth=Math.atan2(ball.y,ball.x); targetA=padA+angDiff(bth,padA)*1;
+    }
+    padA+=angDiff(targetA,padA)*Math.min(1,dt*(dragging?18:7));
+    for (var s=0;s<6;s++) step(dt/6);
+    ensureRadial();
+    trail.push({x:ball.x,y:ball.y}); if(trail.length>10) trail.shift();
+    if (!power.shown && t>=POWER_AT){ power.shown=true; power.showAt=t; tipText="Tap OPTIC BEAM!"; }
+    if (power.shown && !power.used && t-power.showAt>3.5) fireBeam();
+    if (power.beam>0){
+      power.beam-=dt; beamA=padA; power.len=Math.min(RIM,(power.len||0)+dt*2.2);
+      if (!dragging && t-lastTouch>0.6){ targetA=padA+dt*0.9; }
+      for (var i=0;i<bricks.length;i++){ var b=bricks[i]; if(!b.alive) continue;
+        var rm=(b.r0+b.r1)/2; if (b.r0>PAD_R+power.len) continue;
+        if (Math.abs(angDiff(b.am,beamA))<b.half*0.6){ if(Math.random()<dt*14) breakBrick(b,true); } }
+      shake=Math.max(shake,0.08);
+      if (power.beam<=0) tipText="Keep breaking!";
+    }
+    if (t>3 && !touched && tipText==="Drag to spin the paddle!") {}
+    if (t>=GAME_SECONDS || (t>=14 && broken/total>=END_AT_DOME)){ state="end"; endT=t; }
+  }
+  for (var i=parts.length-1;i>=0;i--){ var p=parts[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=0.96; p.vy*=0.96; p.life-=dt; if(p.life<=0) parts.splice(i,1); }
+  for (var j=pops.length-1;j>=0;j--){ pops[j].life-=dt; pops[j].y-=dt*0.12; if(pops[j].life<=0) pops.splice(j,1); }
+  for (var k=0;k<bricks.length;k++) if(bricks[k].hit>0) bricks[k].hit-=dt;
+  shake=Math.max(0,shake-dt); coreFlash=Math.max(0,coreFlash-dt);
+}
+
+// ---------- drawing ----------
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function sx(v){ return CX+v*R; } function sy(v){ return CY+v*R; }
+function drawBg(){
+  var g=ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,"#3a0f6e"); g.addColorStop(0.55,"#1b1258"); g.addColorStop(1,"#0c1a4a");
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  var g2=ctx.createRadialGradient(W*0.1,H*0.9,0,W*0.1,H*0.9,Math.max(W,H)*0.6); g2.addColorStop(0,"rgba(255,120,90,0.28)"); g2.addColorStop(1,"rgba(255,120,90,0)");
+  ctx.fillStyle=g2; ctx.fillRect(0,0,W,H);
+}
+function drawDome(){
+  // plate
+  var g=ctx.createRadialGradient(CX,CY,R*0.1,CX,CY,R*RIM); g.addColorStop(0,"#2a2f86"); g.addColorStop(1,"#141541");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(CX,CY,R*RIM,0,TAU); ctx.fill();
+  ctx.strokeStyle="rgba(140,160,255,0.08)"; ctx.lineWidth=1;
+  for (var i=0;i<12;i++){ var a=i/12*TAU; ctx.beginPath(); ctx.moveTo(sx(Math.cos(a)*0.12),sy(Math.sin(a)*0.12)); ctx.lineTo(sx(Math.cos(a)*RIM),sy(Math.sin(a)*RIM)); ctx.stroke(); }
+  for (var k=1;k<4;k++){ ctx.beginPath(); ctx.arc(CX,CY,R*k*0.12,0,TAU); ctx.stroke(); }
+  // sparkles
+  for (var s=0;s<14;s++){ var a2=s*2.4+t*0.15, rr2=0.15+((s*37)%60)/100*0.7, tw=0.4+0.6*Math.abs(Math.sin(t*2+s));
+    ctx.fillStyle="rgba(255,255,255,"+(0.5*tw)+")"; ctx.beginPath(); ctx.arc(sx(Math.cos(a2)*rr2),sy(Math.sin(a2)*rr2),R*0.006,0,TAU); ctx.fill(); }
+  // rainbow rim
+  var segs=90;
+  for (var j=0;j<segs;j++){ var a0=j/segs*TAU+t*0.2, a1=(j+1.15)/segs*TAU+t*0.2;
+    ctx.strokeStyle="hsl("+(j/segs*360)+",95%,60%)"; ctx.lineWidth=R*0.03; ctx.beginPath(); ctx.arc(CX,CY,R*(RIM+0.02),a0,a1); ctx.stroke(); }
+  ctx.strokeStyle="rgba(10,10,40,0.9)"; ctx.lineWidth=R*0.012; ctx.beginPath(); ctx.arc(CX,CY,R*(RIM+0.045),0,TAU); ctx.stroke();
+  for (var d=0;d<32;d++){ var a3=d/32*TAU; ctx.fillStyle="rgba(255,255,255,0.7)"; ctx.beginPath(); ctx.arc(sx(Math.cos(a3)*(RIM+0.045)),sy(Math.sin(a3)*(RIM+0.045)),R*0.006,0,TAU); ctx.fill(); }
+}
+function drawBricks(){
+  for (var i=0;i<bricks.length;i++){ var b=bricks[i]; if(!b.alive) continue;
+    var l=b.hit>0?80:58;
+    ctx.beginPath(); ctx.arc(CX,CY,R*b.r1,b.a0,b.a1); ctx.arc(CX,CY,R*b.r0,b.a1,b.a0,true); ctx.closePath();
+    ctx.fillStyle="hsl("+b.hue+",92%,"+l+"%)"; ctx.fill();
+    ctx.strokeStyle= b.hp>1 ? "rgba(255,255,255,0.95)" : "hsla("+b.hue+",100%,85%,0.6)"; ctx.lineWidth= b.hp>1? R*0.008 : R*0.004; ctx.stroke();
+    if (b.eyes){ var rm=(b.r0+b.r1)/2, ex=Math.cos(b.am), ey=Math.sin(b.am), tx=-ey, ty=ex, sp=0.018;
+      for (var e=-1;e<=1;e+=2){ var x=sx(ex*rm+tx*sp*e), y=sy(ey*rm+ty*sp*e);
+        ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(x,y,R*0.011,0,TAU); ctx.fill();
+        ctx.fillStyle="#111"; ctx.beginPath(); ctx.arc(x+Math.cos(Math.atan2(ball.y-ey*rm,ball.x-ex*rm))*R*0.004,y+Math.sin(Math.atan2(ball.y-ey*rm,ball.x-ex*rm))*R*0.004,R*0.0055,0,TAU); ctx.fill(); } }
+  }
+}
+function drawCore(){
+  var p=1+0.06*Math.sin(t*4)+coreFlash*0.5;
+  var g=ctx.createRadialGradient(CX,CY,0,CX,CY,R*CORE*2.2*p); g.addColorStop(0,"rgba(60,220,240,0.55)"); g.addColorStop(1,"rgba(60,220,240,0)");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(CX,CY,R*CORE*2.2*p,0,TAU); ctx.fill();
+  ctx.fillStyle=coreFlash>0?"#ff6b8a":"#1fb8c9"; ctx.beginPath(); ctx.arc(CX,CY,R*CORE*p,0,TAU); ctx.fill();
+  ctx.fillStyle="#0b3a52"; ctx.beginPath(); ctx.arc(CX,CY,R*CORE*0.55,0,TAU); ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,0.8)"; ctx.beginPath(); ctx.arc(CX-R*0.02,CY-R*0.02,R*0.015,0,TAU); ctx.fill();
+}
+function drawPaddle(){
+  ctx.save(); ctx.lineCap="round"; ctx.shadowColor="#ffb02e"; ctx.shadowBlur=R*0.06;
+  ctx.strokeStyle="#ff9f1a"; ctx.lineWidth=R*PAD_T; ctx.beginPath(); ctx.arc(CX,CY,R*PAD_R,padA-PAD_HALF,padA+PAD_HALF); ctx.stroke();
+  ctx.shadowBlur=0; ctx.strokeStyle="rgba(255,240,200,0.8)"; ctx.lineWidth=R*PAD_T*0.3; ctx.beginPath(); ctx.arc(CX,CY,R*(PAD_R+PAD_T*0.18),padA-PAD_HALF*0.8,padA+PAD_HALF*0.8); ctx.stroke();
+  ctx.restore();
+}
+function drawBeam(){
+  if (power.beam<=0) return;
+  var L=Math.min(RIM,PAD_R+(power.len||0)), a=beamA, x0=sx(Math.cos(a)*PAD_R), y0=sy(Math.sin(a)*PAD_R), x1=sx(Math.cos(a)*L), y1=sy(Math.sin(a)*L);
+  ctx.save(); ctx.lineCap="round";
+  ctx.strokeStyle="rgba(255,80,160,0.35)"; ctx.lineWidth=R*0.09; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+  ctx.strokeStyle="rgba(255,150,210,0.9)"; ctx.lineWidth=R*0.035; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+  ctx.strokeStyle="#fff"; ctx.lineWidth=R*0.012; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+  ctx.restore();
+}
+function drawBall(){
+  for (var i=0;i<trail.length;i++){ var q=trail[i]; ctx.fillStyle="rgba(180,230,255,"+(i/trail.length*0.35)+")"; ctx.beginPath(); ctx.arc(sx(q.x),sy(q.y),R*BALL_R*(0.4+i/trail.length*0.6),0,TAU); ctx.fill(); }
+  ctx.save(); ctx.shadowColor="#bfe9ff"; ctx.shadowBlur=R*0.05; ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(sx(ball.x),sy(ball.y),R*BALL_R,0,TAU); ctx.fill(); ctx.restore();
+}
+function drawFx(){
+  for (var i=0;i<parts.length;i++){ var p=parts[i]; ctx.fillStyle="hsla("+p.hue+",95%,65%,"+Math.min(1,p.life*1.6)+")"; ctx.fillRect(sx(p.x)-R*0.008,sy(p.y)-R*0.008,R*0.016,R*0.016); }
+  ctx.textAlign="center"; ctx.font="bold "+Math.round(R*0.055)+"px Arial";
+  for (var j=0;j<pops.length;j++){ var q=pops[j]; ctx.fillStyle="rgba(255,255,255,"+Math.min(1,q.life*1.5)+")"; ctx.fillText(q.txt,sx(q.x),sy(q.y)); }
+}
+function bar(x,y,w,h,frac,col,label){
+  rr(x,y,w,h,h/2); ctx.fillStyle="rgba(255,255,255,0.12)"; ctx.fill();
+  if (frac>0){ rr(x,y,Math.max(h,w*frac),h,h/2); ctx.fillStyle=col; ctx.fill(); }
+  ctx.fillStyle="#fff"; ctx.font="bold "+Math.round(h*0.62)+"px Arial"; ctx.textAlign="left"; ctx.fillText(label,x+h*0.6,y+h*0.72);
+  ctx.textAlign="right"; ctx.fillText(Math.round(frac*100)+"%",x+w-h*0.5,y+h*0.72);
+}
+function drawHud(){
+  var pad=Math.max(8,U*2.5), w=Math.min(W-pad*2, 560), x=(W-w)/2, y=pad, h=hudH-pad*1.4;
+  rr(x,y,w,h,Math.min(18,h*0.2)); ctx.fillStyle="rgba(8,6,30,0.72)"; ctx.fill();
+  var f=Math.round(h*0.26);
+  ctx.font="bold "+f+"px Arial"; ctx.textAlign="left"; ctx.fillStyle="#ffd54a"; ctx.fillText("Stage 1",x+f*0.7,y+f*1.25);
+  ctx.textAlign="center"; ctx.fillStyle="#fff"; ctx.fillText("Score "+score,x+w*0.5,y+f*1.25);
+  // play free button (top right)
+  var bw=f*4.6, bh=f*1.45, bx=x+w-bw-f*0.5, by=y+f*0.3; ctaRect={x:bx,y:by,w:bw,h:bh};
+  rr(bx,by,bw,bh,bh/2); ctx.fillStyle="#ffcd5a"; ctx.fill(); ctx.fillStyle="#3a1a00"; ctx.font="bold "+Math.round(f*0.78)+"px Arial"; ctx.textAlign="center"; ctx.fillText("PLAY FREE",bx+bw/2,by+bh*0.68);
+  var bh2=f*0.95, bwid=(w-f*1.9)/2;
+  bar(x+f*0.7,y+h-bh2-f*0.45,bwid,bh2,broken/total,"#22c7e6","Dome");
+  bar(x+f*1.2+bwid,y+h-bh2-f*0.45,bwid,bh2,blast,"#ffc21a","Blast");
+}
+function drawBottom(){
+  var y0=H-bottomH, f=Math.round(Math.max(14,bottomH*0.17));
+  if (power.shown && !power.used){
+    var s=bottomH*0.52, pul=1+0.08*Math.sin(t*9), x=W/2-s*pul/2, y=y0+bottomH*0.05;
+    powerRect={x:x,y:y,w:s*pul,h:s*pul};
+    rr(x,y,s*pul,s*pul,s*0.22); ctx.fillStyle="#ff4d6d"; ctx.fill(); ctx.strokeStyle="#fff"; ctx.lineWidth=3; ctx.stroke();
+    var ex=x+s*pul/2, ey=y+s*pul*0.42;
+    ctx.fillStyle="#fff"; ctx.beginPath(); ctx.ellipse(ex,ey,s*0.28,s*0.15,0,0,TAU); ctx.fill();
+    ctx.fillStyle="#ff4d6d"; ctx.beginPath(); ctx.arc(ex,ey,s*0.1,0,TAU); ctx.fill();
+    ctx.fillStyle="#fff"; ctx.font="bold "+Math.round(s*0.15)+"px Arial"; ctx.textAlign="center"; ctx.fillText("Optic Beam",ex,y+s*pul*0.86);
+    hand(ex+s*0.62, y+s*1.0);
+  }
+  ctx.fillStyle="#ff8a5c"; ctx.font="bold "+f+"px Arial"; ctx.textAlign="center";
+  ctx.fillText(tipText,W/2,H-bottomH*0.12);
+}
+function hand(x,y){
+  var b=Math.sin(t*6)*U*1.2; x+=b*0.4; y+=b;
+  ctx.save(); ctx.translate(x,y); var s=Math.max(18,U*6);
+  ctx.fillStyle="#fff"; ctx.strokeStyle="#222"; ctx.lineWidth=2;
+  rr(-s*0.18,-s*0.7,s*0.36,s*0.8,s*0.18); ctx.fill(); ctx.stroke();
+  rr(-s*0.38,-s*0.05,s*0.8,s*0.6,s*0.22); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function drawIntroHand(){
+  if (touched || t>5 || state!=="play") return;
+  var a=-Math.PI/2+Math.sin(t*2)*1.1, r=0.55;
+  hand(sx(Math.cos(a)*r)+U*2, sy(Math.sin(a)*r)+U*2);
+  ctx.strokeStyle="rgba(255,255,255,0.35)"; ctx.setLineDash([6,8]); ctx.lineWidth=2; ctx.beginPath(); ctx.arc(CX,CY,R*0.55,-Math.PI/2-1.1,-Math.PI/2+1.1); ctx.stroke(); ctx.setLineDash([]);
+}
+function drawEnd(){
+  var k=Math.min(1,(t-endT)/0.5);
+  ctx.fillStyle="rgba(8,4,28,"+(0.82*k)+")"; ctx.fillRect(0,0,W,H);
+  if (k<0.2) return;
+  var m=Math.min(W,H), cy=H*0.36, rr2=m*0.2;
+  for (var j=0;j<60;j++){ var a0=j/60*TAU+t*0.8, a1=(j+1.2)/60*TAU+t*0.8; ctx.strokeStyle="hsl("+(j*6)+",95%,60%)"; ctx.lineWidth=m*0.025; ctx.beginPath(); ctx.arc(W/2,cy,rr2,a0,a1); ctx.stroke(); }
+  for (var i=0;i<3;i++){ ctx.strokeStyle="hsl("+((t*60+i*120)%360)+",90%,60%)"; ctx.lineWidth=m*0.03; ctx.beginPath(); ctx.arc(W/2,cy,rr2*(0.55+i*0.12),t*(1+i*0.4),t*(1+i*0.4)+2.2); ctx.stroke(); }
+  ctx.fillStyle="#1fb8c9"; ctx.beginPath(); ctx.arc(W/2,cy,rr2*0.18,0,TAU); ctx.fill();
+  ctx.lineCap="round"; ctx.strokeStyle="#ff9f1a"; ctx.lineWidth=m*0.03; ctx.beginPath(); ctx.arc(W/2,cy,rr2*0.36,t*2,t*2+1); ctx.stroke(); ctx.lineCap="butt";
+  var f=Math.round(m*0.1); ctx.textAlign="center";
+  ctx.font="900 "+f+"px Arial"; var g=ctx.createLinearGradient(W/2-f*3,0,W/2+f*3,0); g.addColorStop(0,"#ffd54a"); g.addColorStop(0.5,"#ff7ad9"); g.addColorStop(1,"#22c7e6");
+  ctx.fillStyle=g; ctx.fillText("DOME BREAKER",W/2,cy+rr2+f*1.25);
+  ctx.fillStyle="#fff"; ctx.font="bold "+Math.round(f*0.36)+"px Arial";
+  ctx.fillText("You broke "+Math.round(broken/total*100)+"% of the dome!",W/2,cy+rr2+f*1.95);
+  ctx.fillStyle="#c9c3ff"; ctx.font=Math.round(f*0.3)+"px Arial";
+  ctx.fillText("50 stages  •  14 power-ups  •  Free to play",W/2,cy+rr2+f*2.5);
+  var bw=Math.min(W*0.7,f*5.5), bh=f*1.05, pul=1+0.05*Math.sin(t*7), bx=W/2-bw*pul/2, by=cy+rr2+f*3.0;
+  endBtnRect={x:bx,y:by,w:bw*pul,h:bh*pul};
+  rr(bx,by,bw*pul,bh*pul,bh*0.5); ctx.fillStyle="#ffcd5a"; ctx.fill(); ctx.strokeStyle="#fff"; ctx.lineWidth=3; ctx.stroke();
+  ctx.fillStyle="#3a1a00"; ctx.font="900 "+Math.round(f*0.5)+"px Arial"; ctx.fillText("PLAY FREE  ▶",W/2,by+bh*pul*0.66);
+  ctx.fillStyle="rgba(255,255,255,0.55)"; ctx.font=Math.round(f*0.24)+"px Arial"; ctx.fillText("Captain Conch Studios",W/2,H-f*0.4);
+}
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  drawBg();
+  ctx.save(); if (shake>0){ ctx.translate((Math.random()-0.5)*U*1.5*shake*4,(Math.random()-0.5)*U*1.5*shake*4); }
+  drawDome(); drawBricks(); drawBeam(); drawCore(); drawPaddle(); drawBall(); drawFx(); drawIntroHand();
+  ctx.restore();
+  drawHud(); if (state==="play") drawBottom();
+  if (state==="end") drawEnd();
+}
+
+// ---------- loop ----------
+var last=0, started=false;
+function frame(ts){ if(!last) last=ts; var dt=Math.min(0.033,(ts-last)/1000); last=ts; update(dt); draw(); requestAnimationFrame(frame); }
+window.__step = function(sec){ var n=Math.round(sec*60); for (var i=0;i<n;i++) update(1/60); draw(); }; // used for testing only
+function start(){ if(started) return; started=true; layout(); requestAnimationFrame(frame); }
+try {
+  if (window.mraid){ if (mraid.getState && mraid.getState()==="loading") mraid.addEventListener("ready", start); else start(); }
+  else start();
+} catch(e){ start(); }
+})();
+</script>
+</body>
+</html>
