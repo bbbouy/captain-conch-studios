@@ -23,10 +23,10 @@ export function chrome() {
     <nav class="links">${links.map(([h, t, c]) => `<a href="${root}${h}" class="${c || ''} ${h === here && !c && t !== 'How it works' ? 'on' : ''}">${t}</a>`).join('')}</nav></div>`;
   document.body.prepend(nav);
   nav.querySelector('.menu-btn').onclick = () => nav.querySelector('.links').classList.toggle('open');
-  if (!LIVE) {
+  if (!LIVE || C.TESTING) {
     const b = document.createElement('div');
     b.className = 'preview-banner';
-    b.textContent = 'Preview mode: sign-up opens soon. Nothing you enter or record here is sent or saved.';
+    b.textContent = LIVE ? 'Testing: Island Voices is not open to the public yet. Please don\'t sign up unless we invited you.' : 'Preview mode: sign-up opens soon. Nothing you enter or record here is sent or saved.';
     nav.after(b);
   }
   const f = document.createElement('footer');

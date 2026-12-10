@@ -3,7 +3,7 @@
 
 -- ========== Admins ==========
 create table if not exists public.admins (email text primary key);
-insert into public.admins (email) values ('sssupagogeta@gmail.com') on conflict do nothing;
+insert into public.admins (email) values ('sssupagogeta@gmail.com'), ('sssupavegeta@gmail.com') on conflict do nothing;
 
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
