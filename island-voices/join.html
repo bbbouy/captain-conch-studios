@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join and record | Island Voices</title>
+<link rel="icon" href="assets/logo.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/config.js"></script>
+</head>
+<body>
+<main class="app"><div class="wrap narrow">
+  <ul class="steps" id="bar"><li></li><li></li><li></li><li></li><li></li></ul>
+
+  <!-- 0 sign in -->
+  <div class="panel hidden" data-step="signin">
+    <div class="step-label">Step 1 of 5 · Sign in</div>
+    <h2>Join Island Voices</h2>
+    <p>Enter your email. We'll send you a sign-in link, so there's no password to remember.</p>
+    <form id="signinForm">
+      <div class="field"><label for="email">Email</label><input id="email" type="email" required autocomplete="email"></div>
+      <button class="btn teal" type="submit">Send my sign-in link</button>
+    </form>
+    <p class="small" style="margin-top:14px">Adults 18+ only. By continuing you accept the <a href="legal/terms.html">Website Terms</a> and <a href="legal/privacy.html">Privacy Notice</a>.</p>
+  </div>
+
+  <!-- 1 profile -->
+  <div class="panel hidden" data-step="profile">
+    <div class="step-label">Step 2 of 5 · About you</div>
+    <h2>About you</h2>
+    <p class="small">Buyers never see your name, phone or date of birth.</p>
+    <form id="profileForm">
+      <div class="field"><label for="p_name">Full legal name (as on your ID)</label><input id="p_name" type="text" required autocomplete="name"></div>
+      <div class="row">
+        <div class="field"><label for="p_phone">Phone / WhatsApp</label><input id="p_phone" type="tel" required autocomplete="tel" placeholder="+1 242 ..."></div>
+        <div class="field"><label for="p_dob">Date of birth</label><input id="p_dob" type="date" required></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="p_country">Country you grew up in</label>
+          <select id="p_country" required><option value="">Choose…</option><option>The Bahamas</option><option>Jamaica</option><option>Haiti</option><option>Trinidad and Tobago</option><option>Barbados</option><option>Turks and Caicos Islands</option><option>Guyana</option><option>Other Caribbean</option></select></div>
+        <div class="field"><label for="p_island">Island, parish or town</label><input id="p_island" type="text" required placeholder="e.g. New Providence, Exuma, Kingston"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="p_lives">Country you live in now</label><input id="p_lives" type="text" required placeholder="e.g. The Bahamas, USA"></div>
+        <div class="field"><label for="p_lang">Languages you speak</label><input id="p_lang" type="text" placeholder="e.g. English, Bahamian dialect, Kreyòl"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="p_gender">Gender (optional)</label><select id="p_gender"><option value="">Prefer not to say</option><option>Female</option><option>Male</option><option>Another gender</option></select></div>
+        <div class="field"><label for="p_pay">How should we pay you?</label><select id="p_pay" required><option value="">Choose…</option><option>Bank transfer</option><option>Payoneer</option><option>PayPal</option><option>Cash at a recording day</option></select></div>
+      </div>
+      <div class="field"><label for="p_paydetails">Payment details</label><input id="p_paydetails" type="text" placeholder="Bank name and branch, or Payoneer/PayPal email"><div class="hint">You can add this later. Never type a card number here.</div></div>
+      <p id="ageWarn" class="callout red hidden">Island Voices is for adults only. You must be 18 or older to take part.</p>
+      <button class="btn teal" type="submit">Save and continue</button>
+    </form>
+  </div>
+
+  <!-- 2 agreement -->
+  <div class="panel hidden" data-step="agreement">
+    <div class="step-label">Step 3 of 5 · The agreement</div>
+    <h2>Read and sign</h2>
+    <div class="callout blue">
+      <ul style="margin:0;padding-left:20px">
+        <li>You record your own voice. We license it to companies building speech technology, mostly AI.</li>
+        <li><b>You're paid only when a buyer pays us</b>: speakers share <span class="share">50</span>% of each sale. A sale isn't guaranteed.</li>
+        <li>No buyer may clone your voice or pretend to be you. Your name and ID are never shared.</li>
+        <li>You can stop any time and delete unsold recordings.</li>
+      </ul>
+    </div>
+    <p style="margin-top:14px"><a href="legal/agreement.html" target="_blank" rel="noopener">Read the full Contributor Agreement</a> · <a href="legal/privacy.html" target="_blank" rel="noopener">Privacy Notice</a></p>
+    <form id="consentForm">
+      <label class="tick req"><input type="checkbox" name="adult" required> I am 18 years old or older.</label>
+      <label class="tick req"><input type="checkbox" name="age_check" required> I agree to my age being checked with my ID and a selfie, by an identity-verification service and then by a person at Island Voices.</label>
+      <label class="tick req"><input type="checkbox" name="record" required> I agree to Island Voices recording my voice and keeping my recordings and transcripts.</label>
+      <label class="tick req"><input type="checkbox" name="license_ai" required> I agree that my accepted recordings may be licensed to companies worldwide to train and test speech and AI technology.</label>
+      <label class="tick req"><input type="checkbox" name="transfer" required> I agree that my recordings and transcripts may be stored and sent outside my country.</label>
+      <label class="tick req"><input type="checkbox" name="pay_after_sale" required> I understand I am paid only if and when Island Voices is paid by a buyer, and that a sale is not guaranteed.</label>
+      <label class="tick"><input type="checkbox" name="share_gender"> I agree that my gender may be recorded and shared with buyers. (optional)</label>
+      <div class="field" style="margin-top:18px"><label for="sig">Type your full name to sign</label><input id="sig" class="sig" type="text" required autocomplete="off"><div class="hint" id="sigHint">Must match the name on your profile.</div></div>
+      <button class="btn teal" type="submit">I agree and sign</button>
+    </form>
+  </div>
+
+  <!-- 3 age check -->
+  <div class="panel hidden" data-step="age">
+    <div class="step-label">Step 4 of 5 · Age check</div>
+    <h2>Prove you're 18 or older</h2>
+    <p>Have your passport, driver's licence or national ID card ready.</p>
+    <div id="diditBox" class="hidden">
+      <div class="card" style="margin-bottom:16px">
+        <h3>Quick ID check (about 2 minutes)</h3>
+        <p>You'll take a photo of your ID and a short selfie. An AI service (Didit) checks your age and that the selfie matches the ID. Then a person on our team gives the final OK.</p>
+        <button class="btn gold" id="startDidit">Start ID check</button>
+      </div>
+    </div>
+    <div id="uploadBox" class="hidden">
+      <div class="card">
+        <h3 id="uploadTitle">Upload your ID for a person to check</h3>
+        <p class="small">Take a clear photo of the front of your ID, with all four corners showing. It is stored privately, only our reviewer can open it, and it is deleted as soon as it's checked.</p>
+        <div class="field"><label for="idFile">Photo of your ID</label><input id="idFile" type="file" accept="image/*" capture="environment"></div>
+        <div class="field"><label for="selfieFile">Selfie holding the ID next to your face</label><input id="selfieFile" type="file" accept="image/*" capture="user"></div>
+        <button class="btn teal" id="sendId">Send for review</button>
+      </div>
+    </div>
+    <div id="previewAge" class="callout hidden" style="margin-top:16px">
+      <b>Preview mode:</b> ID upload and the AI check are switched off until the site is set up, so no ID is ever sent from this preview.
+      <div style="margin-top:10px"><button class="btn small teal" id="simulate">See the next step (preview only)</button></div>
+    </div>
+  </div>
+
+  <!-- 4 dashboard -->
+  <div class="panel hidden" data-step="home">
+    <div class="step-label">Step 5 of 5 · Your account</div>
+    <h2 id="hello">Your account</h2>
+    <p id="statusLine"></p>
+    <div id="waitMsg" class="callout hidden">Thanks! Your age check is being reviewed by a person on our team. This usually takes 1 to 2 days. We'll email you when you're approved to record.</div>
+    <div id="rejectMsg" class="callout red hidden">We couldn't approve your account. If you think this is a mistake, email us.</div>
+    <div id="recordCta" class="hidden" style="margin:18px 0"><a class="btn gold" href="record.html">Start recording</a></div>
+    <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+      <div class="kpi"><b id="k_clips">0</b><span>clips recorded</span></div>
+      <div class="kpi"><b id="k_min">0</b><span>accepted minutes</span></div>
+      <div class="kpi"><b id="k_paid">$0</b><span>earned so far</span></div>
+    </div>
+    <h3>Statements</h3>
+    <div id="statements"><p class="small">No sales yet. When a batch with your recordings is sold, the breakdown shows here.</p></div>
+    <h3 style="margin-top:24px">My recordings</h3>
+    <div id="myClips"><p class="small">No recordings yet.</p></div>
+    <div style="margin-top:26px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn small ghost" id="delUnsold">Delete my unsold recordings</button>
+      <button class="btn small ghost" id="signout">Sign out</button>
+    </div>
+  </div>
+</div></main>
+
+<script type="module">
+import { chrome, LIVE, sb, toast, $, $$, esc, ageFrom, pill, CONFIG } from './assets/app.js';
+chrome();
+$$('.share').forEach(e => e.textContent = CONFIG.SPEAKER_SHARE);
+
+const ORDER = ['signin', 'profile', 'agreement', 'age', 'home'];
+let user = null, profile = null;
+const preview = { profile: null };
+
+function show(step) {
+  $$('[data-step]').forEach(p => p.classList.toggle('hidden', p.dataset.step !== step));
+  const i = ORDER.indexOf(step);
+  $$('#bar li').forEach((li, j) => li.className = j < i ? 'done' : j === i ? 'now' : '');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function route() {
+  if (!user) return show('signin');
+  const s = profile?.status || 'new';
+  if (s === 'new') return show('profile');
+  if (s === 'profile') { prepAgreement(); return show('agreement'); }
+  if (s === 'consented') { prepAge(); return show('age'); }
+  renderHome(); show('home');
+}
+
+async function load() {
+  if (!LIVE) { user = preview.user || null; profile = preview.profile; return route(); }
+  const { data: { session } } = await sb.auth.getSession();
+  user = session?.user || null;
+  if (user) {
+    const { data } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    profile = data;
+    if (new URLSearchParams(location.search).has('didit') && profile?.status === 'age_check' && CONFIG.DIDIT_ENABLED) {
+      await sb.functions.invoke('didit', { body: { action: 'refresh' } });
+      ({ data: profile } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle());
+      history.replaceState(null, '', 'join.html');
+    }
+  }
+  route();
+}
+if (LIVE) sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') load(); });
+
+// sign in
+$('#signinForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#email').value.trim();
+  if (!LIVE) { preview.user = { id: 'preview', email }; preview.profile = { status: 'new', email }; return load(); }
+  const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+  if (error) return toast(error.message);
+  e.target.innerHTML = `<div class="callout blue"><b>Check your email.</b> We sent a sign-in link to ${esc(email)}. Open it on this device. Check your spam folder if you don't see it.</div>`;
+});
+
+// profile
+$('#p_dob').max = new Date().toISOString().slice(0, 10);
+$('#profileForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const dob = $('#p_dob').value;
+  if (ageFrom(dob) < 18) { $('#ageWarn').classList.remove('hidden'); return; }
+  const row = { full_name: $('#p_name').value.trim(), phone: $('#p_phone').value.trim(), dob, country: $('#p_country').value,
+    island: $('#p_island').value.trim(), lives_in: $('#p_lives').value.trim(), languages: $('#p_lang').value.trim(),
+    gender: $('#p_gender').value || null, payout_method: $('#p_pay').value, payout_details: $('#p_paydetails').value.trim(), status: 'profile' };
+  if (!LIVE) { preview.profile = { ...preview.profile, ...row }; return load(); }
+  const { error } = await sb.from('profiles').upsert({ id: user.id, email: user.email, ...row });
+  if (error) return toast('Could not save: ' + error.message);
+  load();
+});
+
+// agreement
+function prepAgreement() { $('#sigHint').textContent = 'Must match your profile name: ' + (profile?.full_name || ''); }
+$('#consentForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const sig = $('#sig').value.trim();
+  const norm = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (norm(sig) !== norm(profile.full_name)) return toast('Your typed name must match your profile name exactly.');
+  const ticks = Object.fromEntries($$('#consentForm input[type=checkbox]').map(c => [c.name, c.checked]));
+  if (!LIVE) { preview.profile = { ...preview.profile, status: 'consented', gender_share: ticks.share_gender }; return load(); }
+  const { error } = await sb.rpc('sign_agreement', { p_version: CONFIG.AGREEMENT_VERSION, p_ticks: ticks, p_signature: sig, p_user_agent: navigator.userAgent.slice(0, 300) });
+  if (error) return toast('Could not sign: ' + error.message);
+  load();
+});
+
+// age check
+function prepAge() {
+  const d = LIVE && CONFIG.DIDIT_ENABLED, u = LIVE && CONFIG.ID_UPLOAD_ENABLED;
+  $('#diditBox').classList.toggle('hidden', !d);
+  $('#uploadBox').classList.toggle('hidden', !u);
+  $('#uploadTitle').textContent = d ? 'Can\'t do the quick check? Upload your ID for a person to check' : 'Upload your ID for a person to check';
+  $('#previewAge').classList.toggle('hidden', LIVE);
+}
+$('#startDidit').onclick = async () => {
+  $('#startDidit').disabled = true;
+  const { data, error } = await sb.functions.invoke('didit', { body: { action: 'create', return_url: location.origin + location.pathname + '?didit=1' } });
+  if (error || !data?.url) { $('#startDidit').disabled = false; return toast('The ID check could not start. Please try the upload option.'); }
+  location.href = data.url;
+};
+$('#sendId').onclick = async () => {
+  const id = $('#idFile').files[0], selfie = $('#selfieFile').files[0];
+  if (!id || !selfie) return toast('Please add both photos.');
+  if (id.size > 12e6 || selfie.size > 12e6) return toast('Photos must be under 12 MB each.');
+  $('#sendId').disabled = true; $('#sendId').textContent = 'Sending…';
+  const ext = f => (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const p1 = `${user.id}/id-${Date.now()}.${ext(id)}`, p2 = `${user.id}/selfie-${Date.now()}.${ext(selfie)}`;
+  const a = await sb.storage.from('id-uploads').upload(p1, id, { contentType: id.type });
+  const b = await sb.storage.from('id-uploads').upload(p2, selfie, { contentType: selfie.type });
+  if (a.error || b.error) { $('#sendId').disabled = false; $('#sendId').textContent = 'Send for review'; return toast('Upload failed. Please try again.'); }
+  const { error } = await sb.rpc('submit_id_upload', { p_id_path: p1, p_selfie_path: p2 });
+  if (error) return toast(error.message);
+  load();
+};
+$('#simulate').onclick = () => { preview.profile.status = 'approved'; load(); };
+
+// dashboard
+async function renderHome() {
+  $('#hello').textContent = 'Welcome, ' + (profile.full_name || '').split(' ')[0];
+  $('#statusLine').innerHTML = 'Status: ' + pill(profile.status);
+  const s = profile.status;
+  $('#waitMsg').classList.toggle('hidden', !['age_check', 'ai_passed', 'ai_flagged'].includes(s));
+  $('#rejectMsg').classList.toggle('hidden', s !== 'rejected');
+  $('#recordCta').classList.toggle('hidden', s !== 'approved');
+  if (!LIVE) return;
+  const [{ data: clips }, { data: pays }] = await Promise.all([
+    sb.from('recordings').select('id,prompt_text,duration_sec,status,created_at,sold').eq('user_id', user.id).order('created_at', { ascending: false }).limit(200),
+    sb.from('payouts').select('amount,accepted_minutes,paid_at,batches(name,amount_received,speaker_pool,buyer_paid_at)').eq('user_id', user.id)
+  ]);
+  const acc = (clips || []).filter(c => c.status === 'accepted');
+  $('#k_clips').textContent = (clips || []).length;
+  $('#k_min').textContent = (acc.reduce((a, c) => a + Number(c.duration_sec || 0), 0) / 60).toFixed(1);
+  $('#k_paid').textContent = '$' + (pays || []).reduce((a, p) => a + Number(p.amount || 0), 0).toFixed(2);
+  if (pays?.length) $('#statements').innerHTML = `<div class="scroll-x"><table class="table"><tr><th>Batch</th><th>Island Voices received</th><th>Speaker pool</th><th>Your minutes</th><th>Your share</th><th>Paid</th></tr>${pays.map(p => `<tr><td>${esc(p.batches?.name)}</td><td>$${Number(p.batches?.amount_received || 0).toFixed(2)}</td><td>$${Number(p.batches?.speaker_pool || 0).toFixed(2)}</td><td>${Number(p.accepted_minutes).toFixed(1)}</td><td><b>$${Number(p.amount).toFixed(2)}</b></td><td>${p.paid_at ? new Date(p.paid_at).toLocaleDateString() : 'Pending'}</td></tr>`).join('')}</table></div>`;
+  if (clips?.length) $('#myClips').innerHTML = clips.slice(0, 50).map(c => `<div class="item"><div class="top"><div class="grow">${esc(c.prompt_text).slice(0, 90)}</div><span class="small">${Number(c.duration_sec).toFixed(0)}s</span>${c.status === 'accepted' ? '<span class="status-pill st-ok">Accepted</span>' : c.status === 'redo' ? '<span class="status-pill st-bad">Please redo</span>' : '<span class="status-pill st-wait">Being checked</span>'}</div></div>`).join('');
+}
+$('#delUnsold').onclick = async () => {
+  if (!confirm('Delete all your recordings that have not been sold? This cannot be undone.')) return;
+  if (!LIVE) return toast('Preview mode: nothing to delete.');
+  const { data: rows, error: e1 } = await sb.from('recordings').select('id,file_path').eq('user_id', user.id).eq('sold', false);
+  if (e1) return toast(e1.message);
+  if (!rows.length) return toast('You have no unsold recordings.');
+  await sb.storage.from('recordings').remove(rows.map(r => r.file_path));
+  const { error } = await sb.from('recordings').delete().eq('user_id', user.id).eq('sold', false);
+  if (error) return toast(error.message);
+  toast(`Deleted ${rows.length} unsold recordings.`); renderHome();
+};
+$('#signout').onclick = async () => { if (LIVE) await sb.auth.signOut(); preview.user = null; preview.profile = null; load(); };
+
+load();
+</script>
+</body>
+</html>

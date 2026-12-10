@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin | Island Voices</title>
+<link rel="icon" href="assets/logo.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/config.js"></script>
+</head>
+<body>
+<main class="app"><div class="wrap">
+  <div class="panel hidden" id="login" style="max-width:520px;margin:0 auto">
+    <h2>Admin sign in</h2>
+    <form id="loginForm"><div class="field"><label for="aemail">Admin email</label><input id="aemail" type="email" required></div><button class="btn teal">Send sign-in link</button></form>
+  </div>
+  <div class="panel hidden" id="denied" style="max-width:520px;margin:0 auto"><h2>Not an admin</h2><p>This account isn't on the admin list.</p></div>
+
+  <div id="dash" class="hidden">
+    <h1 style="font-size:2rem">Island Voices admin</h1>
+    <p id="demoNote" class="callout hidden">Preview mode: these are <b>made-up example records</b> so you can see how the admin works. Real speakers appear here once the site is set up.</p>
+    <div class="kpis" id="kpis"></div>
+    <div class="admin-tabs">
+      <button data-tab="age" class="on">Age checks <span id="n_age"></span></button>
+      <button data-tab="clips">Clips to review <span id="n_clips"></span></button>
+      <button data-tab="speakers">Speakers</button>
+      <button data-tab="batches">Batches and pay</button>
+      <button data-tab="requests">Company requests <span id="n_req"></span></button>
+    </div>
+    <div id="tab"></div>
+  </div>
+</div></main>
+
+<script type="module">
+import { chrome, LIVE, sb, toast, $, $$, esc, ageFrom, pill } from './assets/app.js';
+chrome();
+let me = null, current = 'age';
+const band = a => a < 18 ? 'under 18' : a < 25 ? '18-24' : a < 35 ? '25-34' : a < 45 ? '35-44' : a < 55 ? '45-54' : a < 65 ? '55-64' : '65+';
+const money = n => '$' + Number(n || 0).toFixed(2);
+
+// ---------- demo data for preview mode ----------
+const DEMO = {
+  age: [
+    { id: 'd1', full_name: 'Shanice Rolle', email: 'shanice@example.com', phone: '+1 242 555 0101', dob: '1994-03-12', country: 'The Bahamas', island: 'Exuma', status: 'ai_passed', ai_decision: { didit_status: 'Approved', id_age: 32, document_type: 'Passport', face_match_status: 'Approved' } },
+    { id: 'd2', full_name: 'Marcus Campbell', email: 'marcus@example.com', phone: '+1 876 555 0144', dob: '1988-07-30', country: 'Jamaica', island: 'Kingston', status: 'age_check', id_file_path: 'demo', ai_decision: null },
+    { id: 'd3', full_name: 'Jean Pierre', email: 'jp@example.com', phone: '+509 3555 0199', dob: '2001-01-05', country: 'Haiti', island: 'Port-au-Prince', status: 'ai_flagged', ai_decision: { didit_status: 'In Review', id_age: 25, document_type: 'Identity card', face_match_status: 'In Review' } }],
+  clips: [
+    { id: 'c1', prompt_text: 'The bus leaves from the station at a quarter past seven.', kind: 'read', duration_sec: 4.2, qc: { snr_db: 34.1, peak_db: -6.2 }, profiles: { speaker_code: 'IV-7F3A21C0', country: 'The Bahamas' } },
+    { id: 'c2', prompt_text: 'Tell us about your favourite food, and how it\'s made.', kind: 'question', duration_sec: 41.8, qc: { snr_db: 27.5, peak_db: -4.9 }, profiles: { speaker_code: 'IV-02BD99E4', country: 'Jamaica' } }],
+  speakers: [{ country: 'The Bahamas', speakers: 12, approved: 9, minutes: 214 }, { country: 'Jamaica', speakers: 6, approved: 4, minutes: 88 }, { country: 'Haiti', speakers: 3, approved: 2, minutes: 31 }],
+  batches: [{ id: 'b1', name: 'Pilot - Bahamian 5h', buyer: 'Sample buyer', total_minutes: 300, amount_received: null, speaker_pool: null, created_at: '2026-12-01' }],
+  requests: [{ id: 1, company: 'Example Speech Co.', name: 'A. Buyer', email: 'buyer@example.com', interest: 'Free 30-minute sample', accents: 'Bahamian, Jamaican', hours: 50, use_case: 'ASR testing', created_at: '2026-12-09' }]
+};
+
+async function init() {
+  if (!LIVE) { $('#demoNote').classList.remove('hidden'); $('#dash').classList.remove('hidden'); return render(); }
+  const { data: { session } } = await sb.auth.getSession();
+  me = session?.user;
+  if (!me) return $('#login').classList.remove('hidden');
+  const { data: ok } = await sb.rpc('is_admin');
+  if (!ok) return $('#denied').classList.remove('hidden');
+  $('#dash').classList.remove('hidden'); render();
+}
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const { error } = await sb.auth.signInWithOtp({ email: $('#aemail').value, options: { emailRedirectTo: location.origin + location.pathname } });
+  e.target.innerHTML = error ? `<p class="callout red">${esc(error.message)}</p>` : '<p class="callout blue">Check your email for the sign-in link.</p>';
+});
+if (LIVE) sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_IN') location.reload(); });
+$$('.admin-tabs button').forEach(b => b.onclick = () => { current = b.dataset.tab; $$('.admin-tabs button').forEach(x => x.classList.toggle('on', x === b)); render(); });
+
+async function signed(bucket, paths) {
+  const list = paths.filter(Boolean); if (!LIVE || !list.length) return {};
+  const { data } = await sb.storage.from(bucket).createSignedUrls(list, 3600);
+  return Object.fromEntries((data || []).map(d => [d.path, d.signedUrl]));
+}
+
+async function kpis() {
+  let k;
+  if (!LIVE) k = { speakers: 21, approved: 15, hours: 5.55, pending: 2 };
+  else {
+    const [a, b, c, d] = await Promise.all([
+      sb.from('profiles').select('id', { count: 'exact', head: true }),
+      sb.from('profiles').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
+      sb.from('recordings').select('duration_sec').eq('status', 'accepted').limit(100000),
+      sb.from('recordings').select('id', { count: 'exact', head: true }).eq('status', 'pending')]);
+    k = { speakers: a.count || 0, approved: b.count || 0, hours: (c.data || []).reduce((s, r) => s + Number(r.duration_sec), 0) / 3600, pending: d.count || 0 };
+  }
+  $('#kpis').innerHTML = `<div class="kpi"><b>${k.speakers}</b><span>speakers signed up</span></div><div class="kpi"><b>${k.approved}</b><span>approved to record</span></div><div class="kpi"><b>${k.hours.toFixed(2)}</b><span>accepted audio hours</span></div><div class="kpi"><b>${k.pending}</b><span>clips waiting</span></div>`;
+}
+
+async function render() {
+  kpis();
+  const T = $('#tab'); T.innerHTML = '<p class="small">Loading…</p>';
+  if (current === 'age') return renderAge(T);
+  if (current === 'clips') return renderClips(T);
+  if (current === 'speakers') return renderSpeakers(T);
+  if (current === 'batches') return renderBatches(T);
+  if (current === 'requests') return renderRequests(T);
+}
+
+// ---------- Age checks ----------
+async function renderAge(T) {
+  let rows = DEMO.age;
+  if (LIVE) ({ data: rows } = await sb.from('profiles').select('*').in('status', ['age_check', 'ai_passed', 'ai_flagged']).order('updated_at'));
+  $('#n_age').textContent = rows.length ? `(${rows.length})` : '';
+  if (!rows.length) return T.innerHTML = '<p class="small">Nothing waiting. 🎉</p>';
+  const urls = await signed('id-uploads', rows.flatMap(r => [r.id_file_path, r.selfie_file_path]));
+  T.innerHTML = rows.map(r => {
+    const a = ageFrom(r.dob), d = r.ai_decision || {};
+    const ai = d.didit_status ? `<p class="small" style="margin:8px 0 0"><b>AI check (Didit):</b> ${esc(d.didit_status)} · ID age: <b>${esc(d.id_age ?? '?')}</b> · ${esc(d.document_type || '')} · face match: ${esc(d.face_match_status || '?')}${d.id_age != null && Math.abs(d.id_age - a) > 1 ? ' · <b style="color:var(--bad)">ID age doesn\'t match date of birth given</b>' : ''}</p>` : '<p class="small" style="margin:8px 0 0">No AI result (manual ID upload).</p>';
+    const imgs = (r.id_file_path || r.selfie_file_path) ? `<div class="grid g2" style="margin-top:10px">${[r.id_file_path, r.selfie_file_path].map(p => urls[p] ? `<a href="${urls[p]}" target="_blank" rel="noopener"><img src="${urls[p]}" alt="ID upload" style="border-radius:10px;max-height:240px;object-fit:contain;background:#eee;width:100%"></a>` : (LIVE ? '' : '<div class="card small" style="text-align:center">[ID photo shows here]</div>')).join('')}</div>` : '';
+    return `<div class="item" data-id="${r.id}"><div class="top"><div class="grow"><b>${esc(r.full_name)}</b> · ${esc(r.country)}, ${esc(r.island)}<br><span class="small">${esc(r.email)} · ${esc(r.phone)} · DOB ${esc(r.dob)} (age ${a})</span></div>${pill(r.status)}</div>${ai}${imgs}
+      <div class="rec-controls" style="justify-content:flex-start"><button class="btn small ok" data-act="approve">Approve</button><button class="btn small danger" data-act="reject">Reject</button></div></div>`;
+  }).join('');
+  $$('[data-act]', T).forEach(b => b.onclick = async () => {
+    const id = b.closest('.item').dataset.id, r = rows.find(x => x.id === id), ok = b.dataset.act === 'approve';
+    const note = ok ? null : prompt('Reason for rejecting (kept private):', 'Could not confirm age 18+');
+    if (!ok && note === null) return;
+    if (!LIVE) { b.closest('.item').remove(); return toast(ok ? 'Approved (preview)' : 'Rejected (preview)'); }
+    const files = [r.id_file_path, r.selfie_file_path].filter(Boolean);
+    if (files.length) await sb.storage.from('id-uploads').remove(files);
+    const { error } = await sb.from('profiles').update({ status: ok ? 'approved' : 'rejected', reviewed_by: me.email, reviewed_at: new Date().toISOString(), review_note: note, id_file_path: null, selfie_file_path: null }).eq('id', id);
+    if (error) return toast(error.message);
+    toast(ok ? 'Approved. ID photos deleted.' : 'Rejected. ID photos deleted.'); render();
+  });
+}
+
+// ---------- Clips ----------
+async function renderClips(T) {
+  let rows = DEMO.clips;
+  if (LIVE) ({ data: rows } = await sb.from('recordings').select('id,prompt_text,kind,duration_sec,qc,file_path,device,profiles(speaker_code,country)').eq('status', 'pending').order('created_at').limit(25));
+  $('#n_clips').textContent = rows.length ? `(${rows.length}${rows.length === 25 ? '+' : ''})` : '';
+  if (!rows.length) return T.innerHTML = '<p class="small">No clips waiting.</p>';
+  const urls = await signed('recordings', rows.map(r => r.file_path));
+  T.innerHTML = `<p class="small">Listen to each clip. Accept if it's clear, complete and follows the prompt. You can type or fix the transcript now or later.</p>` + rows.map(r => `<div class="item" data-id="${r.id}">
+    <div class="top"><div class="grow"><b>${esc(r.profiles?.speaker_code)}</b> · ${esc(r.profiles?.country)} · ${esc(r.kind)} · ${Number(r.duration_sec).toFixed(1)}s</div><span class="small">signal/noise ${esc(r.qc?.snr_db)} dB · peak ${esc(r.qc?.peak_db)} dB</span></div>
+    <p style="margin:8px 0 0">"${esc(r.prompt_text)}"</p>
+    ${urls[r.file_path] ? `<audio controls preload="none" src="${urls[r.file_path]}"></audio>` : '<p class="small">[audio player shows here]</p>'}
+    <textarea rows="2" placeholder="Transcript (optional now)" style="margin-top:8px">${r.kind === 'read' ? esc(r.prompt_text) : ''}</textarea>
+    <div class="rec-controls" style="justify-content:flex-start"><button class="btn small ok" data-act="accepted">Accept</button><button class="btn small danger" data-act="redo">Ask to redo</button></div></div>`).join('');
+  $$('[data-act]', T).forEach(b => b.onclick = async () => {
+    const it = b.closest('.item');
+    if (LIVE) {
+      const { error } = await sb.from('recordings').update({ status: b.dataset.act, transcript: $('textarea', it).value.trim() || null, reviewed_at: new Date().toISOString() }).eq('id', it.dataset.id);
+      if (error) return toast(error.message);
+    }
+    it.remove(); toast(b.dataset.act === 'accepted' ? 'Accepted' : 'Marked for redo');
+  });
+}
+
+// ---------- Speakers ----------
+async function renderSpeakers(T) {
+  let rows = DEMO.speakers;
+  if (LIVE) {
+    const [{ data: ps }, { data: rs }] = await Promise.all([sb.from('profiles').select('id,country,status'), sb.from('recordings').select('user_id,duration_sec').eq('status', 'accepted').limit(100000)]);
+    const by = {}, who = Object.fromEntries((ps || []).map(p => [p.id, p.country || 'Not set']));
+    (ps || []).forEach(p => { const c = p.country || 'Not set'; by[c] ??= { country: c, speakers: 0, approved: 0, minutes: 0 }; by[c].speakers++; if (p.status === 'approved') by[c].approved++; });
+    (rs || []).forEach(r => { const c = who[r.user_id]; if (by[c]) by[c].minutes += Number(r.duration_sec) / 60; });
+    rows = Object.values(by);
+  }
+  T.innerHTML = `<div class="scroll-x"><table class="table"><tr><th>Country</th><th>Signed up</th><th>Approved</th><th>Accepted audio</th></tr>${rows.map(r => `<tr><td>${esc(r.country)}</td><td>${r.speakers}</td><td>${r.approved}</td><td>${(r.minutes / 60).toFixed(2)} h (${Math.round(r.minutes)} min)</td></tr>`).join('')}</table></div>`;
+}
+
+// ---------- Batches ----------
+async function renderBatches(T) {
+  let rows = DEMO.batches;
+  if (LIVE) ({ data: rows } = await sb.from('batches').select('*').order('created_at', { ascending: false }));
+  T.innerHTML = `<div class="panel" style="margin-bottom:18px"><h3>Make a batch for a buyer</h3>
+    <form id="bf"><div class="row"><div class="field"><label>Batch name</label><input id="bn" type="text" required placeholder="e.g. Bahamian read speech 10h - Dec 2026"></div><div class="field"><label>Buyer</label><input id="bb" type="text" placeholder="Company name"></div></div>
+    <div class="row"><div class="field"><label>Country</label><select id="bc"><option value="">All countries</option><option>The Bahamas</option><option>Jamaica</option><option>Haiti</option><option>Trinidad and Tobago</option><option>Barbados</option><option>Turks and Caicos Islands</option><option>Guyana</option><option>Other Caribbean</option></select></div><div class="field"><label>Max minutes (blank = all available)</label><input id="bm" type="number" min="1"></div></div>
+    <label class="tick"><input type="checkbox" id="bs"> Include recordings already sold before (licensing them again, non-exclusive)</label>
+    <button class="btn teal">Create batch</button></form></div>
+    ${rows.map(b => `<div class="item" data-id="${b.id}"><div class="top"><div class="grow"><b>${esc(b.name)}</b> · ${esc(b.buyer || '')}<br><span class="small">${Number(b.total_minutes || 0).toFixed(0)} min · created ${new Date(b.created_at).toLocaleDateString()}</span></div>
+      ${b.amount_received != null ? `<span class="status-pill st-ok">Paid ${money(b.amount_received)} · speakers ${money(b.speaker_pool)}</span>` : '<span class="status-pill st-wait">Waiting for buyer payment</span>'}</div>
+      <div class="rec-controls" style="justify-content:flex-start"><button class="btn small ghost" data-act="manifest">Download delivery list (CSV)</button><button class="btn small gold" data-act="pay">Buyer paid: enter amount</button><button class="btn small ghost" data-act="payouts">Speaker payouts</button></div><div class="pp"></div></div>`).join('')}`;
+  $('#bf').onsubmit = async e => {
+    e.preventDefault(); if (!LIVE) return toast('Preview mode: batches are made once the site is live.');
+    const { error } = await sb.rpc('create_batch', { p_name: $('#bn').value, p_buyer: $('#bb').value, p_country: $('#bc').value || null, p_include_sold: $('#bs').checked, p_max_minutes: Number($('#bm').value) || null });
+    if (error) return toast(error.message); toast('Batch created'); render();
+  };
+  $$('[data-act]', T).forEach(btn => btn.onclick = async () => {
+    const it = btn.closest('.item'), id = it.dataset.id, act = btn.dataset.act;
+    if (!LIVE) return toast('Preview mode: this works once the site is live.');
+    if (act === 'pay') {
+      const amt = prompt('How much did Island Voices actually receive for this batch, after bank and transfer fees? (US$)');
+      if (!amt || isNaN(+amt)) return;
+      const { error } = await sb.rpc('record_payment', { p_batch: id, p_amount: +amt });
+      if (error) return toast(error.message); toast('Payment recorded. Speaker shares worked out.'); return render();
+    }
+    if (act === 'payouts') {
+      const { data } = await sb.from('payouts').select('id,accepted_minutes,amount,paid_at,profiles(full_name,phone,payout_method,payout_details)').eq('batch_id', id);
+      $('.pp', it).innerHTML = data?.length ? `<div class="scroll-x" style="margin-top:12px"><table class="table"><tr><th>Speaker</th><th>Minutes</th><th>Amount</th><th>Pay by</th><th></th></tr>${data.map(p => `<tr><td>${esc(p.profiles?.full_name)}<br><span class="small">${esc(p.profiles?.phone)}</span></td><td>${p.accepted_minutes}</td><td><b>${money(p.amount)}</b></td><td>${esc(p.profiles?.payout_method)}<br><span class="small">${esc(p.profiles?.payout_details)}</span></td><td>${p.paid_at ? 'Paid ' + new Date(p.paid_at).toLocaleDateString() : `<button class="btn small ok" data-paid="${p.id}">Mark paid</button>`}</td></tr>`).join('')}</table></div>` : '<p class="small">No payouts yet. Enter the buyer payment first.</p>';
+      $$('[data-paid]', it).forEach(x => x.onclick = async () => { await sb.from('payouts').update({ paid_at: new Date().toISOString() }).eq('id', x.dataset.paid); btn.click(); });
+      return;
+    }
+    if (act === 'manifest') {
+      const { data } = await sb.from('batch_items').select('recordings(id,file_path,prompt_id,prompt_text,kind,duration_sec,sample_rate,device,transcript,created_at,profiles(speaker_code,country,island,dob,gender,gender_share))').eq('batch_id', id);
+      const recs = (data || []).map(d => d.recordings);
+      const urls = {};
+      for (let i = 0; i < recs.length; i += 200) { const { data: s } = await sb.storage.from('recordings').createSignedUrls(recs.slice(i, i + 200).map(r => r.file_path), 7 * 86400); (s || []).forEach(x => urls[x.path] = x.signedUrl); }
+      const head = ['clip_id', 'speaker_code', 'country', 'island', 'age_range', 'gender', 'kind', 'prompt_id', 'prompt_text', 'transcript', 'duration_sec', 'sample_rate', 'device', 'recorded_at', 'download_url_7_days'];
+      const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = recs.map(r => { const p = r.profiles || {}; return [r.id, p.speaker_code, p.country, p.island, band(ageFrom(p.dob)), p.gender_share ? p.gender : '', r.kind, r.prompt_id, r.prompt_text, r.transcript, r.duration_sec, r.sample_rate, r.device, r.created_at, urls[r.file_path]].map(q).join(','); });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([head.join(',') + '\n' + lines.join('\n')], { type: 'text/csv' }));
+      a.download = 'island-voices-batch-' + id.slice(0, 8) + '.csv'; a.click();
+      toast('Delivery list downloaded. Download links last 7 days. Names, phones and IDs are never in this file.', 5000);
+    }
+  });
+}
+
+// ---------- Requests ----------
+async function renderRequests(T) {
+  let rows = DEMO.requests;
+  if (LIVE) ({ data: rows } = await sb.from('buyer_requests').select('*').eq('handled', false).order('created_at', { ascending: false }));
+  $('#n_req').textContent = rows.length ? `(${rows.length})` : '';
+  if (!rows.length) return T.innerHTML = '<p class="small">No new requests.</p>';
+  T.innerHTML = rows.map(r => `<div class="item" data-id="${r.id}"><div class="top"><div class="grow"><b>${esc(r.company)}</b> · ${esc(r.name)} · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a><br><span class="small">${esc(r.interest)} · ${esc(r.accents)} · ${esc(r.hours ?? '?')} h · ${new Date(r.created_at).toLocaleDateString()}</span></div><button class="btn small ghost">Done</button></div><p class="small" style="margin:8px 0 0">${esc(r.use_case)}</p></div>`).join('');
+  $$('.item button', T).forEach(b => b.onclick = async () => { const it = b.closest('.item'); if (LIVE) await sb.from('buyer_requests').update({ handled: true }).eq('id', it.dataset.id); it.remove(); });
+}
+init();
+</script>
+</body>
+</html>

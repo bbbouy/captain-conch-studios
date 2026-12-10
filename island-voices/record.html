@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Record | Island Voices</title>
+<link rel="icon" href="assets/logo.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/config.js"></script>
+</head>
+<body>
+<main class="app"><div class="wrap narrow">
+
+  <div class="panel" id="gate">
+    <h2>Before you start</h2>
+    <ul class="check-list" style="margin:16px 0 22px">
+      <li>Find a quiet room. Turn off the TV, radio and fans, and close the windows.</li>
+      <li>Hold your phone about a hand's width from your mouth, or use headphones with a mic.</li>
+      <li>Speak in your normal, everyday voice. Your accent is exactly what we want.</li>
+      <li>Only your voice: no one else talking, no music in the background.</li>
+    </ul>
+    <button class="btn gold" id="micBtn">Turn on my microphone</button>
+    <p class="small" id="micErr" style="margin-top:12px"></p>
+  </div>
+
+  <div class="panel hidden" id="check">
+    <h2>Mic check</h2>
+    <p>Stay quiet for 3 seconds so we can hear your room, then say: <b>"Hello, my name is…"</b></p>
+    <div class="meter"><i id="lvl1"></i></div>
+    <p id="roomResult" class="small">Listening to the room…</p>
+    <button class="btn teal hidden" id="goRecord">Start recording</button>
+  </div>
+
+  <div class="hidden" id="studio">
+    <div class="progress-line"><span id="pos">Prompt 1 of 20</span><span id="done">0 sent</span></div>
+    <div class="meter" style="margin-top:8px;height:6px"><i id="prog" style="background:var(--aqua)"></i></div>
+    <div class="prompt-box" style="margin-top:16px">
+      <div class="kind" id="pKind">Read this out loud</div>
+      <div class="text" id="pText">…</div>
+      <div class="note" id="pNote"></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="meter"><i id="lvl2"></i></div>
+      <div class="rec-controls">
+        <span class="timer" id="timer">0:00</span>
+        <button class="rec-btn" id="recBtn" aria-label="Record"><i></i></button>
+        <button class="btn small ghost" id="skipBtn">Skip</button>
+      </div>
+      <p class="small" style="text-align:center;margin:10px 0 0" id="recHint">Tap the red button, speak, then tap again to stop.</p>
+      <div id="review" class="hidden" style="margin-top:18px">
+        <audio id="player" controls style="width:100%"></audio>
+        <ul class="qc" id="qc"></ul>
+        <div class="rec-controls">
+          <button class="btn ghost small" id="redo">Record again</button>
+          <button class="btn teal" id="send">Send and next</button>
+        </div>
+      </div>
+    </div>
+    <p class="small" style="text-align:center;margin-top:16px"><a href="join.html">My account</a></p>
+  </div>
+
+  <div class="panel hidden" id="finished">
+    <h2>Session done. Thank you!</h2>
+    <p>Your clips are being checked. You'll see each one marked accepted or "please redo" in your account.</p>
+    <div class="rec-controls" style="justify-content:flex-start"><button class="btn gold" id="again">Do another session</button><a class="btn ghost" href="join.html">My account</a></div>
+  </div>
+</div></main>
+
+<script type="module">
+import { chrome, LIVE, sb, toast, $ } from './assets/app.js';
+import { Recorder, toWav, qualityCheck } from './assets/recorder.js';
+import { buildSession } from './assets/prompts.js';
+chrome();
+
+let user = null, profile = { country: '' }, rec, rate, session = [], idx = 0, sent = 0, lastSamples = null, lastQC = null, t0 = 0, tInt;
+if (LIVE) {
+  const { data: { session: s } } = await sb.auth.getSession();
+  user = s?.user;
+  if (!user) location.href = 'join.html';
+  const { data } = await sb.from('profiles').select('status,country').eq('id', user.id).maybeSingle();
+  if (data?.status !== 'approved') location.href = 'join.html';
+  profile = data;
+}
+
+const setLvl = (el, p) => el.style.width = Math.min(100, p * 140) + '%';
+$('#micBtn').onclick = async () => {
+  if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) { $('#micErr').textContent = 'This browser can\'t record. Please use Chrome or Safari (updated).'; return; }
+  try {
+    let target = $('#lvl1');
+    rec = new Recorder(p => setLvl(target, p));
+    rate = await rec.open();
+    rec.setTarget = el => target = el;
+  } catch (e) { $('#micErr').textContent = 'We couldn\'t open your microphone. Allow microphone access in your browser settings, then try again.'; return; }
+  $('#gate').classList.add('hidden'); $('#check').classList.remove('hidden');
+  await rec.start();
+  setTimeout(() => {
+    const s = rec.stop();
+    let e = 0; for (const v of s) e += v * v;
+    const db = 20 * Math.log10(Math.sqrt(e / Math.max(s.length, 1)) + 1e-6);
+    $('#roomResult').innerHTML = db > -45 ? `<span class="status-pill st-bad">Noisy room (${db.toFixed(0)} dB)</span> Try a quieter spot for better results. You can still continue.`
+      : `<span class="status-pill st-ok">Quiet room (${db.toFixed(0)} dB)</span> Sounds good. Say hello and watch the bar move.`;
+    $('#goRecord').classList.remove('hidden');
+  }, 3000);
+};
+
+function startSession() {
+  session = buildSession(profile.country); idx = 0; sent = 0;
+  $('#finished').classList.add('hidden'); $('#studio').classList.remove('hidden');
+  showPrompt();
+}
+$('#goRecord').onclick = () => { $('#check').classList.add('hidden'); rec.setTarget($('#lvl2')); startSession(); };
+$('#again').onclick = startSession;
+
+function showPrompt() {
+  if (idx >= session.length) { $('#studio').classList.add('hidden'); $('#finished').classList.remove('hidden'); return; }
+  const p = session[idx];
+  $('#pos').textContent = `Prompt ${idx + 1} of ${session.length}`;
+  $('#done').textContent = `${sent} sent`;
+  $('#prog').style.width = (idx / session.length * 100) + '%';
+  $('#pKind').textContent = p.kind === 'read' ? 'Read this out loud' : 'Answer in your own words';
+  $('#pText').textContent = p.text;
+  $('#pNote').textContent = p.kind === 'read' ? 'Read it naturally, the way you normally talk.' : 'Talk for 20 to 60 seconds. Dialect, Kreyòl or English, however you really speak.';
+  $('#review').classList.add('hidden'); $('#timer').textContent = '0:00';
+  $('#recBtn').classList.remove('on'); $('#recHint').textContent = 'Tap the red button, speak, then tap again to stop.';
+}
+
+$('#recBtn').onclick = async () => {
+  if (!rec.on) {
+    await rec.start(); $('#recBtn').classList.add('on'); $('#review').classList.add('hidden');
+    $('#recHint').textContent = 'Recording… tap to stop.'; t0 = Date.now();
+    tInt = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $('#timer').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (s >= 180) $('#recBtn').click(); }, 250);
+  } else {
+    clearInterval(tInt);
+    lastSamples = rec.stop(); $('#recBtn').classList.remove('on');
+    $('#recHint').textContent = 'Listen back, then send it or record again.';
+    lastQC = qualityCheck(lastSamples, rate, session[idx].kind);
+    $('#player').src = URL.createObjectURL(toWav(lastSamples, rate));
+    $('#qc').innerHTML = lastQC.checks.map(c => `<li class="${c.level}">${c.level === 'pass' ? '✓' : c.level === 'warn' ? '!' : '✕'} ${c.msg}</li>`).join('');
+    $('#send').disabled = false; $('#send').textContent = 'Send and next';
+    $('#send').classList.toggle('hidden', !lastQC.ok);
+    $('#redo').className = lastQC.ok ? 'btn ghost small' : 'btn teal';
+    $('#review').classList.remove('hidden');
+  }
+};
+$('#redo').onclick = () => { $('#review').classList.add('hidden'); $('#recBtn').click(); };
+$('#skipBtn').onclick = () => { if (rec.on) { clearInterval(tInt); rec.stop(); } idx++; showPrompt(); };
+
+$('#send').onclick = async () => {
+  const p = session[idx], wav = toWav(lastSamples, rate);
+  $('#send').disabled = true; $('#send').textContent = 'Sending…';
+  if (LIVE) {
+    const path = `${user.id}/${Date.now()}-${p.id}.wav`;
+    const up = await sb.storage.from('recordings').upload(path, wav, { contentType: 'audio/wav' });
+    if (up.error) { $('#send').disabled = false; $('#send').textContent = 'Send and next'; return toast('Upload failed. Check your internet and try again.'); }
+    const { error } = await sb.from('recordings').insert({ user_id: user.id, prompt_id: p.id, prompt_text: p.text, kind: p.kind, duration_sec: lastQC.stats.duration,
+      sample_rate: rate, file_path: path, qc: lastQC.stats, device: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : 'desktop' });
+    if (error) { toast('Saved audio but not the details: ' + error.message); }
+  } else {
+    await new Promise(r => setTimeout(r, 400));
+    toast('Preview mode: this clip stays on your device and is not sent.');
+  }
+  sent++; idx++; showPrompt();
+};
+</script>
+</body>
+</html>
