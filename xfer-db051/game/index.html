@@ -3,13 +3,14 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Dome Breaker</title>
 <style>html,body{margin:0;height:100%;background:#0b0620;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}canvas{display:block;touch-action:none}</style>
-</head><body><script>// CrazyGames SDK v3 adapter: gives the game the same "bridge" calls it uses on Playgama.
+</head><body><script>window.__CG_ADS=false;// CrazyGames SDK v3 adapter: gives the game the same "bridge" calls it uses on Playgama.
 (function () {
   const L = {};                       // event listeners by name
   const emit = (n, v) => (L[n] || []).forEach(f => { try { f(v); } catch (e) {} });
   const EV = { AUDIO_STATE_CHANGED: 'audio', PAUSE_STATE_CHANGED: 'pause', INTERSTITIAL_STATE_CHANGED: 'inter', REWARDED_STATE_CHANGED: 'reward' };
   let SDK = null, ok = false, audioOn = true, devType = 'desktop', loading = false, adBusy = false;
   const sdk = () => (ok ? SDK : null);
+  const ADS = window.__CG_ADS !== false;   // false for Basic Launch: CrazyGames disables ads there, so no ad buttons at all
 
   window.bridge = {
     EVENT_NAME: EV,
@@ -36,10 +37,10 @@
     },
     device: { get type() { return devType; } },
     advertisement: {
-      get isRewardedSupported() { return !!sdk(); },
+      get isRewardedSupported() { return ADS && !!sdk(); },
       on(n, f) { (L[n] = L[n] || []).push(f); },
       showInterstitial() {
-        const s = sdk(); if (!s || adBusy) return; adBusy = true;
+        const s = sdk(); if (!ADS || !s || adBusy) return; adBusy = true;
         const done = () => { adBusy = false; emit('inter', 'closed'); };
         try { s.ad.requestAd('midgame', { adStarted: () => emit('inter', 'opened'), adFinished: done, adError: done }); } catch (e) { done(); }
       },
