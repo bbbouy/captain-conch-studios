@@ -219,7 +219,7 @@ const CHAPTERS=[
  {n:'Mia & Mochi: Kitty Dash',b:'Amora’s first game. Published December 3.'},
  {n:'Dome Breaker',b:'Published the same day, with Ari’s songs inside.'},
  {n:'The big idea',b:'Your father had game rooms. You’re dreaming worldwide.'},
- {n:'Easy Payday Treasure Hunt',b:'Registered. The grand finale is December 16.'}]}
+ {n:'December 16',b:'Your birthday is coming. Keep building, Captain.'}]}
 ];
 const FAMILY=[{n:'Latisha',m:69,s:1,at:1.75},{n:'Amora',m:72,s:.8,at:2.25},{n:'Angel',m:77,s:.8,at:2.5},{n:'Arhianna',m:81,s:.8,at:2.75},{n:'Granddaughter',m:84,s:.58,at:3},{n:'Granddaughter',m:89,s:.58,at:3.125}];
 const INFO={
@@ -265,7 +265,7 @@ const INFO={
 'Mia & Mochi: Kitty Dash':{id:'kitty-dash',kind:'Browser game',pics:2,facts:['A girl and her cat across 10 worlds.','Amora’s first game, published on Playgama on December 3.']},
 'Dome Breaker':{id:'dome-breaker',kind:'Browser game',pics:2,link:['Play it','https://playgama.ai/play/i6ucxkhhumdhmn'],facts:['Break out of the dome: 50 stages, a steerable laser, freeze and electric shock.','Ari’s songs play in the remixes.','Live on Playgama since December 3.']},
 'The big idea':{id:'big-idea',pics:1,kind:'What’s next',facts:['Your father had game rooms.','You want a worldwide skill-gaming platform where players go head to head.']},
-'Easy Payday Treasure Hunt':{id:'easy-payday',kind:'Contest',facts:['Registered for the national treasure hunt.','The grand finale is December 16, your birthday.']}
+'December 16':{id:'birthday',kind:'Birthday',facts:['Your birthday, Captain.','Another year of building. The best is still ahead.']}
 };
 const FINFO={Latisha:['Your wife of 25 years.','A Bahamian painter: sea turtles, Junkanoo and hibiscus. She signs her canvases Latisha.K.'],Amora:['Your daughter.','Her first game went live on Playgama on December 3.'],Angel:['Your daughter.'],Arhianna:['Your daughter.'],Granddaughter:['Your granddaughter.']};
 
@@ -283,7 +283,7 @@ const PLAN=[],CUES=[],EVENTS=[],STARS=[],FW=[],CHB=[];
 const S=s=>new Set(s.split(' '));
 const add=o=>{PLAN.push(o);return PLAN.length-1;};
 const cue=(a,b,z,h,c='')=>{const q={a,b,z,h,c};CUES.push(q);return q;};
-function bday(){const n=new Date(),td=new Date(n.getFullYear(),n.getMonth(),n.getDate()),days=Math.round((new Date(n.getFullYear(),11,16)-td)/864e5),fin=td<=new Date(2026,11,16);let a,b;if(days===0){a='Today is December 16.';b='Happy birthday, Captain.';}else if(days>0&&days<=60){a=`December 16 is ${days} day${days===1?'':'s'} away.`;b='Happy early birthday, Captain.';}else if(days<0&&days>=-20){a='December 16 just went by.';b='Happy belated birthday, Captain.';}else{a='December 16.';b='Captain’s birthday. Mark it.';}return[a,b,fin?'Same day as the grand finale.':'Every year, a bigger spiral.',fin?'Go get it.':'Keep building, Captain.'];}
+function bday(){const n=new Date(),td=new Date(n.getFullYear(),n.getMonth(),n.getDate()),days=Math.round((new Date(n.getFullYear(),11,16)-td)/864e5),fin=td<=new Date(2026,11,16);let a,b;if(days===0){a='Today is December 16.';b='Happy birthday, Captain.';}else if(days>0&&days<=60){a=`December 16 is ${days} day${days===1?'':'s'} away.`;b='Happy early birthday, Captain.';}else if(days<0&&days>=-20){a='December 16 just went by.';b='Happy belated birthday, Captain.';}else{a='December 16.';b='Captain’s birthday. Mark it.';}return[a,b,'Every year, a bigger spiral.','Keep building, Captain.'];}
 
 for(let i=0;i<8;i++)add({ch:PROG[i%4],L:S(i<4?'p':'p H'),pv:.055,conch:i===0?[[53,3.4,0]]:i===2?[[60,2.6,.35]]:i===4?[[53,3,-.35],[57,3,.35]]:i===6?[[60,1.7,0]]:null});
 cue(.35,3.75,'mid','You said: show me something I never even asked for.','big d');
@@ -299,7 +299,7 @@ CHAPTERS.forEach((c,ci)=>{
   const h=evn%8,bi=add({ch:HCH(h),L:S(LAY[ci]),ev:evn,hook:h});
   const names=e.names||[e.n],k=names.length,notes=k>1?arp(HCH(h),HOOK[h][0],k):[HOOK[h][0]];
   e.stars=names.map((nm,j)=>{STARS.push({name:nm,chap:ci,ev:evn,land:bi*BAR+(k>1?j*2*STEP:0),sz:k>1?.82:1,m:notes[j]});return STARS.length-1;});
-  cue(bi+.02,bi+.96,'low',`<div class="nm d">${e.n}</div><div class="bl">${e.b}</div>`);
+  e.q=cue(bi+.02,bi+.96,'low',`<div class="nm d">${e.n}</div><div class="bl">${e.b}</div>`);
   EVENTS.push(e);evn++;
  });
 });
@@ -329,7 +329,7 @@ const Y0=PLAN.length;
 for(let i=0;i<4;i++){add({ch:HCH(i),L:S('p K c s b m'),hook:i,pv:.05});FW.push({t:(Y0+i)*BAR,x:.1+rnd()*.8,y:.1+rnd()*.38,k:1});}
 const BD=bday();
 cue(Y0+.05,Y0+1.96,'mid',`${BD[0]}<span class="sub">${BD[1]}</span>`,'big d');
-cue(Y0+2.05,Y0+3.94,'mid',`${BD[2]}<span class="sub">${BD[3]}</span>`,'big d');
+const BDQ=cue(Y0+2.05,Y0+3.94,'mid',`${BD[2]}<span class="sub">${BD[3]}</span>`,'big d');
 const R0=PLAN.length;
 for(let i=0;i<12;i++)add({ch:PROG[i%4],L:S(i<8?'p K c s b x m':i<10?'p K c s b':'p k c b'),hook:(i+4)%8,pv:.05});
 FW.push({t:R0*BAR,x:.24,y:.22,k:1},{t:R0*BAR+4*STEP,x:.76,y:.18,k:0});
@@ -513,8 +513,14 @@ function hideTip(){tip.classList.remove('on');hov=null;}
 function hitStar(x,y,rad){let best=null,bd=rad*rad;const chk=o=>{if(o.px<-50)return;const d=(o.px-x)**2+(o.py-y)**2;if(d<bd){bd=d;best={o,name:o.name,sub:o.info?o.info.kind:''};}};for(const s of ALL())chk(s);for(const f of FAMILY)chk(f);chk(HOME);return best;}
 
 /* ---------- exploring: spin it, open the stars, add new ones ---------- */
+
+/* owner-only star: locked, opens only with the owner link */
+const PRIV={s:'CDKzKcg8jGM5aYP3/6b/aQ==',i:'uDIuWkAdfXA7VnCl',c:'NlWz/oXKvqrD0YEAII6pwQLdltcNO8UP2H8uuJ1nGPUL+KvN0MIKSMhI8JvOW0NjZxFDh7Yyfhtx4EBwSNJtdxcPGlcyHGgo/AbFdXvg57VjXQb5KsFicZH1UsA08uxKTEAmdCz73T2IMi6wHKPVlVLJeAytHbfKBrDnxIEBGq2CcLKidK+5cBay0RemO4tI3aMISVa362YqisMuuFFwI2f9lxuW3+XrUHnY+z+7r7J/0+ZqsBlkHGHySUpdl3bWNqoGatSm4FP0W0DhmrYBHRUXFsXBSWwBvKzuhovZ9CRiMSVELY94Tmth6qMx/O6B4RkKmV8T119dA1u2rwN9CjXnKI7r3U/u9VZ64D7wlDGH8KMDIzc3cPIjzuN6Dv7kYN4MVqjPM5f29qPMe8CteYXi8hMW8FRGv8uTIA=='};
+async function privOpen(){let k=null;try{k=localStorage.getItem('cc-key')}catch(e){}if(!k)return;try{const u=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)),bk=await crypto.subtle.importKey('raw',new TextEncoder().encode(k),'PBKDF2',false,['deriveKey']),ak=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u(PRIV.s),iterations:150000,hash:'SHA-256'},bk,{name:'AES-GCM',length:256},false,['decrypt']),p=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u(PRIV.i)},ak,u(PRIV.c))));const e=EVENTS[EVENTS.length-1];e.n=p.n;e.b=p.b;e.q.h=`<div class="nm d">${p.n}</div><div class="bl">${p.b}</div>`;const st=STARS[NS-1];st.name=p.n;st.info=p.info;st.id=p.info.id;if(n0())BDQ.h=`${p.bd[0]}<span class="sub">${p.bd[1]}</span>`;}catch(e){}}
+function n0(){const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())<=new Date(2026,11,16);}
+privOpen();
 let OWN=false;try{OWN=localStorage.getItem('cc-owner')==='1'}catch(e){}
-(async()=>{const h=location.hash;if(!h)return;if(h==='#lock'){OWN=false;try{localStorage.removeItem('cc-owner')}catch(e){}}else{try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(h)),x=[...new Uint8Array(d)].map(v=>v.toString(16).padStart(2,'0')).join('');if(x!=='8acd1d43430d70e3eca36471c18ac1c61245771b252ad6f164f23822979fcf67')return;OWN=true;try{localStorage.setItem('cc-owner','1')}catch(e){}if(freeOn)addB.hidden=false;}catch(e){return}}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
+(async()=>{const h=location.hash;if(!h)return;if(h==='#lock'){OWN=false;try{localStorage.removeItem('cc-owner');localStorage.removeItem('cc-key')}catch(e){}}else{try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(h)),x=[...new Uint8Array(d)].map(v=>v.toString(16).padStart(2,'0')).join('');if(x!=='8acd1d43430d70e3eca36471c18ac1c61245771b252ad6f164f23822979fcf67')return;OWN=true;try{localStorage.setItem('cc-owner','1');localStorage.setItem('cc-key',h)}catch(e){}privOpen();if(freeOn)addB.hidden=false;}catch(e){return}}try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();
 const KEY='conch-constellation-v1',PENT=[60,62,65,67,69,72,74,77,79,81,84];
 let store={stars:[],pics:{}},caught=0,keys='',delArm=0,gal=[],gi=0;
 try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v==='object'){if(Array.isArray(v.stars))store.stars=v.stars.filter(x=>x&&typeof x.name==='string'&&typeof x.id==='string');if(v.pics&&typeof v.pics==='object')store.pics=v.pics;}}catch(e){}
