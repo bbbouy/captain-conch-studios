@@ -30,7 +30,7 @@ body.touch #rbtn{right:12px;bottom:126px;width:142px;height:34px;font-size:14px}
 <div class="b donly" id="help" style="border:0">WASD = drive · MOUSE = swing (circle it!) · wheel = chain · R or click = rage · C = view</div>
 <div id="rot"><div style="font-size:64px">📱↻</div><div>Turn your phone sideways<br>to play!</div></div>
 <script>if (matchMedia('(pointer: coarse)').matches || (('ontouchstart' in window) && !matchMedia('(pointer: fine)').matches)) document.body.classList.add('touch');</script>
-<script>const VERSION = 'KW2D015';
+<script>const VERSION = 'KW2D016';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -826,17 +826,18 @@ addEventListener('keydown', e => { audio(); const k = e.key.toLowerCase(); keys[
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 function toggleView() { st.view = st.view === 3 ? 2 : st.view === 2 ? 1 : 3; document.getElementById('vbtn').textContent = st.view === 3 ? '👁 TOP-DOWN' : st.view === 2 ? '👁 1st PERSON' : '👁 3rd PERSON'; flash(st.view === 3 ? '3RD PERSON VIEW' : st.view === 2 ? 'TOP-DOWN VIEW' : '1ST PERSON VIEW', 0.8); SFX.click(); }
 function goRage() { if (st.rage >= 100 && st.rageT <= 0) { st.rageT = 8; st.rage = 0; flash('RAGE MODE! GREMLINS JOIN IN!'); setFace('happy', 3); SFX.rage(); } }
-const hold = (id, k) => { const b = document.getElementById(id); b.addEventListener('pointerdown', e => { e.preventDefault(); audio(); keys[k] = true; }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => keys[k] = false); };
+const hold = (id, k) => { const b = document.getElementById(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio(); keys[k] = true; try { b.setPointerCapture(e.pointerId); } catch (er) {} }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => keys[k] = false); };
+const tap = (id, fn) => { const b = document.getElementById(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio(); fn(); }); };
 hold('sl', 'q'); hold('sr', 'e'); hold('cu', 'cu'); hold('cd', 'cd');
 addEventListener('wheel', e => { if (st.mode !== 'play') return; e.preventDefault(); st.chainAdj = clamp(st.chainAdj + Math.sign(e.deltaY) * 0.8, -6, 4); st.chainShow = 1.2; }, { passive: false });
-document.getElementById('vbtn').onclick = toggleView; document.getElementById('rbtn').onclick = goRage;
+tap('vbtn', toggleView); tap('rbtn', goRage);
 // thumb joystick (phones)
 { const J = document.getElementById('joy'), K = document.getElementById('knob'); let pid = null;
   const mv = e => { const r = J.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy), R = r.width * 0.4; if (d > R) { dx *= R / d; dy *= R / d; } K.style.transform = `translate(${dx}px,${dy}px)`; st.joy = { x: dx / R, y: dy / R }; };
   J.addEventListener('pointerdown', e => { e.preventDefault(); audio(); pid = e.pointerId; J.setPointerCapture(pid); mv(e); try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (err) {} });
   J.addEventListener('pointermove', e => { if (e.pointerId === pid) mv(e); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) J.addEventListener(ev, e => { if (e.pointerId === pid) { pid = null; st.joy = null; K.style.transform = ''; } }); }
-document.getElementById('pbtn').onclick = () => { st.mode = 'map'; setControls(false); playMusic(false); };
+tap('pbtn', () => { st.mode = 'map'; setControls(false); playMusic(false); });
 function setControls(on) { document.querySelectorAll('.b').forEach(b => b.style.display = on ? '' : 'none'); if (!on) { st.joy = null; const K = document.getElementById('knob'); if (K) K.style.transform = ''; } }
 setControls(false);
 let btns = [];
