@@ -16,8 +16,14 @@ body.touch #pbtn{right:10px;top:108px;height:28px;font-size:11px;padding:0 8px}
 #cu{right:88px;bottom:86px;width:66px;height:32px;font-size:13px}#cd{right:12px;bottom:86px;width:66px;height:32px;font-size:13px}
 #rbtn{right:12px;bottom:128px;width:142px;height:40px;font-size:14px;color:#ddd;border-color:rgba(255,120,80,.6);overflow:visible;background:linear-gradient(90deg,rgba(216,30,51,.75) var(--p,0%),rgba(40,20,40,.6) var(--p,0%))}
 #rbtn.ready{color:#fff;border-color:#ffe08a;font-size:16px;background:radial-gradient(circle at 50% 130%,#ffe066,#ff6a10 45%,#c0001e 85%);animation:fire .32s infinite alternate}
-#rbtn.ready::before,#rbtn.ready::after{content:'🔥';position:absolute;top:-24px;font-size:24px;animation:flick .25s infinite alternate}
-#rbtn.ready::before{left:-6px}#rbtn.ready::after{right:-6px;animation-delay:.12s}
+@property --fa{syntax:'<angle>';inherits:false;initial-value:0deg}
+#rbtn .ring{position:absolute;inset:-7px;border-radius:20px;padding:5px;pointer-events:none;display:none;background:conic-gradient(from var(--fa),#ff2a00,#ffb21c,#fff3a0,#ff6a10,#ff2a00,#ffb21c,#fff3a0,#ff2a00);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);filter:blur(1px) drop-shadow(0 0 6px #ff6a10);animation:spinfire 1.1s linear infinite}
+@keyframes spinfire{to{--fa:360deg}}
+#rbtn .flames{position:absolute;inset:0;pointer-events:none;display:none}
+#rbtn.ready .ring,#rbtn.ready .flames{display:block}
+#rbtn .flames i{position:absolute;width:14px;height:22px;margin:-11px 0 0 -7px;background:radial-gradient(ellipse at 50% 85%,#fff6b0 0%,#ffc21c 30%,#ff5010 60%,rgba(255,40,0,0) 72%);border-radius:50% 50% 45% 45%/65% 65% 35% 35%;transform-origin:50% 100%;animation:tongue .28s ease-in-out infinite alternate}
+@keyframes tongue{0%{transform:rotate(var(--r)) translateY(-6px) scale(var(--s,1)) scaleY(.75)}100%{transform:rotate(var(--r)) translateY(-11px) scale(var(--s,1)) scaleY(1.35)}}
+#rbtn .lbl{position:relative;z-index:2}
 #rbtn.raging{color:#fff;background:linear-gradient(90deg,#ff2a2a var(--p,0%),rgba(80,10,20,.7) var(--p,0%));animation:fire .5s infinite alternate}
 @keyframes fire{0%{box-shadow:0 0 10px 3px #ff3b1c,0 -4px 16px 5px rgba(255,140,0,.7);transform:scale(1)}100%{box-shadow:0 0 22px 9px #ff2a00,0 -12px 30px 12px rgba(255,200,0,.85);transform:scale(1.08)}}
 @keyframes flick{0%{transform:translateY(0) scale(1) rotate(-8deg)}100%{transform:translateY(-6px) scale(1.25) rotate(8deg)}}
@@ -26,13 +32,13 @@ body.touch #pbtn{right:10px;top:108px;height:28px;font-size:11px;padding:0 8px}
 #rot{position:fixed;inset:0;z-index:99;background:#0b1340;color:#ffd24a;font:900 26px "Arial Black",sans-serif;display:none;align-items:center;justify-content:center;text-align:center;flex-direction:column}
 @media (orientation:portrait){body.touch #rot{display:flex}}</style></head>
 <body>
-<button class="b" id="vbtn">👁 TOP-DOWN</button><button class="b" id="pbtn">⏸ MAP</button><button class="b" id="rbtn">RAGE 0%</button>
+<button class="b" id="vbtn">👁 TOP-DOWN</button><button class="b" id="pbtn">⏸ MAP</button><button class="b" id="rbtn"><span class="ring"></span><span class="flames"></span><span class="lbl">RAGE 0%</span></button>
 <button class="b" id="cu">▲ UP</button><button class="b" id="cd">▼ DOWN</button>
 <button class="b" id="sl">⟲</button><button class="b" id="sr">⟳</button><div class="b tonly" id="joy"><div id="knob"></div></div>
 <div class="b donly" id="help" style="border:0">WASD = drive · Q E = spin · mouse wheel = chain up/down · R = rage · C = view</div>
 <div id="rot"><div style="font-size:64px">📱↻</div><div>Turn your phone sideways<br>to play!</div></div>
 <script>if (matchMedia('(pointer: coarse)').matches || (('ontouchstart' in window) && !matchMedia('(pointer: fine)').matches)) document.body.classList.add('touch');</script>
-<script>const VERSION = 'KW2D019';
+<script>const VERSION = 'KW2D020';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -495,7 +501,7 @@ function damage(t, dmg, src, v, chain) { if (!t.alive) return;
   if (t.k === 'car' && !t.fly) { const dx = t.x - src.x, dz = t.z - src.z, dl = Math.hypot(dx, dz) || 1, sp = Math.max(10, v || 20); t.fly = { vx: dx / dl * sp * 0.5, vy: 11 + sp * 0.18, vz: dz / dl * sp * 0.4 - 6, w: (rnd() - 0.5) * 9, rot: 0, time: 0 }; t.y = 0; t.hitT = 99; SFX.hit('metal', 1.3); setTimeout(SFX.honk, 80); pops.push(popOf(t.x, 4, t.z, 'YEET!', false, '#3bd8ff')); if (Math.random() < 0.6) SFX.gremlin('giggle'); return; }
   if (t.fly) return;
   t.hp -= dmg; if (t.hp <= 0) { breakIt(t, src, v || 20, chain); return; }
-  if (!chain) { SFX.hit(MAT[t.k], 0.6 + dmg / 80); for (let k = 0; k < (BIG.includes(t.k) ? 12 : 6); k++) debris.push(chunk(t, src, v, BIG.includes(t.k) && k < 3 ? 1.4 : 0.5)); if (BIG.includes(t.k)) dust(t.x, t.z + 1, 3, HGT[t.k] || 6); pops.push(popOf(t.x, (HGT[t.k] || 6) * 0.7, t.z, '-' + Math.round(dmg), false, '#bfe8ff'));
+  if (!chain) { addRage(0.4); SFX.hit(MAT[t.k], 0.6 + dmg / 80); for (let k = 0; k < (BIG.includes(t.k) ? 12 : 6); k++) debris.push(chunk(t, src, v, BIG.includes(t.k) && k < 3 ? 1.4 : 0.5)); if (BIG.includes(t.k)) dust(t.x, t.z + 1, 3, HGT[t.k] || 6); pops.push(popOf(t.x, (HGT[t.k] || 6) * 0.7, t.z, '-' + Math.round(dmg), false, '#bfe8ff'));
     if (BIG.includes(t.k)) { (t.splats = t.splats || []).push({ dx: (rnd() - 0.5), dy: rnd(), col: NEON[Math.floor(rnd() * NEON.length)], seed: rnd() * 6 }); if (t.splats.length > 5) t.splats.shift(); } }
   else { t.hitT = 0.3; for (let k = 0; k < 3; k++) debris.push(chunk(t, src, 14, 0.5)); } }
 function explode(x, z, R, dmg) { blasts.push({ x, z, R, t: 0 }); SFX.kaboom(); st.shake = Math.max(st.shake, 1.1); setFace('happy', 1.5);
@@ -503,7 +509,7 @@ function explode(x, z, R, dmg) { blasts.push({ x, z, R, t: 0 }); SFX.kaboom(); s
   later(0.09, () => { for (const t of things) { if (!t.alive) continue; const d = Math.hypot(t.x - x, t.z - z); if (d < R + t.r) damage(t, dmg * (1 - 0.45 * d / (R + t.r)), { x, y: 1, z }, 26, true); }
     for (const f of foes) if (Math.hypot(f.x - x, f.z - z) < R + f.r) hurtFoe(f, dmg);
     if (st.wanted >= 4 && st.santaAway <= 0 && Math.hypot(st.santaX - x, st.santaZ - z) < R + 4 && st.santaY < 10) hurtSanta(25, 'SANTA GOT BLASTED!');
-    if (boss && dmg > 0 && Math.hypot(boss.x - x, boss.z - z) < R + boss.r) hurtBoss(dmg * 0.4);
+    if (boss && dmg > 0 && Math.hypot(boss.x - x, boss.z - z) < R + boss.r) hurtBoss(dmg * 0.3);
     if (Math.hypot(st.x - x, st.z - z) < R * 0.55 && dmg > 0) crackGlass(5); }); }
 function topple(t, B) { let dx = t.x - B.x, dz = t.z - B.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl; const reach = (t.h || HGT[t.k] || 6) * 0.9 + t.r;
   later(0.4, () => { let n = 0; for (const q of things) { if (!q.alive || q === t) continue; const rx = q.x - t.x, rz = q.z - t.z, along = rx * dx + rz * dz, lat = Math.abs(rx * dz - rz * dx);
@@ -525,7 +531,7 @@ SFX.thunder = () => { noise(0.12, 6000, 'highpass', 1); noise(0.25, 2500, 'bandp
 function zap(B, lvl) { const R = 14 + 3 * lvl, near = things.filter(q => q.alive && !q.fly && !q.fin && Math.hypot(q.x - B.x, q.z - B.z) < R).sort((a, b) => Math.hypot(a.x - B.x, a.z - B.z) - Math.hypot(b.x - B.x, b.z - B.z)).slice(0, 2 + lvl);
   for (const q of near) { const top = { x: q.x, y: (HGT[q.k] || 4) * 0.7, z: q.z }; zaps.push({ a: { x: B.x, y: B.y, z: B.z }, b: top, t: 0.5, T: 0.5, w: 1 }); zaps.push({ a: { x: q.x + (Math.random() - .5) * 6, y: 45, z: q.z - 4 }, b: top, t: 0.55, T: 0.55, w: 1.7, sky: 1 }); damage(q, 40 + 20 * lvl, B, 18, true); }
   for (const f of foes) if (!f.dead && Math.hypot(f.x - B.x, f.z - B.z) < R) { zaps.push({ a: { x: f.x, y: 45, z: f.z - 4 }, b: { x: f.x, y: 2, z: f.z }, t: 0.45, T: 0.45, w: 1.6, sky: 1 }); hurtFoe(f, 50 + 20 * lvl); }
-  if (boss && !boss.dead && Math.hypot(boss.x - B.x, boss.z - B.z) < R + boss.r) { zaps.push({ a: { x: boss.x, y: 45, z: boss.z - 4 }, b: { x: boss.x, y: boss.h * 0.7, z: boss.z }, t: 0.55, T: 0.55, w: 2.2, sky: 1 }); hurtBoss(40 + 25 * lvl); }
+  if (boss && !boss.dead && Math.hypot(boss.x - B.x, boss.z - B.z) < R + boss.r) { zaps.push({ a: { x: boss.x, y: 45, z: boss.z - 4 }, b: { x: boss.x, y: boss.h * 0.7, z: boss.z }, t: 0.55, T: 0.55, w: 2.2, sky: 1 }); hurtBoss(30 + 18 * lvl); }
   zaps.push({ a: { x: B.x + (Math.random() - .5) * 4, y: 45, z: B.z - 4 }, b: { x: B.x, y: B.y, z: B.z }, t: 0.45, T: 0.45, w: 2.2, sky: 1 });
   st.flashW = 0.45; st.shake = Math.max(st.shake, 0.8); SFX.thunder(); st.zapCD = 0.9 - 0.15 * lvl; }
 
@@ -539,7 +545,7 @@ function checkWanted() { const w = Math.min(LEV.filter(v => st.heat >= v).length
     if (w === 4) { st.santaAway = 0.01; st.santaKO = false; } if (w === 5) { st.mech = true; st.santaHp = st.santaMax = 250; st.santaAway = Math.min(st.santaAway, 0.01); } } }
 function spawnFoe(k) { const a = Math.random() * TAU, d = 30 + Math.random() * 6, F = FOE[k];
   foes.push({ k, x: clamp(st.x + Math.cos(a) * d, TOWN.X0, TOWN.X1), z: clamp(st.z + Math.sin(a) * d * 0.7, TOWN.Z0, TOWN.Z1), hp: F.hp, maxhp: F.hp, r: F.r, h: F.h, cd: 1 + Math.random() * F.cd, vx: 0, vz: 0, stun: 0, hitT: 0, ph: Math.random() * 6 }); }
-function hurtFoe(f, dmg) { if (f.dead) return; f.hp -= dmg; f.hitT = 0.3; if (f.hp > 0) { SFX.hit(f.k === 'elf' ? 'wood' : 'metal', 0.8); return; }
+function hurtFoe(f, dmg) { if (f.dead) return; f.hp -= dmg; f.hitT = 0.3; if (f.hp > 0) { addRage(2); SFX.hit(f.k === 'elf' ? 'wood' : 'metal', 0.8); return; } addRage(8);
   f.dead = true; const F = FOE[f.k], val = Math.round(F.val * (1 + 0.5 * (st.pwl.coins || 0))); addCoins(val); pops.push(popOf(f.x, F.h, f.z, '+' + val, val >= 200, '#7bff9a')); coinBurst(f.x, 2, f.z, 5); SFX.smash(0.8); SFX.gremlin(f.k === 'elf' ? 'giggle' : 'laugh');
   for (let k = 0; k < 14; k++) debris.push({ x: f.x, y: 1.5, z: f.z, vx: (rnd() - .5) * 18, vy: 6 + rnd() * 10, vz: (rnd() - .5) * 10, col: f.k === 'elf' ? ['#1fa34a', '#d0213b', '#f6d0ae'][k % 3] : f.k === 'tank' ? ['#2f8f4b', '#d0213b', '#333a4a'][k % 3] : ['#ff8a1c', '#9aa0b8', '#222'][k % 3], s: 0.5 + rnd() * 0.6, rot: 0, w: 9, life: 2 }); }
 function lob(fx, fy, fz, tt, kind, dmg) { const tx = st.x + (Math.random() - 0.5) * 9, tz = st.z + (Math.random() - 0.5) * 8, ty = 6.2; bombs.push({ x: fx, y: fy, z: fz, vx: (tx - fx) / tt, vy: (ty - fy) / tt + 9 * tt, vz: (tz - fz) / tt, kind, col: '#fff', rot: 0, dmg, foe: true }); SFX.throw(); }
@@ -576,11 +582,11 @@ function choosePick(i) { const p = st.picks[i]; if (!p) return; st.pwl[p.id] = (
   if (p.id === 'glass') { st.glassMax += 40; st.glass = st.glassMax; st.cracks.length = 0; } if (p.id === 'time') st.time += 25; }
 // ================= BOSSES: one per town, arrives with 0:30 left, clock stops =================
 const BOSSES = [
-  { k: 'snowman', name: 'FROSTBITE', sub: 'The Snowman With Teeth', hp: 750, r: 4.2, h: 13, sp: 4, d0: 20, col: '#bfe8ff' },
-  { k: 'elf', name: 'JINGLES', sub: 'The Giant Angry Elf', hp: 900, r: 3.6, h: 12, sp: 5, d0: 18, col: '#3bff7a' },
-  { k: 'deer', name: 'RED-EYE', sub: 'The Big Bad Reindeer', hp: 1000, r: 4.4, h: 11, sp: 6, d0: 24, col: '#ff3b3b' },
-  { k: 'yeti', name: 'AVALANCHE', sub: 'The Abominable Snow Beast', hp: 1150, r: 4.4, h: 13, sp: 4.5, d0: 19, col: '#9ad8ff' },
-  { k: 'mech', name: 'SANTATRON', sub: 'Mech Santa — Final Form', hp: 1500, r: 4.6, h: 14, sp: 3.5, d0: 22, col: '#ff5a5a' }];
+  { k: 'snowman', name: 'FROSTBITE', sub: 'The Snowman With Teeth', hp: 1200, r: 4.2, h: 13, sp: 4, d0: 20, col: '#bfe8ff' },
+  { k: 'elf', name: 'JINGLES', sub: 'The Giant Angry Elf', hp: 1450, r: 3.6, h: 12, sp: 5, d0: 18, col: '#3bff7a' },
+  { k: 'deer', name: 'RED-EYE', sub: 'The Big Bad Reindeer', hp: 1650, r: 4.4, h: 11, sp: 6, d0: 24, col: '#ff3b3b' },
+  { k: 'yeti', name: 'AVALANCHE', sub: 'The Abominable Snow Beast', hp: 1850, r: 4.4, h: 13, sp: 4.5, d0: 19, col: '#9ad8ff' },
+  { k: 'mech', name: 'SANTATRON', sub: 'Mech Santa — Final Form', hp: 2400, r: 4.6, h: 14, sp: 3.5, d0: 22, col: '#ff5a5a' }];
 let boss = null; const zones = [];
 SFX.roar = () => { noise(1.4, 300, 'lowpass', 1.1); tone(70, 1.2, 'sawtooth', 0.35, -30); tone(110, 1, 'square', 0.12, -50, 0.1); };
 SFX.alarm = () => { for (let i = 0; i < 4; i++) { tone(660, 0.25, 'square', 0.12, 0, i * 0.5); tone(440, 0.25, 'square', 0.12, 0, i * 0.5 + 0.25); } };
@@ -603,7 +609,7 @@ function endIntro() { st.mode = 'play'; st.camF = 0; boss.y = 0; boss.asm = 1; s
 function zone(x, z, R, T, dmg, kind) { zones.push({ x: clamp(x, TOWN.X0, TOWN.X1), z: clamp(z, TOWN.Z0, TOWN.Z1), R, t: 0, T, dmg, kind }); }
 function blobLob(kind, dmg, n, tt, spread) { const b = boss; for (let i = 0; i < n; i++) { const tx = st.x + (Math.random() - .5) * spread, tz = st.z + (Math.random() - .5) * spread * 0.8, fy = b.h * 0.8, ty = 6.2;
     bombs.push({ x: b.x, y: fy, z: b.z, vx: (tx - b.x) / tt, vy: (ty - fy) / tt + 9 * tt, vz: (tz - b.z) / tt, kind, col: '#fff', rot: 0, dmg, boss: true, rad: 1 }); } SFX.throw(); }
-function hurtBoss(dmg, src) { const b = boss; if (!b || b.dead || st.mode === 'cut') return; dmg *= b.stun > 0 ? 1.6 : 1; b.hp -= dmg; b.hitT = 0.3; b.flinch = 0.35; if (!b.act) { const ex = b.x - st.x, ez = b.z - st.z, el = Math.hypot(ex, ez) || 1; b.x = clamp(b.x + ex / el * 1.6, TOWN.X0, TOWN.X1); b.z = clamp(b.z + ez / el * 1.2, TOWN.Z0, TOWN.Z1); } pops.push(popOf(b.x, b.h * 0.8, b.z, '-' + Math.round(dmg), dmg > 80, b.stun > 0 ? '#ffd24a' : '#ff8a8a'));
+function hurtBoss(dmg, src) { const b = boss; if (!b || b.dead || st.mode === 'cut') return; dmg *= b.stun > 0 ? 1.5 : 1; b.hp -= dmg; b.hitT = 0.4; b.flinch = 0.35; if (!b.act) { const ex = b.x - st.x, ez = b.z - st.z, el = Math.hypot(ex, ez) || 1; b.x = clamp(b.x + ex / el * 0.8, TOWN.X0, TOWN.X1); b.z = clamp(b.z + ez / el * 0.6, TOWN.Z0, TOWN.Z1); } pops.push(popOf(b.x, b.h * 0.8, b.z, '-' + Math.round(dmg), dmg > 80, b.stun > 0 ? '#ffd24a' : '#ff8a8a'));
   if (!b.mad && b.hp < b.maxhp * 0.5) { b.mad = true; flash(b.name + ' IS FURIOUS!', 1.4); SFX.roar(); st.shake = 0.8; }
   if (b.hp <= 0) killBoss(); }
 function killBoss() { const b = boss; krampyLaugh(true); b.dead = 0.01; b.hp = 0; zones.length = 0; bombs.length = 0; foes.length = 0; flash(b.name + ' DEFEATED!', 3); SFX.roar(); setFace('happy', 4);
@@ -613,32 +619,32 @@ function killBoss() { const b = boss; krampyLaugh(true); b.dead = 0.01; b.hp = 0
 function updateBoss(dt) { const b = boss; if (!b) return; b.t += dt; if (b.hitT > 0) b.hitT -= dt;
   if (b.dead) { b.dead += dt; b.y = -b.dead * 2; return; }
   const dx = st.x - b.x, dz = st.z - b.z, d = Math.hypot(dx, dz) || 1, mad = b.mad ? 1.4 : 1, frz = st.pw.freeze > 0 ? 0.35 : 1;
-  if (b.burn > 0) { b.burn -= dt; b.hp -= 14 * dt; if (Math.random() < 0.7) flame(b.x + (Math.random() - .5) * b.r * 1.6, Math.random() * b.h, b.z + 1, 0.8, 6, 1); if (b.hp <= 0) killBoss(); }
+  if (b.burn > 0) { b.burn -= dt; b.hp -= 10 * dt; if (Math.random() < 0.7) flame(b.x + (Math.random() - .5) * b.r * 1.6, Math.random() * b.h, b.z + 1, 0.8, 6, 1); if (b.hp <= 0) killBoss(); }
   if (b.stun > 0) { b.stun -= dt; return; }
   // movement: keep a fighting distance, strafe
   if (b.act && b.act.kind === 'charge') { const A = b.act; A.t += dt;
     if (A.t < 1.0) { b.dir = A.dx < 0 ? -1 : 1; } else if (A.t < 2.3) { const sp = 36 * mad; b.x += A.dx * sp * dt; b.z += A.dz * sp * dt; b.x = clamp(b.x, TOWN.X0, TOWN.X1); b.z = clamp(b.z, TOWN.Z0, TOWN.Z1);
       for (const t of things) if (t.alive && Math.hypot(t.x - b.x, t.z - b.z) < t.r + b.r) damage(t, 200, b, 30, true); st.shake = Math.max(st.shake, 0.3);
-      if (Math.hypot(st.x - b.x, st.z - b.z) < b.r + 2.8 && !A.hit) { A.hit = 1; crackGlass(15); st.x += A.dx * 6; st.z += A.dz * 6; flash('RAMMED BY ' + b.name + '!', 1); } }
-    else { b.act = null; b.stun = 1.8; flash(b.name + ' IS DIZZY! HIT HIM!', 1.2); } return; }
+      if (Math.hypot(st.x - b.x, st.z - b.z) < b.r + 2.8 && !A.hit) { A.hit = 1; crackGlass(19); st.x += A.dx * 6; st.z += A.dz * 6; flash('RAMMED BY ' + b.name + '!', 1); } }
+    else { b.act = null; b.stun = 1.2; flash(b.name + ' IS DIZZY! HIT HIM!', 1.2); } return; }
   if (b.act && b.act.kind === 'hop') { const A = b.act; A.t += dt; const q = Math.min(1, A.t / A.T); b.x = A.x0 + (A.x1 - A.x0) * q; b.z = A.z0 + (A.z1 - A.z0) * q; b.y = Math.sin(q * Math.PI) * 14; if (q >= 1) { b.y = 0; b.act = null; } return; }
   const want = b.d0, sw = Math.sin(b.t * 0.6); let mx = 0, mz = 0; if (d > want + 3) { mx = dx / d; mz = dz / d; } else if (d < want - 4) { mx = -dx / d; mz = -dz / d; } mx += -dz / d * sw * 0.7; mz += dx / d * sw * 0.7;
   b.x = clamp(b.x + mx * b.sp * mad * frz * dt, TOWN.X0, TOWN.X1); b.z = clamp(b.z + mz * b.sp * mad * frz * dt, TOWN.Z0, TOWN.Z1); b.dir = dx < 0 ? -1 : 1;
   for (const t of things) if (t.alive && !t.fly && Math.hypot(t.x - b.x, t.z - b.z) < t.r + b.r * 0.7) damage(t, 300, b, 15, true);
   if (d < b.r + 2.6) { st.x = b.x + dx / d * (b.r + 2.6); st.z = b.z + dz / d * (b.r + 2.6); }
   // attacks
-  b.cd -= dt * mad * frz; b.cd2 -= dt * mad * frz;
-  if (b.k === 'snowman') { if (b.cd <= 0) { b.cd = 2.6; blobLob('bigsnow', 6, b.mad ? 4 : 3, 1.2, 12); }
-    if (b.cd2 <= 0) { b.cd2 = 6.5; const tx = st.x, tz = st.z; zone(tx, tz, 7, 1.5, 12, 'slam'); b.act = { kind: 'hop', t: 0, T: 1.5, x0: b.x, z0: b.z, x1: tx, z1: tz }; flash('FROSTBITE IS JUMPING! MOVE!', 1); } }
-  if (b.k === 'elf') { if (b.cd <= 0) { b.cd = 2.2; blobLob('cane', 7, b.mad ? 3 : 2, 1.0, 10); }
+  b.cd -= dt * mad * frz * 1.25; b.cd2 -= dt * mad * frz * 1.2;
+  if (b.k === 'snowman') { if (b.cd <= 0) { b.cd = 2.6; blobLob('bigsnow', 8, b.mad ? 4 : 3, 1.2, 12); }
+    if (b.cd2 <= 0) { b.cd2 = 6.5; const tx = st.x, tz = st.z; zone(tx, tz, 8, 1.4, 15, 'slam'); b.act = { kind: 'hop', t: 0, T: 1.5, x0: b.x, z0: b.z, x1: tx, z1: tz }; flash('FROSTBITE IS JUMPING! MOVE!', 1); } }
+  if (b.k === 'elf') { if (b.cd <= 0) { b.cd = 2.2; blobLob('cane', 9, b.mad ? 3 : 2, 1.0, 10); }
     if (b.cd2 <= 0) { b.cd2 = 8; for (let i = 0; i < (b.mad ? 4 : 3); i++) { spawnFoe('elf'); const f = foes[foes.length - 1]; f.x = b.x + (i - 1) * 3; f.z = b.z + 2; } flash('JINGLES CALLS HIS ELVES!', 1); SFX.siren(); }
-    if (d < 15 && !b.slamCD) { b.slamCD = 4; zone(st.x, st.z, 6, 1.1, 12, 'slam'); } if (b.slamCD) b.slamCD = Math.max(0, b.slamCD - dt); }
+    if (d < 15 && !b.slamCD) { b.slamCD = 4; zone(st.x, st.z, 7, 1.0, 15, 'slam'); } if (b.slamCD) b.slamCD = Math.max(0, b.slamCD - dt); }
   if (b.k === 'deer') { if (b.cd2 <= 0) { b.cd2 = b.mad ? 4.5 : 6; b.act = { kind: 'charge', t: 0, dx: dx / d, dz: dz / d }; flash('RED-EYE IS CHARGING!', 1); SFX.roar(); }
-    if (b.cd <= 0) { b.cd = 3.2; for (let i = 0; i < (b.mad ? 3 : 2); i++) zone(st.x + (Math.random() - .5) * 10, st.z + (Math.random() - .5) * 8, 5, 1.3, 10, 'hoof'); } }
-  if (b.k === 'yeti') { if (b.cd <= 0) { b.cd = 2.8; blobLob('ice', 7, b.mad ? 3 : 2, 1.3, 11); }
-    if (b.cd2 <= 0) { b.cd2 = 9; zone(b.x, b.z, 16, 1.8, 11, 'roar'); flash('AVALANCHE ROARS! GET AWAY!', 1.2); SFX.roar(); } }
-  if (b.k === 'mech') { if (b.cd <= 0) { b.cd = 2.4; blobLob('rocket', 7, b.mad ? 3 : 2, 1.0, 11); SFX.servo(); }
-    if (b.cd2 <= 0) { b.cd2 = 7; const n = b.mad ? 8 : 5; for (let i = 0; i < n; i++) zone(st.x + (Math.random() - .5) * 18, st.z + (Math.random() - .5) * 14, 4.5, 1.4 + i * 0.12, 9, 'missile'); flash('MISSILE BARRAGE!', 1); SFX.alarm(); } }
+    if (b.cd <= 0) { b.cd = 3.2; for (let i = 0; i < (b.mad ? 3 : 2); i++) zone(st.x + (Math.random() - .5) * 10, st.z + (Math.random() - .5) * 8, 5.5, 1.2, 13, 'hoof'); } }
+  if (b.k === 'yeti') { if (b.cd <= 0) { b.cd = 2.8; blobLob('ice', 9, b.mad ? 3 : 2, 1.3, 11); }
+    if (b.cd2 <= 0) { b.cd2 = 9; zone(b.x, b.z, 18, 1.6, 14, 'roar'); flash('AVALANCHE ROARS! GET AWAY!', 1.2); SFX.roar(); } }
+  if (b.k === 'mech') { if (b.cd <= 0) { b.cd = 2.4; blobLob('rocket', 9, b.mad ? 3 : 2, 1.0, 11); SFX.servo(); }
+    if (b.cd2 <= 0) { b.cd2 = 7; const n = b.mad ? 10 : 6; for (let i = 0; i < n; i++) zone(st.x + (Math.random() - .5) * 18, st.z + (Math.random() - .5) * 14, 4.8, 1.3 + i * 0.12, 11, 'missile'); flash('MISSILE BARRAGE!', 1); SFX.alarm(); } }
   // danger zones land
   for (let i = zones.length - 1; i >= 0; i--) { const z = zones[i]; z.t += dt; if (z.t < z.T) continue; zones.splice(i, 1); blasts.push({ x: z.x, z: z.z, R: z.R, t: 0 }); SFX.kaboom(); st.shake = Math.max(st.shake, 0.8);
     for (let k = 0; k < 14; k++) debris.push({ x: z.x, y: 0.5, z: z.z, vx: (rnd() - .5) * 24, vy: 5 + rnd() * 10, vz: (rnd() - .5) * 14, col: z.kind === 'missile' ? ['#ff3b3b', '#ffd24a', '#333'][k % 3] : '#e8f4ff', s: 0.5, rot: 0, w: 6, life: 1 });
@@ -876,6 +882,8 @@ const tap = (id, fn) => { const b = document.getElementById(id); b.addEventListe
 hold('sl', 'q'); hold('sr', 'e'); hold('cu', 'cu'); hold('cd', 'cd');
 addEventListener('wheel', e => { if (st.mode !== 'play') return; e.preventDefault(); st.chainAdj = clamp(st.chainAdj + Math.sign(e.deltaY) * 0.8, -6, 4); st.chainShow = 1.2; }, { passive: false });
 tap('vbtn', toggleView); tap('rbtn', goRage);
+// flame tongues all around the RAGE button border
+{ const F = document.querySelector('#rbtn .flames'); if (F) { const pts = []; for (let i = 0; i < 7; i++) { pts.push([6 + i * 14.6, 0, 0]); pts.push([6 + i * 14.6, 100, 180]); } for (const y of [25, 75]) { pts.push([0, y, 270]); pts.push([100, y, 90]); } pts.forEach(([x, y, r], i) => { const e = document.createElement('i'); e.style.left = x + '%'; e.style.top = y + '%'; e.style.setProperty('--r', r + 'deg'); if (r === 180) e.style.setProperty('--s', '0.5'); e.style.animationDelay = (i * 0.037 % 0.28) + 's'; F.appendChild(e); }); } }
 // thumb joystick (phones)
 { const J = document.getElementById('joy'), K = document.getElementById('knob'); let pid = null;
   const mv = e => { const r = J.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy), R = r.width * 0.4; if (d > R) { dx *= R / d; dy *= R / d; } K.style.transform = `translate(${dx}px,${dy}px)`; st.joy = { x: dx / R, y: dy / R }; };
@@ -965,7 +973,7 @@ function update(dt) {
       if (t.z < TOWN.Z0 || t.z > TOWN.Z1) R.vz *= -1; if (t.x < TOWN.X0 || t.x > TOWN.X1) R.vx *= -1;
       for (const q of things) if (q.alive && q !== t && !R.hit.has(q) && Math.hypot(q.x - t.x, q.z - t.z) < q.r + t.r) { R.hit.add(q); damage(q, 30 + sp * 4, t, sp, true); R.vx *= 0.85; R.vz *= 0.85; if (q.alive && q.r >= 2.4) { R.vx *= -0.5; R.vz *= -0.5; } }
       for (const f of foes) if (Math.hypot(f.x - t.x, f.z - t.z) < f.r + t.r && sp > 5) hurtFoe(f, sp * 6);
-      if (boss && !R.boss && sp > 5 && Math.hypot(boss.x - t.x, boss.z - t.z) < boss.r + t.r) { R.boss = 1; hurtBoss(sp * 7); R.vx *= -0.5; R.vz *= -0.5; }
+      if (boss && !R.boss && sp > 5 && Math.hypot(boss.x - t.x, boss.z - t.z) < boss.r + t.r) { R.boss = 1; hurtBoss(sp * 5); R.vx *= -0.5; R.vz *= -0.5; }
       if (sp < 1.5) t.roll = null; }
     if (t.burn > 0) { t.burnT += dt; const L = st.pwl.fire || 1, ice = ['ice', 'snow'].includes(MAT[t.k]), H = HGT[t.k] || 4; t.hp -= (22 + 12 * L) * dt * (ice ? 2.2 : 1) * (t.fin ? 0.4 : 1);
       const nf = BIG.includes(t.k) ? 3 : 1; for (let k = 0; k < nf; k++) if (Math.random() < 0.7) flame(t.x + (Math.random() - .5) * (t.w || t.r * 1.6) * 0.8, Math.random() * H * 0.9, t.z + 0.6, 0.45 + Math.random() * 0.5 + (BIG.includes(t.k) ? 0.35 : 0), 6 + H * 0.4, 0.5);
@@ -985,7 +993,7 @@ function update(dt) {
   for (let i = blasts.length - 1; i >= 0; i--) { blasts[i].t += dt; if (blasts[i].t > 0.6) blasts.splice(i, 1); }
   for (let i = zaps.length - 1; i >= 0; i--) { zaps[i].t -= dt; if (zaps[i].t <= 0) zaps.splice(i, 1); }
   updateFoes(dt); if (!boss) updateSanta(dt, B, br); updateBombs(dt, B, br); updateBoss(dt);
-  if (boss && !boss.dead) { const bh = (BB) => { if (Math.hypot(boss.x - BB.x, boss.z - BB.z) < br + boss.r && BB.y - br < boss.h && !(boss.hitT > 0) && v > 6) { if (st.pwl.fire) boss.burn = 4; hurtBoss(v * mass * 1.3, BB); st.shake = 0.5; SFX.smash(0.7); if (st.pwl.lightning && !(st.zapCD > 0)) zap(BB, st.pwl.lightning); } }; bh(B); if (st.ball2) bh(st.ball2); }
+  if (boss && !boss.dead) { const bh = (BB) => { if (Math.hypot(boss.x - BB.x, boss.z - BB.z) < br + boss.r && BB.y - br < boss.h && !(boss.hitT > 0) && v > 6) { if (st.pwl.fire) boss.burn = 4; hurtBoss(v * mass * 0.95, BB); addRage(3); st.shake = 0.5; SFX.smash(0.7); if (st.pwl.lightning && !(st.zapCD > 0)) zap(BB, st.pwl.lightning); } }; bh(B); if (st.ball2) bh(st.ball2); }
   if (st.faceT > 0) { st.faceT -= dt; if (st.faceT <= 0) st.face = 'happy'; }
   if (st.msgT > 0) st.msgT -= dt;
   for (let i = pops.length - 1; i >= 0; i--) { pops[i].t -= dt; pops[i].y += dt * 4; if (pops[i].t <= 0) pops.splice(i, 1); }
@@ -997,7 +1005,7 @@ function breakIt(t, B, v, chain) { if (!t.alive) return; t.alive = false; t.burn
   const n = t.fin ? 90 : BIG.includes(t.k) ? 46 : 14; for (let k = 0; k < n; k++) debris.push(chunk(t, B, v, 1));
   if (BIG.includes(t.k)) { for (let k = 0; k < 10; k++) { const d2 = chunk(t, B, v * 1.2, 2.6); d2.vy += 6; d2.w *= 0.5; debris.push(d2); } dust(t.x, t.z, 12, HGT[t.k] || 6); }
   st.combo++; st.comboT = 2.4; if (chain) st.chainN++;
-  const val = Math.round(t.value * (1 + Math.floor(st.combo / 4) * 0.5) * (st.rageT > 0 ? 2 : 1) * (1 + 0.5 * (st.pwl.coins || 0)) * (chain ? 1.25 : 1)); addCoins(val); st.rage = Math.min(100, st.rage + (st.rageT > 0 ? 0 : 7 * (1 + 0.3 * S.up.rage)));
+  const val = Math.round(t.value * (1 + Math.floor(st.combo / 4) * 0.5) * (st.rageT > 0 ? 2 : 1) * (1 + 0.5 * (st.pwl.coins || 0)) * (chain ? 1.25 : 1)); addCoins(val); addRage(BIG.includes(t.k) ? 2.2 : 1.2);
   pops.push(popOf(t.x, (HGT[t.k] || 6), t.z, '+' + val, t.fin || val >= 200, chain ? '#ff9b3b' : undefined)); SFX.smash(t.fin ? 1.4 : 0.9); SFX.hit(MAT[t.k], 1.1); setTimeout(() => SFX.coin(), 120); coinBurst(t.x, (HGT[t.k] || 6) * 0.6, t.z, Math.min(12, 2 + Math.floor(val / 60)));
   if (BIG.includes(t.k) && !t.fly) { const tdx = t.fin ? 0 : topple(t, B); crumble(t, tdx); if (!t.fin && Math.random() < 0.35) pops.push(popOf(t.x, (HGT[t.k] || 6) + 2, t.z, 'TIMBER!', false, '#7bff9a')); if (!t.fin) setTimeout(SFX.timber, 150); }
   if (t.pw) powerUp(t.pw, t);
@@ -1008,6 +1016,7 @@ function breakIt(t, B, v, chain) { if (!t.alive) return; t.alive = false; t.burn
   if (st.combo > 0 && st.combo % 6 === 0) { fireworkShow(Math.min(6, st.combo / 6 + 1)); flash((st.chainN >= 3 ? 'CHAIN REACTION x' : 'x') + st.combo + '!', 1.2); }
   setFace('happy'); st.shake = Math.max(st.shake, t.fin ? 1.2 : 0.5); if (st.combo >= 3 && !(st.msgT > 0.6)) flash(['SMASH!', 'CRUNCH!', 'KABOOM!', 'WRECKED!', 'DEMOLISHED!'][Math.floor(Math.random() * 5)], 0.9);
   if (t.fin) { st.lmDone = true; st.time += 20; flash(t.title + ' WRECKED! +20s', 2.4); fireworkShow(10); } }
+function addRage(n) { if (st.rageT > 0 || st.mode !== 'play') return; st.rage = Math.min(100, st.rage + n * (1 + 0.3 * S.up.rage)); }
 function crackGlass(dmg) { if (st.mode !== 'play') return; st.lastHit = st.t; st.glass = Math.max(0, st.glass - dmg); st.cracks.push({ x: (Math.random() - 0.5) * 1.6, y: (Math.random() - 0.5) * 1.2, s: 0.6 + dmg / 12, seed: Math.random() * 6 }); SFX.glass(); setFace('scared'); st.shake = 0.6; setTimeout(() => SFX.gremlin('growl'), 150);
   if (st.glass <= 0) { SFX.shatter(); endRun(true); } }
 function updateSanta(dt, B, br) {
@@ -1027,10 +1036,10 @@ function updateSanta(dt, B, br) {
   if (st.santaHitT > 0) st.santaHitT -= dt; else st.santaHitT = 0;
 }
 function updateBombs(dt, B, br) { for (let i = bombs.length - 1; i >= 0; i--) { const b = bombs[i]; b.vy -= 18 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.rot += dt * 5;
-    if (Math.hypot(b.x - B.x, b.y - B.y, b.z - B.z) < br + 1 + (b.rad || 0)) { bombs.splice(i, 1); SFX.swat(); if (b.boss) { hurtBoss(45); flash('RETURN TO SENDER!', 0.8); } else if (!b.foe) hurtSanta(8, 'SWATTED!'); else flash('SWATTED!', 0.6); addCoins(b.foe ? 15 : 40); for (let k = 0; k < 6; k++) debris.push({ x: b.x, y: b.y, z: b.z, vx: (Math.random() - .5) * 14, vy: 4 + Math.random() * 8, vz: 0, col: b.kind === 'brick' ? '#b5452b' : b.kind === 'cork' ? '#8a5a2a' : b.col, s: 0.4, rot: 0, w: 9, life: 1.5 }); continue; }
+    if (Math.hypot(b.x - B.x, b.y - B.y, b.z - B.z) < br + 1 + (b.rad || 0)) { bombs.splice(i, 1); SFX.swat(); addRage(5); if (b.boss) { hurtBoss(32); flash('RETURN TO SENDER!', 0.8); } else if (!b.foe) hurtSanta(8, 'SWATTED!'); else flash('SWATTED!', 0.6); addCoins(b.foe ? 15 : 40); for (let k = 0; k < 6; k++) debris.push({ x: b.x, y: b.y, z: b.z, vx: (Math.random() - .5) * 14, vy: 4 + Math.random() * 8, vz: 0, col: b.kind === 'brick' ? '#b5452b' : b.kind === 'cork' ? '#8a5a2a' : b.col, s: 0.4, rot: 0, w: 9, life: 1.5 }); continue; }
     if (Math.abs(b.x - st.x) < 3 + (b.rad || 0) && Math.abs(b.z - st.z) < 3 + (b.rad || 0) && b.y < 7.4 + (b.rad || 0) && b.y > 3.5) { bombs.splice(i, 1); crackGlass(b.dmg); if (b.kind === 'snow') for (let k = 0; k < 8; k++) debris.push({ x: b.x, y: b.y, z: b.z, vx: (Math.random() - .5) * 10, vy: 2 + Math.random() * 6, vz: 3, col: '#fff', s: 0.35, rot: 0, w: 5, life: 0.8 }); continue; }
     if (b.y < 0.4) { bombs.splice(i, 1); for (let k = 0; k < 6; k++) debris.push({ x: b.x, y: 0.5, z: b.z, vx: (Math.random() - .5) * 8, vy: 4 + Math.random() * 5, vz: 0, col: b.kind === 'brick' ? '#b5452b' : b.kind === 'snow' ? '#fff' : b.col, s: 0.35, rot: 0, w: 8, life: 1.2 }); } } }
-function hurtSanta(d, msg) { st.santaHp -= d; flash(msg, 0.9); setFace('happy'); if (st.santaHp <= 0) { const bon = st.mech ? 2500 : 800; addCoins(bon); flash((st.mech ? 'MECH SANTA DOWN! +' : 'SANTA KNOCKED OUT! +') + bon, 2.2); splatSanta(); st.santaKB = null; st.santaSpin = 0; fireworkShow(8); SFX.gremlin('laugh'); coinBurst(st.santaX, st.santaY, st.santaZ, 20); st.santaAway = st.mech ? 22 : 16; st.santaDir = 1; st.santaKO = true; bombs.length = 0; SFX.clear(); st.time += 10; } }
+function hurtSanta(d, msg) { addRage(6); st.santaHp -= d; flash(msg, 0.9); setFace('happy'); if (st.santaHp <= 0) { const bon = st.mech ? 2500 : 800; addCoins(bon); flash((st.mech ? 'MECH SANTA DOWN! +' : 'SANTA KNOCKED OUT! +') + bon, 2.2); splatSanta(); st.santaKB = null; st.santaSpin = 0; fireworkShow(8); SFX.gremlin('laugh'); coinBurst(st.santaX, st.santaY, st.santaZ, 20); st.santaAway = st.mech ? 22 : 16; st.santaDir = 1; st.santaKO = true; bombs.length = 0; SFX.clear(); st.time += 10; } }
 function endRun(lost) { if (st.mode !== 'play' && st.mode !== 'pick') return; zones.length = 0; const stars = (st.wreck >= 30 ? 1 : 0) + (st.lmDone ? 1 : 0) + (st.bossWon ? 1 : 0), bonus = 400 * (st.stage + 1) * stars; addCoins(bonus);
   S.stars[st.stage] = Math.max(S.stars[st.stage], stars); if (stars) fireworkShow(4 + stars * 3); S.best = Math.max(S.best, st.earned); save(); st.result = { stars, bonus, lost }; st.mode = lost ? 'lost' : 'clear'; st.free = null; setControls(false); playMusic(false); lost ? SFX.lose() : SFX.clear(); }
 
@@ -1227,7 +1236,7 @@ function drawResult() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800);
 
 // ---------- main loop ----------
 let last = performance.now();
-function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; btns = []; { const rb = document.getElementById('rbtn'); if (rb) { const ready = st.rage >= 100 && st.rageT <= 0, raging = st.rageT > 0, key = raging ? 'g' + Math.ceil(st.rageT) : ready ? 'r' : 'c' + Math.floor(st.rage / 5); if (rb._k !== key) { rb._k = key; rb.className = 'b' + (ready ? ' ready' : raging ? ' raging' : ''); rb.textContent = raging ? '😈 RAGING ' + Math.ceil(st.rageT) + 's' : ready ? 'RAGE! (R)' : 'RAGE ' + Math.floor(st.rage) + '%'; rb.style.setProperty('--p', (raging ? st.rageT / 8 * 100 : Math.min(100, st.rage)) + '%'); } } }
+function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; btns = []; { const rb = document.getElementById('rbtn'); if (rb) { const ready = st.rage >= 100 && st.rageT <= 0, raging = st.rageT > 0, key = raging ? 'g' + Math.ceil(st.rageT) : ready ? 'r' : 'c' + Math.floor(st.rage / 5); if (rb._k !== key) { rb._k = key; rb.className = 'b' + (ready ? ' ready' : raging ? ' raging' : ''); rb.querySelector('.lbl').textContent = raging ? '😈 RAGING ' + Math.ceil(st.rageT) + 's' : ready ? 'RAGE! (R)' : 'RAGE ' + Math.floor(st.rage) + '%'; rb.style.setProperty('--p', (raging ? st.rageT / 8 * 100 : Math.min(100, st.rage)) + '%'); } } }
   try {
   c.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); const w = W(), h = H();
   if (st.mode === 'play') update(dt); else if (st.mode === 'cut') bossIntro(dt); else { st.t += dt; if (whooshG) whooshG.gain.value = 0; }
