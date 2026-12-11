@@ -30,7 +30,7 @@ body.touch #rbtn{right:12px;bottom:126px;width:142px;height:34px;font-size:14px}
 <div class="b donly" id="help" style="border:0">WASD / arrows = drive · Q E = spin · mouse wheel = chain · R = rage · C = view</div>
 <div id="rot"><div style="font-size:64px">📱↻</div><div>Turn your phone sideways<br>to play!</div></div>
 <script>if (matchMedia('(pointer: coarse)').matches || (('ontouchstart' in window) && !matchMedia('(pointer: fine)').matches)) document.body.classList.add('touch');</script>
-<script>const VERSION = 'KW2D007';
+<script>const VERSION = 'KW2D014';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
