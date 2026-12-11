@@ -24,13 +24,13 @@ body.touch #rbtn{right:12px;bottom:126px;width:142px;height:34px;font-size:14px}
 #rot{position:fixed;inset:0;z-index:99;background:#0b1340;color:#ffd24a;font:900 26px "Arial Black",sans-serif;display:none;align-items:center;justify-content:center;text-align:center;flex-direction:column}
 @media (orientation:portrait){body.touch #rot{display:flex}}</style></head>
 <body>
-<button class="b" id="vbtn">👁 TOP-DOWN</button><button class="b" id="pbtn">⏸ MAP</button><button class="b" id="rbtn">🔥 RAGE! (R)</button>
+<button class="b" id="vbtn">👁 TOP-DOWN</button><button class="b" id="pbtn">⏸ MAP</button><button class="b" id="rbtn">🔥 RAGE! (R / click)</button>
 <button class="b" id="cu"><span class="donly">▲ CHAIN UP</span><span class="tonly">▲ CHAIN</span></button><button class="b" id="cd"><span class="donly">▼ CHAIN DOWN</span><span class="tonly">▼ CHAIN</span></button>
 <button class="b tonly" id="sl">⟲</button><button class="b tonly" id="sr">⟳</button><div class="b tonly" id="joy"><div id="knob"></div></div>
-<div class="b donly" id="help" style="border:0">WASD / arrows = drive · Q E = spin · mouse wheel = chain · R = rage · C = view</div>
+<div class="b donly" id="help" style="border:0">WASD = drive · MOUSE = swing (circle it!) · wheel = chain · R or click = rage · C = view</div>
 <div id="rot"><div style="font-size:64px">📱↻</div><div>Turn your phone sideways<br>to play!</div></div>
 <script>if (matchMedia('(pointer: coarse)').matches || (('ontouchstart' in window) && !matchMedia('(pointer: fine)').matches)) document.body.classList.add('touch');</script>
-<script>const VERSION = 'KW2D014';
+<script>const VERSION = 'KW2D015';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -840,7 +840,7 @@ document.getElementById('pbtn').onclick = () => { st.mode = 'map'; setControls(f
 function setControls(on) { document.querySelectorAll('.b').forEach(b => b.style.display = on ? '' : 'none'); if (!on) { st.joy = null; const K = document.getElementById('knob'); if (K) K.style.transform = ''; } }
 setControls(false);
 let btns = [];
-cv.addEventListener('pointerdown', e => { audio(); if (st.mode === 'cut' && st.cutT > 1) { endIntro(); return; } const x = e.clientX, y = e.clientY; for (const b of btns) if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h && !b.off) { SFX.click(); b.fn(); return; } });
+cv.addEventListener('pointerdown', e => { audio(); if (st.mode === 'cut' && st.cutT > 1) { endIntro(); return; } if (st.mode === 'play' && e.pointerType === 'mouse' && st.rage >= 100 && st.rageT <= 0) goRage(); const x = e.clientX, y = e.clientY; for (const b of btns) if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h && !b.off) { SFX.click(); b.fn(); return; } });
 
 // ---------- physics ----------
 const TIP_R = 10, TIP_Y = 10.5;
@@ -849,6 +849,14 @@ function ballR() { return 2.2 * curBall().size * (st.rageT > 0 ? 1.4 : 1) * (st.
 function ballMass() { return curBall().mass * Math.sqrt(st.grow) * (1 + 0.2 * S.up.heavy) * (st.rageT > 0 ? 2 : 1) * (st.pw.giant > 0 ? 1.5 : 1); }
 function attachedBall(extra = 0) { const lag = -st.omega * 0.12, a = st.theta + lag + extra, r = TIP_R + st.len * Math.sin(st.phi);
   return { x: st.x + Math.cos(a) * r, z: st.z + Math.sin(a) * r, y: Math.max(ballR(), TIP_Y - st.len * Math.cos(st.phi)) }; }
+// ---------- mouse swing (laptops): the cab follows the cursor; circle the mouse to whip the ball ----------
+cv.addEventListener('mousemove', e => { if (document.body.classList.contains('touch')) return; st.mx = e.clientX; st.my = e.clientY; if (st.mode === 'play') st.mouseMode = true; });
+cv.addEventListener('mouseleave', () => { st.mouseMode = false; });
+function aimAngle() { if (st.mx == null) return null; const w = W(), h = H(); let x, z;
+  if (st.view === 1) return st.theta + Math.atan((st.mx - w / 2) / (w * 0.55)) * 1.4;
+  if (st.view === 2) { const S2 = h / 52; x = st.x + (st.mx - w / 2) / S2; z = st.z + (st.my - h * 0.52) / S2; }
+  else { const S2 = h / 31, gy = h * 0.6, zr = clamp((st.my - gy) / (S2 * 0.42), -45, 30), sc = 1 + zr * 0.021; x = st.x + 2 + (st.mx - w / 2) / (S2 * sc); z = st.z + zr; }
+  const dx = x - st.x, dz = z - st.z; if (Math.hypot(dx, dz) < 1.2) return null; return Math.atan2(dz, dx); }
 function fling() { if (st.mode !== 'play') return; if (st.free) { st.free.ret = true; return; }
   const B = st.ball || attachedBall(), v = st.bv || { x: 0, y: 0, z: 0 }, sp = Math.hypot(v.x, v.z);
   const k = sp < 8 ? 0 : 1.15, hx = Math.cos(st.theta), hz = Math.sin(st.theta);
@@ -878,7 +886,10 @@ function update(dt) {
   // spin the cab (momentum, full 360s)
   const spin = (keys['e'] || keys['x'] ? 1 : 0) - (keys['q'] || keys['z'] ? 1 : 0); st.spinIn = spin;
   const sup = st.pw.spin > 0, maxW = 2.3 + 0.3 * S.up.spin + (rage ? 0.8 : 0) + (sup ? 1.6 : 0), acc = (2.4 + 0.4 * S.up.spin) * (sup ? 2 : 1);
-  if (spin) st.omega = clamp(st.omega + spin * acc * dt, -maxW, maxW); else st.omega *= Math.pow(0.45, dt);
+  if (spin) st.mouseMode = false;
+  const aim = st.mouseMode && !spin ? aimAngle() : null;
+  if (aim !== null) { const d = ((aim - st.theta + Math.PI) % TAU + TAU) % TAU - Math.PI, wT = clamp(d * 7, -maxW, maxW); st.omega += (wT - st.omega) * Math.min(1, 9 * dt); }
+  else if (spin) st.omega = clamp(st.omega + spin * acc * dt, -maxW, maxW); else st.omega *= Math.pow(0.45, dt);
   st.theta += st.omega * dt;
   if (keys['cu']) st.chainAdj -= 7 * dt; if (keys['cd']) st.chainAdj += 7 * dt; st.chainAdj = clamp(st.chainAdj, -6, 4);
   st.len = Math.max(3, 9 + 1.5 * S.up.chain + 2.5 * (st.pwl.reach || 0) + st.chainAdj); if (st.zapCD > 0) st.zapCD -= dt; if (st.flashW > 0) st.flashW -= dt;
@@ -1167,7 +1178,7 @@ function drawResult() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800);
 
 // ---------- main loop ----------
 let last = performance.now();
-function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; btns = []; { const rb = document.getElementById('rbtn'); if (rb) rb.style.visibility = st.rage >= 100 && st.rageT <= 0 ? 'visible' : 'hidden'; }
+function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; btns = []; { const rb = document.getElementById('rbtn'); if (rb) rb.style.visibility = st.rage >= 100 && st.rageT <= 0 ? 'visible' : 'hidden'; cv.style.cursor = st.mode === 'play' ? 'crosshair' : 'default'; }
   try {
   c.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); const w = W(), h = H();
   if (st.mode === 'play') update(dt); else if (st.mode === 'cut') bossIntro(dt); else { st.t += dt; if (whooshG) whooshG.gain.value = 0; }
