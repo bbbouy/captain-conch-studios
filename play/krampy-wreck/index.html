@@ -5,32 +5,34 @@ canvas{display:block}
 .b{position:fixed;z-index:5;border:2px solid rgba(255,210,74,.85);border-radius:14px;background:rgba(26,16,40,.55);color:#fff;font:900 16px "Arial Black",Impact,sans-serif;cursor:pointer;touch-action:none;padding:0;-webkit-tap-highlight-color:transparent}
 .b:active{background:rgba(255,210,74,.45)}
 body:not(.touch) .tonly{display:none!important} body.touch .donly{display:none!important}
-/* laptop: keyboard + mouse, only small corner buttons */
 #vbtn{right:12px;top:118px;height:34px;padding:0 10px;font-size:13px;background:rgba(42,123,255,.75)}
 #pbtn{right:12px;top:158px;height:32px;padding:0 10px;font-size:12px}
-#cu{right:136px;bottom:12px;width:118px;height:36px;font-size:12px;white-space:nowrap}#cd{right:12px;bottom:12px;width:118px;height:36px;font-size:12px;white-space:nowrap}
-#rbtn{right:12px;bottom:56px;width:242px;height:36px;font-size:15px;background:rgba(216,30,51,.85);animation:pulse .6s infinite alternate}
-@keyframes pulse{to{transform:scale(1.05)}}
 #help{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;color:#fff;font:700 12px Arial;background:rgba(0,0,0,.4);padding:4px 10px;border-radius:10px;z-index:4;pointer-events:none;white-space:nowrap}
-/* phone: joystick bottom-left, spin bottom-right, tiny chain buttons, rage only when ready */
-body.touch #vbtn{top:auto;bottom:auto;right:10px;top:74px;height:30px;font-size:11px;padding:0 8px}
+body.touch #vbtn{right:10px;top:74px;height:30px;font-size:11px;padding:0 8px}
 body.touch #pbtn{right:10px;top:108px;height:28px;font-size:11px;padding:0 8px}
-body.touch #sl{right:88px;bottom:12px;width:66px;height:66px;border-radius:50%;font-size:28px;background:rgba(122,59,208,.6)}
-body.touch #sr{right:12px;bottom:12px;width:66px;height:66px;border-radius:50%;font-size:28px;background:rgba(122,59,208,.6)}
-body.touch #cu{right:88px;bottom:86px;width:66px;height:32px;font-size:10px}body.touch #cd{right:12px;bottom:86px;width:66px;height:32px;font-size:10px}
-body.touch #rbtn{right:12px;bottom:126px;width:142px;height:34px;font-size:14px}
+/* same buttons on laptop and phone (phone also gets the joystick) */
+#sl{right:88px;bottom:12px;width:66px;height:66px;border-radius:50%;font-size:28px;background:rgba(122,59,208,.6)}
+#sr{right:12px;bottom:12px;width:66px;height:66px;border-radius:50%;font-size:28px;background:rgba(122,59,208,.6)}
+#cu{right:88px;bottom:86px;width:66px;height:32px;font-size:13px}#cd{right:12px;bottom:86px;width:66px;height:32px;font-size:13px}
+#rbtn{right:12px;bottom:128px;width:142px;height:40px;font-size:14px;color:#ddd;border-color:rgba(255,120,80,.6);overflow:visible;background:linear-gradient(90deg,rgba(216,30,51,.75) var(--p,0%),rgba(40,20,40,.6) var(--p,0%))}
+#rbtn.ready{color:#fff;border-color:#ffe08a;font-size:16px;background:radial-gradient(circle at 50% 130%,#ffe066,#ff6a10 45%,#c0001e 85%);animation:fire .32s infinite alternate}
+#rbtn.ready::before,#rbtn.ready::after{content:'🔥';position:absolute;top:-24px;font-size:24px;animation:flick .25s infinite alternate}
+#rbtn.ready::before{left:-6px}#rbtn.ready::after{right:-6px;animation-delay:.12s}
+#rbtn.raging{color:#fff;background:linear-gradient(90deg,#ff2a2a var(--p,0%),rgba(80,10,20,.7) var(--p,0%));animation:fire .5s infinite alternate}
+@keyframes fire{0%{box-shadow:0 0 10px 3px #ff3b1c,0 -4px 16px 5px rgba(255,140,0,.7);transform:scale(1)}100%{box-shadow:0 0 22px 9px #ff2a00,0 -12px 30px 12px rgba(255,200,0,.85);transform:scale(1.08)}}
+@keyframes flick{0%{transform:translateY(0) scale(1) rotate(-8deg)}100%{transform:translateY(-6px) scale(1.25) rotate(8deg)}}
 #joy{position:fixed;left:14px;bottom:14px;width:124px;height:124px;border-radius:50%;background:rgba(26,16,40,.35);border:2px solid rgba(255,210,74,.6);z-index:5;touch-action:none}
 #knob{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:rgba(255,210,74,.75);border:2px solid #fff;pointer-events:none}
 #rot{position:fixed;inset:0;z-index:99;background:#0b1340;color:#ffd24a;font:900 26px "Arial Black",sans-serif;display:none;align-items:center;justify-content:center;text-align:center;flex-direction:column}
 @media (orientation:portrait){body.touch #rot{display:flex}}</style></head>
 <body>
-<button class="b" id="vbtn">👁 TOP-DOWN</button><button class="b" id="pbtn">⏸ MAP</button><button class="b" id="rbtn">🔥 RAGE! (R / click)</button>
-<button class="b" id="cu"><span class="donly">▲ CHAIN UP</span><span class="tonly">▲ CHAIN</span></button><button class="b" id="cd"><span class="donly">▼ CHAIN DOWN</span><span class="tonly">▼ CHAIN</span></button>
-<button class="b tonly" id="sl">⟲</button><button class="b tonly" id="sr">⟳</button><div class="b tonly" id="joy"><div id="knob"></div></div>
-<div class="b donly" id="help" style="border:0">WASD = drive · MOUSE = swing (circle it!) · wheel = chain · R or click = rage · C = view</div>
+<button class="b" id="vbtn">👁 TOP-DOWN</button><button class="b" id="pbtn">⏸ MAP</button><button class="b" id="rbtn">RAGE 0%</button>
+<button class="b" id="cu">▲ UP</button><button class="b" id="cd">▼ DOWN</button>
+<button class="b" id="sl">⟲</button><button class="b" id="sr">⟳</button><div class="b tonly" id="joy"><div id="knob"></div></div>
+<div class="b donly" id="help" style="border:0">WASD = drive · Q E = spin · mouse wheel = chain up/down · R = rage · C = view</div>
 <div id="rot"><div style="font-size:64px">📱↻</div><div>Turn your phone sideways<br>to play!</div></div>
 <script>if (matchMedia('(pointer: coarse)').matches || (('ontouchstart' in window) && !matchMedia('(pointer: fine)').matches)) document.body.classList.add('touch');</script>
-<script>const VERSION = 'KW2D016';
+<script>const VERSION = 'KW2D017';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -841,7 +843,7 @@ tap('pbtn', () => { st.mode = 'map'; setControls(false); playMusic(false); });
 function setControls(on) { document.querySelectorAll('.b').forEach(b => b.style.display = on ? '' : 'none'); if (!on) { st.joy = null; const K = document.getElementById('knob'); if (K) K.style.transform = ''; } }
 setControls(false);
 let btns = [];
-cv.addEventListener('pointerdown', e => { audio(); if (st.mode === 'cut' && st.cutT > 1) { endIntro(); return; } if (st.mode === 'play' && e.pointerType === 'mouse' && st.rage >= 100 && st.rageT <= 0) goRage(); const x = e.clientX, y = e.clientY; for (const b of btns) if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h && !b.off) { SFX.click(); b.fn(); return; } });
+cv.addEventListener('pointerdown', e => { audio(); if (st.mode === 'cut' && st.cutT > 1) { endIntro(); return; } const x = e.clientX, y = e.clientY; for (const b of btns) if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h && !b.off) { SFX.click(); b.fn(); return; } });
 
 // ---------- physics ----------
 const TIP_R = 10, TIP_Y = 10.5;
@@ -851,7 +853,7 @@ function ballMass() { return curBall().mass * Math.sqrt(st.grow) * (1 + 0.2 * S.
 function attachedBall(extra = 0) { const lag = -st.omega * 0.12, a = st.theta + lag + extra, r = TIP_R + st.len * Math.sin(st.phi);
   return { x: st.x + Math.cos(a) * r, z: st.z + Math.sin(a) * r, y: Math.max(ballR(), TIP_Y - st.len * Math.cos(st.phi)) }; }
 // ---------- mouse swing (laptops): the cab follows the cursor; circle the mouse to whip the ball ----------
-cv.addEventListener('mousemove', e => { if (document.body.classList.contains('touch')) return; st.mx = e.clientX; st.my = e.clientY; if (st.mode === 'play') st.mouseMode = true; });
+// (mouse swing removed in 017 — scroll wheel still sets the chain)
 cv.addEventListener('mouseleave', () => { st.mouseMode = false; });
 function aimAngle() { if (st.mx == null) return null; const w = W(), h = H(); let x, z;
   if (st.view === 1) return st.theta + Math.atan((st.mx - w / 2) / (w * 0.55)) * 1.4;
@@ -892,7 +894,7 @@ function update(dt) {
   if (aim !== null) { const d = ((aim - st.theta + Math.PI) % TAU + TAU) % TAU - Math.PI, wT = clamp(d * 7, -maxW, maxW); st.omega += (wT - st.omega) * Math.min(1, 9 * dt); }
   else if (spin) st.omega = clamp(st.omega + spin * acc * dt, -maxW, maxW); else st.omega *= Math.pow(0.45, dt);
   st.theta += st.omega * dt;
-  if (keys['cu']) st.chainAdj -= 7 * dt; if (keys['cd']) st.chainAdj += 7 * dt; st.chainAdj = clamp(st.chainAdj, -6, 4);
+  if (keys['cu']) { st.chainAdj -= 7 * dt; st.chainShow = 1.2; } if (keys['cd']) { st.chainAdj += 7 * dt; st.chainShow = 1.2; } st.chainAdj = clamp(st.chainAdj, -6, 4);
   st.len = Math.max(3, 9 + 1.5 * S.up.chain + 2.5 * (st.pwl.reach || 0) + st.chainAdj); if (st.zapCD > 0) st.zapCD -= dt; if (st.flashW > 0) st.flashW -= dt;
   const phiT = clamp(0.06 + 0.18 * st.omega * st.omega, 0, 1.1); st.phi += (phiT - st.phi) * Math.min(1, 2.5 * dt);
   // the ball: on the chain, or flung free
@@ -1105,12 +1107,10 @@ function hud(dt) { const w = W(), h = H(), k = Math.min(w / 1500, h / 850, 1) * 
   // face-cam
   const TCH = document.body.classList.contains('touch'), fs = 62 * k * (TCH ? 0.62 : 1), fx = TCH ? w / 2 : 16 + fs, fy = h - (TCH ? 10 : 16) - fs; c.fillStyle = 'rgba(26,16,40,.85)'; rr(fx - fs, fy - fs, fs * 2, fs * 2, 18); c.fill(); c.strokeStyle = '#ffd24a'; c.lineWidth = 4; c.stroke(); face(fx, fy + 6, st.face, fs * 0.6); txt('KRAMPY', fx, fy - fs - 13, 15 * k, '#ffd24a');
   // coins, rage, glass, combo
-  c.fillStyle = 'rgba(10,8,30,.65)'; rr(14, 14, 240 * k, 48 * k, 24 * k); c.fill(); c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(14 + 25 * k, 14 + 24 * k, 15 * k, 0, TAU); c.fill(); txt(st.coins.toLocaleString(), 14 + 48 * k, 14 + 25 * k, 24 * k * (1 + Math.max(0, st.coinBump) * 1.2), '#fff', 'left');
-  const bar = (y, v, c1, c2, label) => { c.fillStyle = 'rgba(0,0,0,.55)'; rr(14, y, 240 * k, 26 * k, 13 * k); c.fill(); const g = c.createLinearGradient(14, 0, 254 * k, 0); g.addColorStop(0, c1); g.addColorStop(1, c2); c.fillStyle = g; rr(16, y + 2, Math.max(6, 236 * k * v), 22 * k, 11 * k); c.fill(); txt(label, 14 + 120 * k, y + 13 * k, 14 * k, '#fff'); };
-  bar(70 * k, st.rageT > 0 ? st.rageT / 8 : st.rage / 100, '#ffb21c', '#ff2a2a', st.rageT > 0 ? 'RAGE MODE!' : st.rage >= 100 ? 'RAGE READY! (R)' : 'RAGE ' + Math.round(st.rage) + '%');
-  bar(102 * k, st.glass / st.glassMax, '#3bff7a', '#2ab0ff', 'GLASS ' + Math.round(100 * st.glass / st.glassMax) + '%');
-  { if (st.chainShow > 0) st.chainShow -= dt; const cl = (st.chainAdj + 6) / 10, mx0 = TCH ? 22 : w - 250, mw = TCH ? 108 : 118, my = TCH ? h - 160 : h - 112; c.fillStyle = 'rgba(10,8,30,.65)'; rr(mx0 - 8, my - 22, mw + 16, 34, 12); c.fill(); c.fillStyle = '#5a6a8a'; rr(mx0, my, mw, 6, 3); c.fill(); c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(mx0 + mw * cl, my + 3, 8, 0, TAU); c.fill(); c.strokeStyle = OUT; c.lineWidth = 2; c.stroke(); txt('CHAIN  short ◂ ▸ long', mx0 + mw / 2, my - 10, 10, st.chainShow > 0 ? '#ffd24a' : '#fff'); }
-  if (st.combo >= 2) txt('x' + st.combo + (st.chainN >= 3 ? ' CHAIN!' : ' COMBO'), 14 + 120 * k, 150 * k, (28 + Math.min(14, st.chainN)) * k, st.chainN >= 3 ? '#ff9b3b' : '#ff6bd6');
+  c.fillStyle = 'rgba(10,8,30,.65)'; rr(12, 10, 150 * k, 34 * k, 17 * k); c.fill(); c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(12 + 18 * k, 10 + 17 * k, 11 * k, 0, TAU); c.fill(); txt(st.coins.toLocaleString(), 12 + 34 * k, 10 + 18 * k, 18 * k * (1 + Math.max(0, st.coinBump) * 1.2), '#fff', 'left');
+  { const gx = 12 + 158 * k, gw = 190 * k, gv = st.glass / st.glassMax; c.fillStyle = 'rgba(0,0,0,.55)'; rr(gx, 14, gw, 26 * k, 13 * k); c.fill(); const g = c.createLinearGradient(gx, 0, gx + gw, 0); g.addColorStop(0, gv < 0.3 ? '#ff3b3b' : '#3bff7a'); g.addColorStop(1, gv < 0.3 ? '#ff8a1c' : '#2ab0ff'); c.fillStyle = g; rr(gx + 2, 16, Math.max(6, (gw - 4) * gv), 22 * k, 11 * k); c.fill(); txt('🛡 GLASS ' + Math.round(100 * gv) + '%', gx + gw / 2, 14 + 13 * k, 13 * k, '#fff'); }
+  if (st.chainShow > 0) { st.chainShow -= dt; const cl = (st.chainAdj + 6) / 10, mx0 = w / 2 - 70, mw = 140, my = h * 0.68; c.globalAlpha = Math.min(1, st.chainShow * 3); c.fillStyle = 'rgba(10,8,30,.65)'; rr(mx0 - 8, my - 22, mw + 16, 34, 12); c.fill(); c.fillStyle = '#5a6a8a'; rr(mx0, my, mw, 6, 3); c.fill(); c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(mx0 + mw * cl, my + 3, 8, 0, TAU); c.fill(); c.strokeStyle = OUT; c.lineWidth = 2; c.stroke(); txt('CHAIN ' + (st.chainAdj < -3 ? 'UP HIGH' : st.chainAdj > 2 ? 'DOWN LOW' : ''), mx0 + mw / 2, my - 10, 11, '#ffd24a'); c.globalAlpha = 1; }
+  if (st.combo >= 2) txt('x' + st.combo + (st.chainN >= 3 ? ' CHAIN!' : ' COMBO'), 14 + 110 * k, 70 * k, (28 + Math.min(14, st.chainN)) * k, st.chainN >= 3 ? '#ff9b3b' : '#ff6bd6');
   // timer + goals
   const tm = Math.ceil(st.time), lowT = st.time < 45 && !boss; if (boss) txt('⏸ BOSS FIGHT', w / 2, 34 * k, 34 * k, '#ff5a5a'); else txt(Math.floor(tm / 60) + ':' + String(tm % 60).padStart(2, '0'), w / 2, 34 * k, (40 + (lowT ? Math.sin(st.t * 10) * 4 : 0)) * k, lowT ? '#ff8a5a' : '#fff'); if (!boss && st.time < 45) txt('BOSS IN ' + Math.ceil(st.time - 30) + 's', w / 2, 122 * k, 15 * k, '#ff8a8a'); bossHud(w, k);
   txt(STAGES[st.stage].name + ' · wrecked ' + st.wreck + '%', w / 2, 70 * k, 17 * k, '#fff');
@@ -1122,7 +1122,7 @@ function hud(dt) { const w = W(), h = H(), k = Math.min(w / 1500, h / 850, 1) * 
   if (landmark && landmark.alive && (V3() || V2())) { const p = P(landmark.x, 8, landmark.z); if (p.sx < 0 || p.sx > w || p.sy < 0 || p.sy > h) { const ax = clamp(p.sx, 60, w - 60), ay = clamp(p.sy, 250, h - 120 * k), an = Math.atan2(p.sy - ay, p.sx - ax);
       c.save(); c.translate(ax, ay); c.rotate(an); c.fillStyle = '#ffd24a'; c.strokeStyle = OUT; c.lineWidth = 3; c.beginPath(); c.moveTo(26, 0); c.lineTo(-10, -16); c.lineTo(-10, 16); c.closePath(); c.fill(); c.stroke(); c.restore(); txt('LANDMARK', ax, ay + 28, 12 * k + 4, '#ffd24a'); } }
   for (const p of pops) drawPop(p, k); drawFlyCoins(dt, k);
-  let py = 184 * k; { let px = 14; for (const p of PICKS) if (st.pwl && st.pwl[p.id] && p.id !== 'time' && p.id !== 'glass') { c.fillStyle = 'rgba(10,8,30,.7)'; rr(px, py, 46 * k, 46 * k, 10); c.fill(); c.strokeStyle = p.col; c.lineWidth = 2; c.stroke(); txt(p.icon, px + 23 * k, py + 21 * k, 20 * k, '#fff'); if (p.max > 1) txt(String(st.pwl[p.id]), px + 38 * k, py + 38 * k, 12 * k, '#ffd24a'); px += 52 * k; } if (px > 14) py += 54 * k; }
+  let py = 96 * k; { let px = 14; for (const p of PICKS) if (st.pwl && st.pwl[p.id] && p.id !== 'time' && p.id !== 'glass') { c.fillStyle = 'rgba(10,8,30,.7)'; rr(px, py, 46 * k, 46 * k, 10); c.fill(); c.strokeStyle = p.col; c.lineWidth = 2; c.stroke(); txt(p.icon, px + 23 * k, py + 21 * k, 20 * k, '#fff'); if (p.max > 1) txt(String(st.pwl[p.id]), px + 38 * k, py + 38 * k, 12 * k, '#ffd24a'); px += 52 * k; } if (px > 14) py += 54 * k; }
   if (st.mode === 'play' && st.pickT < 6) txt('NEW POWER IN ' + Math.ceil(st.pickT) + '…', w / 2, (boss ? 172 : st.time < 45 ? 150 : 122) * k, 16 * k, '#7bff9a');
   for (const key of ['spin', 'giant', 'freeze']) if (st.pw[key] > 0) { const P0 = POWERS[key]; c.fillStyle = 'rgba(10,8,30,.7)'; rr(14, py, 240 * k, 30 * k, 15 * k); c.fill(); c.fillStyle = P0.col; rr(16, py + 2, 236 * k * st.pw[key] / P0.dur, 26 * k, 13 * k); c.fill(); txt(P0.name.replace('!', '') + ' ' + Math.ceil(st.pw[key]) + 's', 14 + 120 * k, py + 15 * k, 14 * k, '#fff'); py += 36 * k; }
   if (st.msgT > 0 && st.mode === 'play') { c.globalAlpha = Math.min(1, st.msgT * 2); txt(st.msg, w / 2, h * 0.27, 54 * k, '#ffd24a'); c.globalAlpha = 1; }
@@ -1179,7 +1179,7 @@ function drawResult() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800);
 
 // ---------- main loop ----------
 let last = performance.now();
-function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; btns = []; { const rb = document.getElementById('rbtn'); if (rb) rb.style.visibility = st.rage >= 100 && st.rageT <= 0 ? 'visible' : 'hidden'; cv.style.cursor = st.mode === 'play' ? 'crosshair' : 'default'; }
+function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; btns = []; { const rb = document.getElementById('rbtn'); if (rb) { const ready = st.rage >= 100 && st.rageT <= 0, raging = st.rageT > 0, key = raging ? 'g' + Math.ceil(st.rageT) : ready ? 'r' : 'c' + Math.floor(st.rage / 5); if (rb._k !== key) { rb._k = key; rb.className = 'b' + (ready ? ' ready' : raging ? ' raging' : ''); rb.textContent = raging ? '😈 RAGING ' + Math.ceil(st.rageT) + 's' : ready ? 'RAGE! (R)' : 'RAGE ' + Math.floor(st.rage) + '%'; rb.style.setProperty('--p', (raging ? st.rageT / 8 * 100 : Math.min(100, st.rage)) + '%'); } } }
   try {
   c.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); const w = W(), h = H();
   if (st.mode === 'play') update(dt); else if (st.mode === 'cut') bossIntro(dt); else { st.t += dt; if (whooshG) whooshG.gain.value = 0; }
