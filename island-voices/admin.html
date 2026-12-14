@@ -62,14 +62,17 @@ async function init() {
   if (!me) return $('#login').classList.remove('hidden');
   const { data: ok } = await sb.rpc('is_admin');
   if (!ok) return $('#denied').classList.remove('hidden');
-  $('#dash').classList.remove('hidden'); render();
+  if (ready) return;
+  ready = true;
+  $('#denied').classList.add('hidden'); $('#dash').classList.remove('hidden'); render();
 }
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const { error } = await sb.auth.signInWithOtp({ email: $('#aemail').value, options: { emailRedirectTo: location.origin + location.pathname } });
   e.target.innerHTML = error ? `<p class="callout red">${esc(error.message)}</p>` : '<p class="callout blue">Check your email for the sign-in link.</p>';
 });
-if (LIVE) sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_IN') location.reload(); });
+let ready = false;
+if (LIVE) sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && session && !ready) { $('#login').classList.add('hidden'); init(); } });
 $$('.admin-tabs button').forEach(b => b.onclick = () => { current = b.dataset.tab; $$('.admin-tabs button').forEach(x => x.classList.toggle('on', x === b)); render(); });
 
 async function signed(bucket, paths) {
