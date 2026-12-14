@@ -35,7 +35,7 @@
 </div></main>
 
 <script type="module">
-import { chrome, LIVE, sb, toast, $, $$, esc, ageFrom, pill } from './assets/app.js';
+import { chrome, LIVE, sb, toast, $, $$, esc, ageFrom, pill, CONFIG } from './assets/app.js';
 chrome();
 let me = null, current = 'age';
 const band = a => a < 18 ? 'under 18' : a < 25 ? '18-24' : a < 35 ? '25-34' : a < 45 ? '35-44' : a < 55 ? '45-54' : a < 65 ? '55-64' : '65+';
@@ -51,7 +51,7 @@ const DEMO = {
     { id: 'c1', prompt_text: 'The bus leaves from the station at a quarter past seven.', kind: 'read', duration_sec: 4.2, qc: { snr_db: 34.1, peak_db: -6.2 }, profiles: { speaker_code: 'IV-7F3A21C0', country: 'The Bahamas' } },
     { id: 'c2', prompt_text: 'Tell us about your favourite food, and how it\'s made.', kind: 'question', duration_sec: 41.8, qc: { snr_db: 27.5, peak_db: -4.9 }, profiles: { speaker_code: 'IV-02BD99E4', country: 'Jamaica' } }],
   speakers: [{ country: 'The Bahamas', speakers: 12, approved: 9, minutes: 214 }, { country: 'Jamaica', speakers: 6, approved: 4, minutes: 88 }, { country: 'Haiti', speakers: 3, approved: 2, minutes: 31 }],
-  batches: [{ id: 'b1', name: 'Pilot - Bahamian 5h', buyer: 'Sample buyer', total_minutes: 300, amount_received: null, speaker_pool: null, created_at: '2026-12-01' }],
+  batches: [{ id: 'b1', name: 'Pilot - Bahamian 5h', buyer: 'Sample buyer', total_minutes: 300, amount_received: null, speaker_total: null, created_at: '2026-12-01' }],
   requests: [{ id: 1, company: 'Example Speech Co.', name: 'A. Buyer', email: 'buyer@example.com', interest: 'Free 30-minute sample', accents: 'Bahamian, Jamaican', hours: 50, use_case: 'ASR testing', created_at: '2026-12-09' }]
 };
 
@@ -173,10 +173,21 @@ async function renderBatches(T) {
     <form id="bf"><div class="row"><div class="field"><label>Batch name</label><input id="bn" type="text" required placeholder="e.g. Bahamian read speech 10h - Dec 2026"></div><div class="field"><label>Buyer</label><input id="bb" type="text" placeholder="Company name"></div></div>
     <div class="row"><div class="field"><label>Country</label><select id="bc"><option value="">All countries</option><option>The Bahamas</option><option>Jamaica</option><option>Haiti</option><option>Trinidad and Tobago</option><option>Barbados</option><option>Turks and Caicos Islands</option><option>Guyana</option><option>Other Caribbean</option></select></div><div class="field"><label>Max minutes (blank = all available)</label><input id="bm" type="number" min="1"></div></div>
     <label class="tick"><input type="checkbox" id="bs"> Include recordings already sold before (licensing them again, non-exclusive)</label>
-    <button class="btn teal">Create batch</button></form></div>
+    <button class="btn teal">Create batch</button></form>
+    <p class="small" style="margin-top:14px">Clean-up: <button class="btn small ghost" id="purge" type="button">Delete unsold recordings older than ${CONFIG.DELETE_UNSOLD_MONTHS || 12} months</button></p></div>
     ${rows.map(b => `<div class="item" data-id="${b.id}"><div class="top"><div class="grow"><b>${esc(b.name)}</b> · ${esc(b.buyer || '')}<br><span class="small">${Number(b.total_minutes || 0).toFixed(0)} min · created ${new Date(b.created_at).toLocaleDateString()}</span></div>
-      ${b.amount_received != null ? `<span class="status-pill st-ok">Paid ${money(b.amount_received)} · speakers ${money(b.speaker_pool)}</span>` : '<span class="status-pill st-wait">Waiting for buyer payment</span>'}</div>
+      ${b.amount_received != null ? `<span class="status-pill st-ok">Buyer paid ${money(b.amount_received)} · speakers ${money(b.speaker_total)} at ${money(b.speaker_rate)}/h</span>` : '<span class="status-pill st-wait">Waiting for buyer payment</span>'}</div>
       <div class="rec-controls" style="justify-content:flex-start"><button class="btn small ghost" data-act="manifest">Download delivery list (CSV)</button><button class="btn small gold" data-act="pay">Buyer paid: enter amount</button><button class="btn small ghost" data-act="payouts">Speaker payouts</button></div><div class="pp"></div></div>`).join('')}`;
+  $('#purge').onclick = async () => {
+    if (!LIVE) return toast('Preview mode: nothing to delete.');
+    if (!confirm('Delete every unsold recording older than 12 months? Speakers are not paid for these. This cannot be undone.')) return;
+    const cutoff = new Date(); cutoff.setMonth(cutoff.getMonth() - (CONFIG.DELETE_UNSOLD_MONTHS || 12));
+    const { data: old } = await sb.from('recordings').select('id,file_path').eq('sold', false).lt('created_at', cutoff.toISOString()).limit(1000);
+    if (!old?.length) return toast('Nothing to delete.');
+    await sb.storage.from('recordings').remove(old.map(r => r.file_path));
+    await sb.from('recordings').delete().in('id', old.map(r => r.id));
+    toast(`Deleted ${old.length} unsold recordings.`); render();
+  };
   $('#bf').onsubmit = async e => {
     e.preventDefault(); if (!LIVE) return toast('Preview mode: batches are made once the site is live.');
     const { error } = await sb.rpc('create_batch', { p_name: $('#bn').value, p_buyer: $('#bb').value, p_country: $('#bc').value || null, p_include_sold: $('#bs').checked, p_max_minutes: Number($('#bm').value) || null });
@@ -186,10 +197,12 @@ async function renderBatches(T) {
     const it = btn.closest('.item'), id = it.dataset.id, act = btn.dataset.act;
     if (!LIVE) return toast('Preview mode: this works once the site is live.');
     if (act === 'pay') {
-      const amt = prompt('How much did Island Voices actually receive for this batch, after bank and transfer fees? (US$)');
+      const amt = prompt('How much did the buyer pay Island Voices for this batch, after fees? (US$, private: speakers never see this)');
       if (!amt || isNaN(+amt)) return;
-      const { error } = await sb.rpc('record_payment', { p_batch: id, p_amount: +amt });
-      if (error) return toast(error.message); toast('Payment recorded. Speaker shares worked out.'); return render();
+      const rate = prompt('Speaker rate for this batch, US$ per accepted hour (6 to 8):', String(CONFIG.SPEAKER_RATE));
+      if (!rate || isNaN(+rate)) return;
+      const { error } = await sb.rpc('record_payment', { p_batch: id, p_amount: +amt, p_rate: +rate });
+      if (error) return toast(error.message); toast('Payment recorded. Each speaker\'s pay is worked out.'); return render();
     }
     if (act === 'payouts') {
       const { data } = await sb.from('payouts').select('id,accepted_minutes,amount,paid_at,profiles(full_name,phone,payout_method,payout_details)').eq('batch_id', id);

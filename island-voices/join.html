@@ -63,7 +63,8 @@
     <div class="callout blue">
       <ul style="margin:0;padding-left:20px">
         <li>You record your own voice. We license it to companies building speech technology, mostly AI.</li>
-        <li><b>You're paid only when a buyer pays us</b>: speakers share <span class="share">50</span>% of each sale. A sale isn't guaranteed.</li>
+        <li><b>You're paid only when your recordings are sold</b>: <span class="rate">$6</span> to $8 per hour of accepted audio, paid once, after the buyer pays us. A sale isn't guaranteed.</li>
+        <li>Recordings not sold within 12 months are deleted, with no payment.</li>
         <li>No buyer may clone your voice or pretend to be you. Your name and ID are never shared.</li>
         <li>You can stop any time and delete unsold recordings.</li>
       </ul>
@@ -75,7 +76,7 @@
       <label class="tick req"><input type="checkbox" name="record" required> I agree to Island Voices recording my voice and keeping my recordings and transcripts.</label>
       <label class="tick req"><input type="checkbox" name="license_ai" required> I agree that my accepted recordings may be licensed to companies worldwide to train and test speech and AI technology.</label>
       <label class="tick req"><input type="checkbox" name="transfer" required> I agree that my recordings and transcripts may be stored and sent outside my country.</label>
-      <label class="tick req"><input type="checkbox" name="pay_after_sale" required> I understand I am paid only if and when Island Voices is paid by a buyer, and that a sale is not guaranteed.</label>
+      <label class="tick req"><input type="checkbox" name="pay_after_sale" required> I understand I am paid only if my accepted recordings are sold and the buyer pays Island Voices, that a sale is not guaranteed, and that unsold recordings are deleted after 12 months without payment.</label>
       <label class="tick"><input type="checkbox" name="share_gender"> I agree that my gender may be recorded and shared with buyers. (optional)</label>
       <div class="field" style="margin-top:18px"><label for="sig">Type your full name to sign</label><input id="sig" class="sig" type="text" required autocomplete="off"><div class="hint" id="sigHint">Must match the name on your profile.</div></div>
       <button class="btn teal" type="submit">I agree and sign</button>
@@ -123,7 +124,7 @@
       <div class="kpi"><b id="k_paid">$0</b><span>earned so far</span></div>
     </div>
     <h3>Statements</h3>
-    <div id="statements"><p class="small">No sales yet. When a batch with your recordings is sold, the breakdown shows here.</p></div>
+    <div id="statements"><p class="small">No sales yet. When recordings of yours are sold, your payment shows here.</p></div>
     <h3 style="margin-top:24px">My recordings</h3>
     <div id="myClips"><p class="small">No recordings yet.</p></div>
     <div style="margin-top:26px;display:flex;gap:10px;flex-wrap:wrap">
@@ -136,7 +137,7 @@
 <script type="module">
 import { chrome, LIVE, sb, toast, $, $$, esc, ageFrom, pill, CONFIG } from './assets/app.js';
 chrome();
-$$('.share').forEach(e => e.textContent = CONFIG.SPEAKER_SHARE);
+$$('.rate').forEach(e => e.textContent = '$' + CONFIG.SPEAKER_RATE);
 
 const ORDER = ['signin', 'profile', 'agreement', 'age', 'home'];
 let user = null, profile = null;
@@ -255,13 +256,13 @@ async function renderHome() {
   if (!LIVE) return;
   const [{ data: clips }, { data: pays }] = await Promise.all([
     sb.from('recordings').select('id,prompt_text,duration_sec,status,created_at,sold').eq('user_id', user.id).order('created_at', { ascending: false }).limit(200),
-    sb.from('payouts').select('amount,accepted_minutes,paid_at,batches(name,amount_received,speaker_pool,buyer_paid_at)').eq('user_id', user.id)
+    sb.from('payouts').select('amount,accepted_minutes,rate,batch_label,paid_at,created_at').eq('user_id', user.id).order('created_at', { ascending: false })
   ]);
   const acc = (clips || []).filter(c => c.status === 'accepted');
   $('#k_clips').textContent = (clips || []).length;
   $('#k_min').textContent = (acc.reduce((a, c) => a + Number(c.duration_sec || 0), 0) / 60).toFixed(1);
   $('#k_paid').textContent = '$' + (pays || []).reduce((a, p) => a + Number(p.amount || 0), 0).toFixed(2);
-  if (pays?.length) $('#statements').innerHTML = `<div class="scroll-x"><table class="table"><tr><th>Batch</th><th>Island Voices received</th><th>Speaker pool</th><th>Your minutes</th><th>Your share</th><th>Paid</th></tr>${pays.map(p => `<tr><td>${esc(p.batches?.name)}</td><td>$${Number(p.batches?.amount_received || 0).toFixed(2)}</td><td>$${Number(p.batches?.speaker_pool || 0).toFixed(2)}</td><td>${Number(p.accepted_minutes).toFixed(1)}</td><td><b>$${Number(p.amount).toFixed(2)}</b></td><td>${p.paid_at ? new Date(p.paid_at).toLocaleDateString() : 'Pending'}</td></tr>`).join('')}</table></div>`;
+  if (pays?.length) $('#statements').innerHTML = `<div class="scroll-x"><table class="table"><tr><th>Sale</th><th>Your accepted audio</th><th>Rate per hour</th><th>You earn</th><th>Paid</th></tr>${pays.map(p => `<tr><td>${esc(p.batch_label)}</td><td>${Number(p.accepted_minutes).toFixed(1)} min</td><td>$${Number(p.rate).toFixed(2)}</td><td><b>$${Number(p.amount).toFixed(2)}</b></td><td>${p.paid_at ? new Date(p.paid_at).toLocaleDateString() : 'Pending'}</td></tr>`).join('')}</table></div>`;
   if (clips?.length) $('#myClips').innerHTML = clips.slice(0, 50).map(c => `<div class="item"><div class="top"><div class="grow">${esc(c.prompt_text).slice(0, 90)}</div><span class="small">${Number(c.duration_sec).toFixed(0)}s</span>${c.status === 'accepted' ? '<span class="status-pill st-ok">Accepted</span>' : c.status === 'redo' ? '<span class="status-pill st-bad">Please redo</span>' : '<span class="status-pill st-wait">Being checked</span>'}</div></div>`).join('');
 }
 $('#delUnsold').onclick = async () => {

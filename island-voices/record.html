@@ -21,6 +21,7 @@
       <li>Speak in your normal, everyday voice. Your accent is exactly what we want.</li>
       <li>Only your voice: no one else talking, no music in the background.</li>
     </ul>
+    <p class="callout blue">This project pays <b id="rateLine">$6</b> per hour of your accepted audio, once it is sold. Unsold recordings are deleted after 12 months without payment.</p>
     <button class="btn gold" id="micBtn">Turn on my microphone</button>
     <p class="small" id="micErr" style="margin-top:12px"></p>
   </div>
@@ -69,10 +70,11 @@
 </div></main>
 
 <script type="module">
-import { chrome, LIVE, sb, toast, $ } from './assets/app.js';
+import { chrome, LIVE, sb, toast, $, CONFIG } from './assets/app.js';
 import { Recorder, toWav, qualityCheck } from './assets/recorder.js';
 import { buildSession } from './assets/prompts.js';
 chrome();
+$('#rateLine').textContent = '$' + Number(CONFIG.SPEAKER_RATE).toFixed(2);
 
 let user = null, profile = { country: '' }, rec, rate, session = [], idx = 0, sent = 0, lastSamples = null, lastQC = null, t0 = 0, tInt;
 if (LIVE) {

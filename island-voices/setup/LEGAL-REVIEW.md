@@ -1,4 +1,4 @@
-# Questions for the legal review (Island Voices, v0.2)
+# Questions for the legal review (Island Voices, v0.3)
 
 Written by an AI assistant. Not legal advice. Please review the four pages under `legal/` with these points in mind.
 
@@ -7,7 +7,7 @@ Written by an AI assistant. Not legal advice. Please review the four pages under
 3. **Speakers in other countries**: Jamaica (Data Protection Act, 2020), Trinidad and Tobago, Haiti, and speakers living in the US/UK. What changes, if anything, for them? Is Bahamian governing law workable?
 4. **Transfers abroad**: storage in the US/EU (Supabase, Didit) and delivery to overseas buyers. Is the wording in section 4 and the Privacy Notice sufficient?
 5. **Withdrawal**: the agreement says recordings already delivered stay with that buyer. Is that allowed, and is it explained clearly enough?
-6. **Pay after sale**: 50% of what Island Voices receives after fees, paid within 14 days, $5 minimum hold. Any consumer-protection or employment issues? Contractor status and NIB.
+6. **Pay after sale (v0.3)**: a fixed US$6–8 per hour of accepted audio, paid once, only when the recording is first sold, within 14 days of the buyer paying; $5 minimum hold; the buyer's price is kept confidential; unsold recordings are deleted after 12 months with no payment. Is this enforceable and fair under Bahamian law (and for speakers in other countries)? Contractor status and NIB. Is any minimum-pay rule relevant to contributors?
 7. **Retention**: 3 years for unsold recordings; consent and payment records for as long as any recording is licensed. Are these periods right?
 8. **Typed-name signature and tick boxes** as a binding signature online (Electronic Communications and Transactions Act).
 9. **Data Licence for buyers**: no-impersonation and no-re-identification terms, liability cap, exclusive vs non-exclusive. Is anything missing that buyers usually require?

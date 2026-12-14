@@ -9,6 +9,7 @@ window.IV_CONFIG = {
   DIDIT_ENABLED: false,        // true once the Didit AI age check is connected (setup/SETUP.md step 4)
   ID_UPLOAD_ENABLED: true,     // manual ID photo upload, used when Didit is off or as a backup
   CONTACT_EMAIL: 'sssupagogeta@gmail.com',
-  AGREEMENT_VERSION: '0.2',
-  SPEAKER_SHARE: 50            // % of each sale that goes to speakers
+  AGREEMENT_VERSION: '0.3',
+  SPEAKER_RATE: 6,             // US$ paid per hour of accepted audio, once that audio is sold (project rates of $6 to $8)
+  DELETE_UNSOLD_MONTHS: 12     // unsold recordings are deleted after this many months
 };

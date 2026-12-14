@@ -9,7 +9,7 @@ Take `LEGAL-REVIEW.md`, the Contributor Agreement, Privacy Notice, Website Terms
 
 ## 1. Free database and private file storage (Supabase)
 1. Go to supabase.com and sign in with GitHub or Google. Create a new project named `island-voices` (free plan). Pick a US East region. Save the database password somewhere safe.
-2. In the project: **SQL Editor → New query**, paste all of `supabase.sql`, press **Run**.
+2. In the project: **SQL Editor → New query**, paste all of `supabase.sql`, press **Run**. Then run `update-fixed-rate.sql` the same way.
 3. **Authentication → URL Configuration**: Site URL `https://bbbouy.github.io/captain-conch-studios/island-voices/join.html`; add Redirect URLs `https://bbbouy.github.io/captain-conch-studios/island-voices/*`.
 4. **Project Settings → API**: copy the **Project URL** and the **anon public** key into `assets/config.js` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`). Never put the `service_role` key in the website.
 5. The free plan's sign-in emails are limited to a few per hour. Before launch, set up custom email sending (Authentication → Emails → SMTP), for example with a free Resend or Brevo account.
@@ -30,7 +30,7 @@ Sign up on `join.html` as a speaker with your own details, upload your ID, appro
 How it works: the speaker does the ID + selfie check on Didit. Didit's AI result comes back (pass, flagged, age on the ID). It lands in **Age checks** in your admin, where you make the final call. ID images stay with Didit; we only keep a short summary. The manual "upload your ID" option stays as a backup; those photos are deleted the moment you approve or reject.
 
 ## 5. Payments
-When a buyer pays: **Batches and pay → Buyer paid: enter amount** (what you actually received after fees). Each speaker's share is worked out by accepted minutes. Pay them, then press **Mark paid**. Speakers see the full breakdown in their account.
+When a buyer pays: **Batches and pay → Buyer paid: enter amount**. Enter what you received (private) and the speaker rate ($6–8 per accepted hour). Each speaker's pay is worked out from their accepted minutes; recordings already paid in an earlier sale aren't paid again. Pay them, then press **Mark paid**. Speakers see the full breakdown in their account.
 
 ## What's where
 | File | What it is |
