@@ -6,7 +6,7 @@ window.IV_CONFIG = {
   SUPABASE_URL: 'https://votaihgcbbgybkfzooia.supabase.co',            // e.g. https://abcdxyz.supabase.co
   SUPABASE_ANON_KEY: 'sb_publishable_CbLQUTyrzKK57K0EkNzlhw_Hpd7lkU2',       // the "anon public" key (safe to be public; the database rules protect the data)
   TESTING: true,               // shows a 'testing, not open yet' banner until the legal review is done
-  DIDIT_ENABLED: false,        // true once the Didit AI age check is connected (setup/SETUP.md step 4)
+  DIDIT_ENABLED: true,         // true once the Didit AI age check is connected (setup/SETUP.md step 4)
   ID_UPLOAD_ENABLED: true,     // manual ID photo upload, used when Didit is off or as a backup
   CONTACT_EMAIL: 'sssupagogeta@gmail.com',
   AGREEMENT_VERSION: '0.3',
