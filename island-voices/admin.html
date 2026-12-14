@@ -29,6 +29,7 @@
       <button data-tab="speakers">Speakers</button>
       <button data-tab="batches">Batches and pay</button>
       <button data-tab="requests">Company requests <span id="n_req"></span></button>
+      <button data-tab="backup">Backup <span id="n_bk"></span></button>
     </div>
     <div id="tab"></div>
   </div>
@@ -96,13 +97,40 @@ async function kpis() {
 }
 
 async function render() {
-  kpis();
+  kpis(); backupNag();
   const T = $('#tab'); T.innerHTML = '<p class="small">Loading…</p>';
   if (current === 'age') return renderAge(T);
   if (current === 'clips') return renderClips(T);
   if (current === 'speakers') return renderSpeakers(T);
   if (current === 'batches') return renderBatches(T);
   if (current === 'requests') return renderRequests(T);
+  if (current === 'backup') return renderBackup(T);
+}
+
+// ---------- Auto-approve switch + email status ----------
+let autoOn = false, autoReady = false;
+async function autoBar() {
+  let emails = [];
+  if (LIVE) {
+    const { data, error } = await sb.from('settings').select('value').eq('key', 'auto_approve').maybeSingle();
+    autoReady = !error; autoOn = data?.value === true;
+    if (autoReady) ({ data: emails } = await sb.from('email_log').select('kind,ok,detail,created_at').order('created_at', { ascending: false }).limit(3));
+  } else { autoReady = true; }
+  if (!autoReady) return '<p class="callout">Auto-approve and emails need the database update (setup/update-auto-approve-email.sql).</p>';
+  const last = (emails || []).map(e => `${new Date(e.created_at).toLocaleString()} · ${esc(e.kind)} · ${e.ok ? 'sent' : '<b style="color:var(--bad)">not sent</b>: ' + esc(e.detail || '')}`).join('<br>');
+  return `<div class="panel" style="margin-bottom:16px;padding:16px">
+    <label class="tick" style="margin:0"><input type="checkbox" id="autoOn" ${autoOn ? 'checked' : ''}> <b>Auto-approve clean ID checks</b></label>
+    <p class="small" style="margin:6px 0 0">When on, people are approved straight away if Didit says <b>Approved</b>, the face matches, and the age on their ID is 18+ and matches the birthday they typed. Anyone else still waits here for you. You can still reject anyone later under Speakers.</p>
+    ${last ? `<p class="small" style="margin:10px 0 0"><b>Latest emails to speakers:</b><br>${last}</p>` : ''}</div>`;
+}
+function wireAuto(T) {
+  const box = $('#autoOn', T); if (!box) return;
+  box.onchange = async () => {
+    if (!LIVE) return toast('Preview mode: this works once the site is live.');
+    const { error } = await sb.from('settings').update({ value: box.checked, updated_at: new Date().toISOString() }).eq('key', 'auto_approve');
+    if (error) { box.checked = !box.checked; return toast(error.message); }
+    toast(box.checked ? 'Auto-approve is ON for new clean checks.' : 'Auto-approve is OFF. You review everyone.');
+  };
 }
 
 // ---------- Age checks ----------
@@ -110,7 +138,8 @@ async function renderAge(T) {
   let rows = DEMO.age;
   if (LIVE) ({ data: rows } = await sb.from('profiles').select('*').in('status', ['age_check', 'ai_passed', 'ai_flagged']).order('updated_at'));
   $('#n_age').textContent = rows.length ? `(${rows.length})` : '';
-  if (!rows.length) return T.innerHTML = '<p class="small">Nothing waiting. 🎉</p>';
+  const bar = await autoBar();
+  if (!rows.length) { T.innerHTML = bar + '<p class="small">Nothing waiting. 🎉</p>'; return wireAuto(T); }
   const urls = await signed('id-uploads', rows.flatMap(r => [r.id_file_path, r.selfie_file_path]));
   T.innerHTML = rows.map(r => {
     const a = ageFrom(r.dob), d = r.ai_decision || {};
@@ -119,6 +148,7 @@ async function renderAge(T) {
     return `<div class="item" data-id="${r.id}"><div class="top"><div class="grow"><b>${esc(r.full_name)}</b> · ${esc(r.country)}, ${esc(r.island)}<br><span class="small">${esc(r.email)} · ${esc(r.phone)} · DOB ${esc(r.dob)} (age ${a})</span></div>${pill(r.status)}</div>${ai}${imgs}
       <div class="rec-controls" style="justify-content:flex-start"><button class="btn small ok" data-act="approve">Approve</button><button class="btn small danger" data-act="reject">Reject</button></div></div>`;
   }).join('');
+  T.innerHTML = bar + T.innerHTML; wireAuto(T);
   $$('[data-act]', T).forEach(b => b.onclick = async () => {
     const id = b.closest('.item').dataset.id, r = rows.find(x => x.id === id), ok = b.dataset.act === 'approve';
     const note = ok ? null : prompt('Reason for rejecting (kept private):', 'Could not confirm age 18+');
@@ -185,7 +215,7 @@ async function renderSpeakers(T) {
     <h3 style="margin-top:24px">Every speaker</h3>
     <div class="rec-controls" style="justify-content:flex-start;flex-wrap:wrap">
       ${[['approved', 'Approved'], ['rejected', 'Rejected'], ['waiting', 'Not finished / waiting'], ['all', 'All']].map(([k, t]) => `<button class="btn small ${spFilter === k ? 'teal' : 'ghost'}" data-f="${k}">${t} (${count(k)})</button>`).join('')}
-      <input id="spq" type="search" placeholder="Search name, email, code, island" value="${esc(spSearch)}" style="flex:1;min-width:200px">
+      <input id="spq" type="search" placeholder="Search name, email, code, island" value="${esc(spSearch)}" style="flex:1;min-width:200px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit">
     </div>
     ${list.length ? list.map(p => `<div class="item" data-id="${p.id}"><div class="top"><div class="grow"><b>${esc(p.full_name || '(no name yet)')}</b> · ${esc(p.speaker_code || '')}<br>
       <span class="small">${esc(p.email || '')} · ${esc(p.country || '')}${p.island ? ', ' + esc(p.island) : ''} · accepted audio ${Math.round(mins[p.id] || 0)} min · unsold ${Math.round(unsold[p.id] || 0)} min${p.reviewed_at ? ' · reviewed ' + new Date(p.reviewed_at).toLocaleDateString() : ''}</span>
@@ -226,6 +256,52 @@ async function renderSpeakers(T) {
     }
     render();
   });
+}
+
+// ---------- Backup ----------
+const BK_KEY = 'iv_last_backup';
+const lastBackup = () => { try { return Number(localStorage.getItem(BK_KEY)) || 0; } catch { return 0; } };
+function backupNag() {
+  const days = lastBackup() ? (Date.now() - lastBackup()) / 864e5 : Infinity;
+  $('#n_bk').innerHTML = days > 7 ? '<span style="color:var(--bad)">●</span>' : '';
+}
+async function fetchAll(table, cols = '*') {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from(table).select(cols).range(from, from + 999);
+    if (error) throw new Error(table + ': ' + error.message);
+    out.push(...data); if (data.length < 1000) return out;
+  }
+}
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const csv = rows => { if (!rows.length) return ''; const k = Object.keys(rows[0]); const q = v => v == null ? '' : `"${String(typeof v === 'object' ? JSON.stringify(v) : v).replace(/"/g, '""')}"`; return [k.join(','), ...rows.map(r => k.map(x => q(r[x])).join(','))].join('\n'); };
+async function renderBackup(T) {
+  const lb = lastBackup();
+  T.innerHTML = `<div class="panel"><h3>Back up your records</h3>
+    <p>Downloads one file with every speaker, signed agreement, recording record, batch, payout and company request, plus a speakers spreadsheet (CSV) you can open in Excel. Do this <b>once a week</b> and keep the files somewhere safe (a USB drive or Google Drive).</p>
+    <p class="small">Last backup on this computer: <b>${lb ? new Date(lb).toLocaleString() : 'never'}</b></p>
+    <button class="btn teal" id="bkGo">Download backup now</button>
+    <p class="callout" style="margin-top:16px"><b>Keep these files private.</b> They contain names, phone numbers, birthdays and payment details. The audio itself isn't in the backup (it's too big); it stays in Supabase storage. Use each batch's delivery list to download audio for buyers.</p></div>`;
+  $('#bkGo').onclick = async () => {
+    if (!LIVE) return toast('Preview mode: nothing to back up yet.');
+    const b = $('#bkGo'); b.disabled = true; b.textContent = 'Collecting…';
+    try {
+      const names = ['profiles', 'consents', 'recordings', 'batches', 'batch_items', 'payouts', 'buyer_requests'];
+      const data = {};
+      for (const n of names) data[n] = await fetchAll(n);
+      try { data.settings = (await fetchAll('settings')).filter(x => x.key !== 'notify_secret'); data.email_log = await fetchAll('email_log'); } catch { /* update not run yet */ }
+      const day = new Date().toISOString().slice(0, 10);
+      download(`island-voices-backup-${day}.json`, JSON.stringify({ made: new Date().toISOString(), ...data }, null, 1), 'application/json');
+      const people = data.profiles.map(p => ({ speaker_code: p.speaker_code, full_name: p.full_name, email: p.email, phone: p.phone, dob: p.dob, country: p.country, island: p.island, status: p.status, payout_method: p.payout_method, payout_details: p.payout_details, reviewed_by: p.reviewed_by, reviewed_at: p.reviewed_at, created_at: p.created_at }));
+      setTimeout(() => download(`island-voices-speakers-${day}.csv`, csv(people), 'text/csv'), 600);
+      try { localStorage.setItem(BK_KEY, String(Date.now())); } catch { }
+      toast(`Backup downloaded: ${data.profiles.length} speakers, ${data.recordings.length} recordings.`);
+      backupNag(); setTimeout(() => renderBackup(T), 1200);
+    } catch (e) { toast('Backup failed: ' + e.message); b.disabled = false; b.textContent = 'Download backup now'; }
+  };
 }
 
 // ---------- Batches ----------

@@ -20,7 +20,7 @@ Your admin email is `sssupagogeta@gmail.com` (set in `supabase.sql`). Open `admi
 ## 3. Test it yourself
 Sign up on `join.html` as a speaker with your own details, upload your ID, approve yourself in `admin.html`, record a session, then accept your clips.
 
-## 4. AI age check (Didit, 500 free ID checks a month)
+## 4. AI age check (Didit, about $0.33 per check; $10 free credit a month on the work-email account)
 1. Sign up at didit.me (business console). Create a **workflow** with **ID Verification** + **Liveness** + **Face Match** (add Age Estimation if you like). Copy the **workflow ID** and an **API key**.
 2. Supabase → **Edge Functions**: create function `didit` from `functions/didit/index.ts`, and function `didit-webhook` from `functions/didit-webhook/index.ts` with **Verify JWT turned OFF**. Both use `functions/_shared/didit.ts`. (Or with the Supabase CLI: copy the `functions` folder into `supabase/functions` and run `supabase functions deploy didit` and `supabase functions deploy didit-webhook --no-verify-jwt`.)
 3. Edge Functions → **Secrets**: `DIDIT_API_KEY`, `DIDIT_WORKFLOW_ID`. (Both functions are already deployed, with legacy JWT verification turned off.)
@@ -31,6 +31,24 @@ How it works: the speaker does the ID + selfie check on Didit. Didit's AI result
 
 ## 5. Payments
 When a buyer pays: **Batches and pay → Buyer paid: enter amount**. Enter what you received (private) and the speaker rate ($6–8 per accepted hour). Each speaker's pay is worked out from their accepted minutes; recordings already paid in an earlier sale aren't paid again. Pay them, then press **Mark paid**. Speakers see the full breakdown in their account.
+
+## 6. Auto-approve + emails to speakers
+1. SQL Editor → run `update-auto-approve-email.sql` (safe to run again).
+2. Edge Functions → create function `notify` from `functions/notify/index.ts`, **Verify JWT turned OFF**.
+3. Free email sender (Resend, 3,000 emails a month, 100 a day):
+   - Sign up at resend.com with islandvoices@captainconchbahamas.com.
+   - **Domains → Add domain** → `captainconchbahamas.com`. Add the DNS records Resend shows in **Netlify DNS** (they go on a `send` sub-name and `resend._domainkey`, so they don't touch Zoho or the website). Wait for "Verified".
+   - **API Keys → Create** (sending access). Paste it into Supabase **Edge Functions → Secrets** as `RESEND_API_KEY`.
+4. Login emails through Resend: Supabase → **Authentication → Emails → SMTP settings** → turn on custom SMTP:
+   host `smtp.resend.com`, port `465`, username `resend`, password = the same Resend API key, sender email `islandvoices@captainconchbahamas.com`, sender name `Island Voices`.
+   Then **Authentication → Rate limits** → raise "emails sent per hour" (e.g. 100).
+5. Optional: **Authentication → Emails → Templates** → paste `email-templates/magic-link.html` into "Magic Link" and "Confirm signup".
+6. Admin → **Age checks** → tick **Auto-approve clean ID checks** when you're ready. It only approves people Didit fully approved, whose face matched and whose ID age (18+) matches the birthday they typed. Everyone else waits for you.
+
+Every time someone is approved, rejected, or restored (by you or automatically), they get an email. The last few emails show at the top of **Age checks**.
+
+## 7. Weekly backup
+Admin → **Backup** → **Download backup now**. A red dot on the tab means it's been more than a week. Keep the files private.
 
 ## What's where
 | File | What it is |

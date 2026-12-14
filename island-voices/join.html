@@ -118,11 +118,20 @@
     <div id="waitMsg" class="callout hidden">Thanks! Your age check is being reviewed by a person on our team. This usually takes 1 to 2 days. We'll email you when you're approved to record.</div>
     <div id="rejectMsg" class="callout red hidden">We couldn't approve your account. If you think this is a mistake, email us.</div>
     <div id="recordCta" class="hidden" style="margin:18px 0"><a class="btn gold" href="record.html">Start recording</a></div>
-    <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
-      <div class="kpi"><b id="k_clips">0</b><span>clips recorded</span></div>
-      <div class="kpi"><b id="k_min">0</b><span>accepted minutes</span></div>
-      <div class="kpi"><b id="k_paid">$0</b><span>earned so far</span></div>
+    <div class="panel" id="progress" style="background:var(--sand, #fff8e6);margin:18px 0;padding:18px">
+      <h3 style="margin-top:0">Your progress</h3>
+      <div class="kpis" style="margin-bottom:0">
+        <div class="kpi"><b id="k_check">0</b><span>minutes being checked</span></div>
+        <div class="kpi"><b id="k_min">0</b><span>minutes accepted</span></div>
+        <div class="kpi"><b id="k_wait">0</b><span>minutes waiting to be sold</span></div>
+        <div class="kpi"><b id="k_paid">$0</b><span>earned so far</span></div>
+      </div>
+      <p class="small" id="k_worth" style="margin:12px 0 6px"></p>
+      <div style="background:#e7e1cf;border-radius:99px;height:14px;overflow:hidden"><div id="k_bar" style="height:100%;width:0;background:var(--gold, #FFCD5A);transition:width .6s"></div></div>
+      <p class="small" id="k_goal" style="margin:6px 0 0"></p>
+      <p class="small" style="margin:10px 0 0">You're paid when your accepted audio is sold to a company. Accepted audio that isn't sold within <span id="k_months">12</span> months is deleted and not paid.</p>
     </div>
+    <p class="small" style="margin-top:-6px"><span id="k_clips">0</span> clips recorded in total.</p>
     <h3>Statements</h3>
     <div id="statements"><p class="small">No sales yet. When recordings of yours are sold, your payment shows here.</p></div>
     <h3 style="margin-top:24px">My recordings</h3>
@@ -258,10 +267,25 @@ async function renderHome() {
     sb.from('recordings').select('id,prompt_text,duration_sec,status,created_at,sold').eq('user_id', user.id).order('created_at', { ascending: false }).limit(200),
     sb.from('payouts').select('amount,accepted_minutes,rate,batch_label,paid_at,created_at').eq('user_id', user.id).order('created_at', { ascending: false })
   ]);
-  const acc = (clips || []).filter(c => c.status === 'accepted');
-  $('#k_clips').textContent = (clips || []).length;
-  $('#k_min').textContent = (acc.reduce((a, c) => a + Number(c.duration_sec || 0), 0) / 60).toFixed(1);
-  $('#k_paid').textContent = '$' + (pays || []).reduce((a, p) => a + Number(p.amount || 0), 0).toFixed(2);
+  const mins = list => list.reduce((a, c) => a + Number(c.duration_sec || 0), 0) / 60;
+  const all = clips || [], acc = all.filter(c => c.status === 'accepted');
+  const accMin = mins(acc), waitMin = mins(acc.filter(c => !c.sold)), checkMin = mins(all.filter(c => c.status === 'pending'));
+  const earned = (pays || []).reduce((a, p) => a + Number(p.amount || 0), 0);
+  const paid = (pays || []).filter(p => p.paid_at).reduce((a, p) => a + Number(p.amount || 0), 0);
+  const rate = Number(CONFIG.SPEAKER_RATE || 6);
+  $('#k_clips').textContent = all.length;
+  $('#k_check').textContent = checkMin.toFixed(1);
+  $('#k_min').textContent = accMin.toFixed(1);
+  $('#k_wait').textContent = waitMin.toFixed(1);
+  $('#k_paid').textContent = '$' + earned.toFixed(2);
+  $('#k_months').textContent = CONFIG.DELETE_UNSOLD_MONTHS || 12;
+  $('#k_worth').innerHTML = waitMin > 0
+    ? `Your <b>${waitMin.toFixed(1)} minutes</b> waiting to be sold would earn you at least <b>$${(waitMin / 60 * rate).toFixed(2)}</b> once sold.`
+    : (earned ? '' : 'Record and get clips accepted to start building toward your first payment.');
+  if (earned) $('#k_worth').innerHTML += ` Paid to you so far: <b>$${paid.toFixed(2)}</b>${earned - paid > 0.004 ? `, and <b>$${(earned - paid).toFixed(2)}</b> is on its way` : ''}.`;
+  const goals = [30, 60, 120, 300, 600], goal = goals.find(g => accMin < g) || Math.ceil(accMin / 600 + 1) * 600;
+  $('#k_bar').style.width = Math.min(100, accMin / goal * 100).toFixed(1) + '%';
+  $('#k_goal').textContent = `Next goal: ${goal >= 60 ? goal / 60 + (goal === 60 ? ' hour' : ' hours') : goal + ' minutes'} of accepted audio (${Math.max(0, goal - accMin).toFixed(1)} minutes to go).`;
   if (pays?.length) $('#statements').innerHTML = `<div class="scroll-x"><table class="table"><tr><th>Sale</th><th>Your accepted audio</th><th>Rate per hour</th><th>You earn</th><th>Paid</th></tr>${pays.map(p => `<tr><td>${esc(p.batch_label)}</td><td>${Number(p.accepted_minutes).toFixed(1)} min</td><td>$${Number(p.rate).toFixed(2)}</td><td><b>$${Number(p.amount).toFixed(2)}</b></td><td>${p.paid_at ? new Date(p.paid_at).toLocaleDateString() : 'Pending'}</td></tr>`).join('')}</table></div>`;
   if (clips?.length) $('#myClips').innerHTML = clips.slice(0, 50).map(c => `<div class="item"><div class="top"><div class="grow">${esc(c.prompt_text).slice(0, 90)}</div><span class="small">${Number(c.duration_sec).toFixed(0)}s</span>${c.status === 'accepted' ? '<span class="status-pill st-ok">Accepted</span>' : c.status === 'redo' ? '<span class="status-pill st-bad">Please redo</span>' : '<span class="status-pill st-wait">Being checked</span>'}</div></div>`).join('');
 }
