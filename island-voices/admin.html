@@ -69,6 +69,7 @@ async function init() {
 }
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
+  try { localStorage.setItem('iv_admin_login', '1'); } catch { }
   const { error } = await sb.auth.signInWithOtp({ email: $('#aemail').value, options: { emailRedirectTo: location.origin + location.pathname } });
   e.target.innerHTML = error ? `<p class="callout red">${esc(error.message)}</p>` : '<p class="callout blue">Check your email for the sign-in link.</p>';
 });

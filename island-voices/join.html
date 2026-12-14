@@ -12,6 +12,7 @@
 </head>
 <body>
 <main class="app"><div class="wrap narrow">
+  <a id="adminBar" class="callout hidden" href="admin.html" style="display:block;text-decoration:none;margin-bottom:14px"><b>You're signed in as an admin.</b> Open the admin page →</a>
   <ul class="steps" id="bar"><li></li><li></li><li></li><li></li><li></li></ul>
 
   <!-- 0 sign in -->
@@ -181,6 +182,11 @@ async function load() {
       history.replaceState(null, '', 'join.html');
     }
   }
+  let isAdmin = false;
+  if (user) { const { data: ok } = await sb.rpc('is_admin'); isAdmin = !!ok; }
+  $('#adminBar').classList.toggle('hidden', !isAdmin);
+  let wantAdmin = false; try { wantAdmin = localStorage.getItem('iv_admin_login') === '1'; } catch { }
+  if (isAdmin && wantAdmin) { try { localStorage.removeItem('iv_admin_login'); } catch { } location.replace('admin.html'); return; }
   route();
 }
 if (LIVE) sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') load(); });
