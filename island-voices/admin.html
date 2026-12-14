@@ -135,12 +135,12 @@ async function renderAge(T) {
 // ---------- Clips ----------
 async function renderClips(T) {
   let rows = DEMO.clips;
-  if (LIVE) ({ data: rows } = await sb.from('recordings').select('id,prompt_text,kind,duration_sec,qc,file_path,device,profiles(speaker_code,country)').eq('status', 'pending').order('created_at').limit(25));
+  if (LIVE) ({ data: rows } = await sb.from('recordings').select('id,prompt_text,kind,duration_sec,qc,file_path,device,profiles(speaker_code,country,status)').eq('status', 'pending').order('created_at').limit(25));
   $('#n_clips').textContent = rows.length ? `(${rows.length}${rows.length === 25 ? '+' : ''})` : '';
   if (!rows.length) return T.innerHTML = '<p class="small">No clips waiting.</p>';
   const urls = await signed('recordings', rows.map(r => r.file_path));
   T.innerHTML = `<p class="small">Listen to each clip. Accept if it's clear, complete and follows the prompt. You can type or fix the transcript now or later.</p>` + rows.map(r => `<div class="item" data-id="${r.id}">
-    <div class="top"><div class="grow"><b>${esc(r.profiles?.speaker_code)}</b> · ${esc(r.profiles?.country)} · ${esc(r.kind)} · ${Number(r.duration_sec).toFixed(1)}s</div><span class="small">signal/noise ${esc(r.qc?.snr_db)} dB · peak ${esc(r.qc?.peak_db)} dB</span></div>
+    <div class="top"><div class="grow"><b>${esc(r.profiles?.speaker_code)}</b> · ${esc(r.profiles?.country)} · ${esc(r.kind)} · ${Number(r.duration_sec).toFixed(1)}s${r.profiles?.status === 'rejected' ? ' · <b style="color:var(--bad)">speaker rejected</b>' : ''}</div><span class="small">signal/noise ${esc(r.qc?.snr_db)} dB · peak ${esc(r.qc?.peak_db)} dB</span></div>
     <p style="margin:8px 0 0">"${esc(r.prompt_text)}"</p>
     ${urls[r.file_path] ? `<audio controls preload="none" src="${urls[r.file_path]}"></audio>` : '<p class="small">[audio player shows here]</p>'}
     <textarea rows="2" placeholder="Transcript (optional now)" style="margin-top:8px">${r.kind === 'read' ? esc(r.prompt_text) : ''}</textarea>
@@ -156,16 +156,76 @@ async function renderClips(T) {
 }
 
 // ---------- Speakers ----------
+const DEMO_PEOPLE = [
+  { id: 'p1', full_name: 'Shanice Rolle', email: 'shanice@example.com', speaker_code: 'IV-7F3A21C0', country: 'The Bahamas', island: 'Exuma', status: 'approved', reviewed_at: '2026-12-10', review_note: null },
+  { id: 'p2', full_name: 'Marcus Campbell', email: 'marcus@example.com', speaker_code: 'IV-02BD99E4', country: 'Jamaica', island: 'Kingston', status: 'approved', reviewed_at: '2026-12-11', review_note: null },
+  { id: 'p3', full_name: 'Test Person', email: 'test@example.com', speaker_code: 'IV-11AA22BB', country: 'Haiti', island: 'Cap-Haïtien', status: 'rejected', reviewed_at: '2026-12-12', review_note: 'Different person in selfie' }];
+let spFilter = 'approved', spSearch = '';
 async function renderSpeakers(T) {
-  let rows = DEMO.speakers;
+  let rows = DEMO.speakers, people = DEMO_PEOPLE, mins = { p1: 42, p2: 18 }, unsold = { p1: 30, p2: 18 };
   if (LIVE) {
-    const [{ data: ps }, { data: rs }] = await Promise.all([sb.from('profiles').select('id,country,status'), sb.from('recordings').select('user_id,duration_sec').eq('status', 'accepted').limit(100000)]);
-    const by = {}, who = Object.fromEntries((ps || []).map(p => [p.id, p.country || 'Not set']));
-    (ps || []).forEach(p => { const c = p.country || 'Not set'; by[c] ??= { country: c, speakers: 0, approved: 0, minutes: 0 }; by[c].speakers++; if (p.status === 'approved') by[c].approved++; });
-    (rs || []).forEach(r => { const c = who[r.user_id]; if (by[c]) by[c].minutes += Number(r.duration_sec) / 60; });
+    const [{ data: ps }, { data: rs }] = await Promise.all([
+      sb.from('profiles').select('id,full_name,email,speaker_code,country,island,status,reviewed_at,review_note,created_at').order('created_at', { ascending: false }),
+      sb.from('recordings').select('user_id,duration_sec,status,sold').limit(100000)]);
+    people = ps || []; mins = {}; unsold = {};
+    const by = {}, who = Object.fromEntries(people.map(p => [p.id, p.country || 'Not set']));
+    people.forEach(p => { const c = p.country || 'Not set'; by[c] ??= { country: c, speakers: 0, approved: 0, minutes: 0 }; by[c].speakers++; if (p.status === 'approved') by[c].approved++; });
+    (rs || []).forEach(r => {
+      const m = Number(r.duration_sec) / 60;
+      if (r.status === 'accepted') { mins[r.user_id] = (mins[r.user_id] || 0) + m; const c = who[r.user_id]; if (by[c]) by[c].minutes += m; }
+      if (!r.sold) unsold[r.user_id] = (unsold[r.user_id] || 0) + m;
+    });
     rows = Object.values(by);
   }
-  T.innerHTML = `<div class="scroll-x"><table class="table"><tr><th>Country</th><th>Signed up</th><th>Approved</th><th>Accepted audio</th></tr>${rows.map(r => `<tr><td>${esc(r.country)}</td><td>${r.speakers}</td><td>${r.approved}</td><td>${(r.minutes / 60).toFixed(2)} h (${Math.round(r.minutes)} min)</td></tr>`).join('')}</table></div>`;
+  const groups = { approved: s => s === 'approved', rejected: s => s === 'rejected', waiting: s => !['approved', 'rejected'].includes(s), all: () => true };
+  const q = spSearch.toLowerCase();
+  const list = people.filter(p => groups[spFilter](p.status) && (!q || [p.full_name, p.email, p.speaker_code, p.country, p.island].join(' ').toLowerCase().includes(q)));
+  const count = k => people.filter(p => groups[k](p.status)).length;
+  T.innerHTML = `<div class="scroll-x"><table class="table"><tr><th>Country</th><th>Signed up</th><th>Approved</th><th>Accepted audio</th></tr>${rows.map(r => `<tr><td>${esc(r.country)}</td><td>${r.speakers}</td><td>${r.approved}</td><td>${(r.minutes / 60).toFixed(2)} h (${Math.round(r.minutes)} min)</td></tr>`).join('')}</table></div>
+    <h3 style="margin-top:24px">Every speaker</h3>
+    <div class="rec-controls" style="justify-content:flex-start;flex-wrap:wrap">
+      ${[['approved', 'Approved'], ['rejected', 'Rejected'], ['waiting', 'Not finished / waiting'], ['all', 'All']].map(([k, t]) => `<button class="btn small ${spFilter === k ? 'teal' : 'ghost'}" data-f="${k}">${t} (${count(k)})</button>`).join('')}
+      <input id="spq" type="search" placeholder="Search name, email, code, island" value="${esc(spSearch)}" style="flex:1;min-width:200px">
+    </div>
+    ${list.length ? list.map(p => `<div class="item" data-id="${p.id}"><div class="top"><div class="grow"><b>${esc(p.full_name || '(no name yet)')}</b> · ${esc(p.speaker_code || '')}<br>
+      <span class="small">${esc(p.email || '')} · ${esc(p.country || '')}${p.island ? ', ' + esc(p.island) : ''} · accepted audio ${Math.round(mins[p.id] || 0)} min · unsold ${Math.round(unsold[p.id] || 0)} min${p.reviewed_at ? ' · reviewed ' + new Date(p.reviewed_at).toLocaleDateString() : ''}</span>
+      ${p.review_note ? `<br><span class="small"><b>Private note:</b> ${esc(p.review_note)}</span>` : ''}</div>${pill(p.status)}</div>
+      <div class="rec-controls" style="justify-content:flex-start">
+        ${p.status === 'approved' ? '<button class="btn small danger" data-act="reject">Reject (stop recording)</button>' : ''}
+        ${p.status === 'rejected' ? '<button class="btn small ok" data-act="restore">Restore (approve again)</button>' : ''}
+        ${unsold[p.id] ? '<button class="btn small ghost" data-act="wipe">Delete their unsold recordings</button>' : ''}
+      </div></div>`).join('') : '<p class="small">Nobody here.</p>'}`;
+  $$('[data-f]', T).forEach(b => b.onclick = () => { spFilter = b.dataset.f; renderSpeakers(T); });
+  const sq = $('#spq'); sq.oninput = () => { spSearch = sq.value; clearTimeout(sq._t); sq._t = setTimeout(() => { renderSpeakers(T).then(() => { const n = $('#spq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 250); };
+  $$('[data-act]', T).forEach(btn => btn.onclick = async () => {
+    const id = btn.closest('.item').dataset.id, act = btn.dataset.act, p = people.find(x => x.id === id);
+    if (!LIVE) return toast('Preview mode: this works once the site is live.');
+    if (act === 'reject') {
+      const note = prompt(`Reject ${p.full_name}? They will not be able to record any more, and their recordings won't go into new batches.\n\nReason (kept private, only you see it):`, '');
+      if (note === null) return;
+      const { error } = await sb.from('profiles').update({ status: 'rejected', reviewed_by: me.email, reviewed_at: new Date().toISOString(), review_note: note || 'Rejected after approval' }).eq('id', id);
+      if (error) return toast(error.message);
+      toast(`${p.full_name} rejected.`);
+    }
+    if (act === 'restore') {
+      if (!confirm(`Approve ${p.full_name} again? They will be able to record, and their accepted recordings can go into batches again.`)) return;
+      const { error } = await sb.from('profiles').update({ status: 'approved', reviewed_by: me.email, reviewed_at: new Date().toISOString(), review_note: null }).eq('id', id);
+      if (error) return toast(error.message);
+      toast(`${p.full_name} approved again.`);
+    }
+    if (act === 'wipe') {
+      if (!confirm(`Delete ALL unsold recordings from ${p.full_name}? Recordings already sold to a buyer are kept. This cannot be undone.`)) return;
+      const { data: recs, error } = await sb.from('recordings').select('id,file_path').eq('user_id', id).eq('sold', false).limit(5000);
+      if (error) return toast(error.message);
+      if (!recs?.length) return toast('Nothing to delete.');
+      const { error: se } = await sb.storage.from('recordings').remove(recs.map(r => r.file_path));
+      if (se) return toast(se.message);
+      const { error: de } = await sb.from('recordings').delete().in('id', recs.map(r => r.id));
+      if (de) return toast(de.message);
+      toast(`Deleted ${recs.length} unsold recordings.`);
+    }
+    render();
+  });
 }
 
 // ---------- Batches ----------
