@@ -23,7 +23,7 @@ Sign up on `join.html` as a speaker with your own details, upload your ID, appro
 ## 4. AI age check (Didit, 500 free ID checks a month)
 1. Sign up at didit.me (business console). Create a **workflow** with **ID Verification** + **Liveness** + **Face Match** (add Age Estimation if you like). Copy the **workflow ID** and an **API key**.
 2. Supabase → **Edge Functions**: create function `didit` from `functions/didit/index.ts`, and function `didit-webhook` from `functions/didit-webhook/index.ts` with **Verify JWT turned OFF**. Both use `functions/_shared/didit.ts`. (Or with the Supabase CLI: copy the `functions` folder into `supabase/functions` and run `supabase functions deploy didit` and `supabase functions deploy didit-webhook --no-verify-jwt`.)
-3. Edge Functions → **Secrets**: `DIDIT_API_KEY`, `DIDIT_WORKFLOW_ID`, `SITE_URL` = `https://bbbouy.github.io/captain-conch-studios/island-voices`.
+3. Edge Functions → **Secrets**: `DIDIT_API_KEY`, `DIDIT_WORKFLOW_ID`. (Both functions are already deployed, with legacy JWT verification turned off.)
 4. In Didit, set the webhook URL to `https://YOUR-PROJECT.supabase.co/functions/v1/didit-webhook`.
 5. In `assets/config.js` set `DIDIT_ENABLED: true`.
 
