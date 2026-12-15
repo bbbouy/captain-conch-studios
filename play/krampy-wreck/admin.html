@@ -35,7 +35,7 @@ body:not(.touch) .tonly{display:none!important} body.touch .donly{display:none!i
 <div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = map</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D032';
+<script>function __GAME__(){const VERSION = 'KW2D033';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -668,7 +668,7 @@ function killBoss() { const b = boss; krampyLaugh(true); b.dead = 0.01; b.hp = 0
   const bonus = 2500 * (st.stage + 1); later(2.4, () => { addCoins(bonus); pops.push(popOf(b.x, b.h, b.z, '+' + bonus, true, '#ffd24a')); coinBurst(b.x, b.h * 0.6, b.z, 30); st.bossWon = true; });
   later(3.4, () => { endRun(false); }); }
 function updateBoss(dt) { updBeams(dt); updEnding(dt); const b = boss; if (!b) return; b.t += dt; if (b.hitT > 0) b.hitT -= dt;
-  if (b.dead) { b.dead += dt; b.y = b.k === 'max' ? (b.dead > 7.2 ? -(b.dead - 7.2) * 8 : 0) : -b.dead * 2; return; }
+  if (b.dead) { b.dead += dt; b.y = b.k === 'max' ? (b.dead > 1.9 ? -(b.dead - 1.9) * 14 : 0) : -b.dead * 2; return; }
   const dx = st.x - b.x, dz = st.z - b.z, d = Math.hypot(dx, dz) || 1, mad = b.mad ? 1.4 : 1, frz = st.pw.freeze > 0 ? 0.35 : 1;
   if (b.burn > 0) { b.burn -= dt; b.hp -= 10 * dt; if (Math.random() < 0.7) flame(b.x + (Math.random() - .5) * b.r * 1.6, Math.random() * b.h, b.z + 1, 0.8, 6, 1); if (b.hp <= 0) killBoss(); }
   if (b.stun > 0) { b.stun -= dt; return; }
@@ -704,7 +704,7 @@ function updateBoss(dt) { updBeams(dt); updEnding(dt); const b = boss; if (!b) r
     if (Math.hypot(st.x - z.x, st.z - z.z) < z.R + 1.5) crackGlass(z.dmg); for (const t of things) if (t.alive && Math.hypot(t.x - z.x, t.z - z.z) < z.R + t.r) damage(t, 120, z, 20, true); } }
 
 // ---------- boss art ----------
-function drawBoss(p, b) { const u = p.u, x = p.sx, y = p.sy; c.save(); if (b.hitT > 0) c.globalAlpha = 0.65 + Math.sin(b.hitT * 80) * 0.3; if (b.dead) { c.globalAlpha = Math.max(0, 1 - (b.k === 'max' ? Math.max(0, b.dead - 7.2) : b.dead) / 2.5); }
+function drawBoss(p, b) { const u = p.u, x = p.sx, y = p.sy; c.save(); if (b.hitT > 0) c.globalAlpha = 0.65 + Math.sin(b.hitT * 80) * 0.3; if (b.dead) { c.globalAlpha = Math.max(0, 1 - (b.k === 'max' ? Math.max(0, b.dead - 1.9) * 3 : b.dead) / 2.5); }
   if (b.flinch > 0) { b.flinch -= 1 / 60; c.translate(x, y); c.rotate((b.x > st.x ? 1 : -1) * b.flinch * 0.7); c.translate(-x, -y); }
   const st2 = b.stun > 0, us = BSCALE[b.k] || 1; BART[b.k](x, y, u * us, b);
   if (st2) for (let k = 0; k < 3; k++) txt('★', x + Math.cos(st.t * 5 + k * 2.1) * 3 * u, y - b.h * u - 1.5 * u + Math.sin(st.t * 5 + k * 2.1) * u, Math.max(12, u * 1.4), '#ffd24a');
@@ -957,18 +957,18 @@ hurtBoss = function (dmg, src) { const b = boss; if (b && b.k === 'max') { if (b
 const _killBoss = killBoss;
 killBoss = function () { const b = boss; if (b && b.k === 'max') return killMax(b); _killBoss(); if (b && b.k === 'mech') later(1.2, SFX.robo); };
 const ending = { conf: [], tree: null };
-function killMax(b) { if (b.dead) return; b.dead = 0.01; b.hp = 0; zones.length = 0; bombs.length = 0; foes.length = 0; beams.length = 0; setFace('happy', 14);
-  // 1) everything goes quiet so his last words are heard in full
-  quietUntil = performance.now() + 6300; music.volume = 0; clearTimeout(duckT); flash('...', 1);
-  later(0.5, () => { SFX.robo(); flash('HO... HO... HO...  MERRY... CHRISTMAS...', 5); });
-  for (let i = 0; i < 24; i++) later(0.4 + i * 0.22, () => { for (let k = 0; k < 4; k++) debris.push({ x: b.x + (Math.random() - .5) * 8, y: 6 + Math.random() * 22, z: b.z, vx: (Math.random() - .5) * 10, vy: 3 + Math.random() * 6, vz: 0, col: ['#ffd24a', '#9ad8ff', '#fff'][k % 3], s: 0.3, rot: 0, w: 6, life: 0.6 }); });
-  // 2) then he blows up
-  for (let i = 0; i < 10; i++) later(6.0 + i * 0.16, () => { blasts.push({ x: b.x + (Math.random() - .5) * 10, z: b.z + (Math.random() - .5) * 5, R: 8, t: 0 }); play('kaboom', 1.2, vr(0.7, 1), 0, true); st.shake = 1.2; });
-  later(7.4, () => { music.volume = 0.35; st.shake = 2; play('kaboom', 1.5, 0.6, 0, true); krampyLaugh(true); for (let k = 0; k < 420; k++) ending.conf.push({ x: b.x, y: 12 + rnd() * 10, z: b.z, vx: (rnd() - .5) * 46, vy: 6 + rnd() * 26, vz: (rnd() - .5) * 30, col: ['#ff3b3b', '#ffd24a', '#3bff7a', '#3bb4ff', '#ff6bd6', '#fff'][k % 6], rot: rnd() * 6, life: 5 + rnd() * 3 });
-    ending.tree = { x: b.x, z: b.z, t: 0 }; flash('MERRY CHRISTMAS! YOU BEAT MAX SANTA!', 5); fireworkShow(6); });
-  later(10, () => fireworkShow(6));
-  const bonus = 2500 * (st.stage + 1); later(9.6, () => { addCoins(bonus); pops.push(popOf(b.x, 10, b.z, '+' + bonus, true, '#ffd24a')); st.bossWon = true; });
-  later(13.5, () => { ending.tree = null; ending.conf.length = 0; st.finalWin = true; endRun(false); startFinale(); }); }
+function killMax(b) { if (b.dead) return; b.dead = 0.01; b.hp = 0; zones.length = 0; bombs.length = 0; foes.length = 0; beams.length = 0; setFace('happy', 16); flash('MAX SANTA IS GOING TO BLOW!', 1.8);
+  // 1) explosions first
+  for (let i = 0; i < 10; i++) later(0.2 + i * 0.16, () => { blasts.push({ x: b.x + (Math.random() - .5) * 10, z: b.z + (Math.random() - .5) * 5, R: 8, t: 0 }); play('kaboom', 1.2, vr(0.7, 1), 0, true); st.shake = 1.2; });
+  // 2) the big boom: confetti + giant Christmas tree pops up
+  later(1.9, () => { st.shake = 2; play('kaboom', 1.5, 0.6, 0, true); for (let k = 0; k < 420; k++) ending.conf.push({ x: b.x, y: 12 + rnd() * 10, z: b.z, vx: (rnd() - .5) * 46, vy: 6 + rnd() * 26, vz: (rnd() - .5) * 30, col: ['#ff3b3b', '#ffd24a', '#3bff7a', '#3bb4ff', '#ff6bd6', '#fff'][k % 6], rot: rnd() * 6, life: 9 + rnd() * 3 });
+    ending.tree = { x: b.x, z: b.z, t: 0 }; fireworkShow(6); });
+  // 3) once the tree is up and its star lights, everything goes quiet and Santa says his last line
+  later(4.6, () => { quietUntil = performance.now() + 5800; music.volume = 0; clearTimeout(duckT); });
+  later(4.9, () => { SFX.robo(); flash('HO... HO... HO...  MERRY... CHRISTMAS...', 5.2); });
+  later(10.6, () => { music.volume = 0.35; krampyLaugh(true); flash('MERRY CHRISTMAS! YOU BEAT MAX SANTA!', 3.5); fireworkShow(6); });
+  const bonus = 2500 * (st.stage + 1); later(11.2, () => { addCoins(bonus); pops.push(popOf(b.x, 10, b.z, '+' + bonus, true, '#ffd24a')); st.bossWon = true; });
+  later(14.5, () => { ending.tree = null; ending.conf.length = 0; st.finalWin = true; endRun(false); startFinale(); }); }
 
 // ---------- THE END: Krampy's family Christmas + credits ----------
 const FIN = { t: 0, phase: 0 };
