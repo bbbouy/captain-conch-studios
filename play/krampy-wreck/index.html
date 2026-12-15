@@ -35,7 +35,7 @@ body:not(.touch) .tonly{display:none!important} body.touch .donly{display:none!i
 <div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = pause</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D041';
+<script>function __GAME__(){const VERSION = 'KW2D042';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -58,15 +58,12 @@ const UPG = [
   { k: 'rage', name: 'Rage Charger', desc: 'Rage fills 30% faster', base: 200 },
 ];
 const upCost = (u, l) => Math.round(u.base * 2 * Math.pow(l + 1, 1.8) / 10) * 10; // harder to buy with coins than before
-// watching ads is the other way to unlock: ads needed per upgrade level / per ball
-const upAds = l => l < 2 ? 2 : l < 4 ? 3 : 4;
-const ballAds = b => ({ spike: 3, snow: 4, ginger: 5, gold: 6 })[b.id] || 3;
 // ---------- daily gift: 1 day = x1, 2 days in a row = x2, 3+ days in a row = x3 ----------
 const DAILY_BASE = 500;
 function dayKey(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function dailyInfo() { const now = new Date(), today = dayKey(now), y = new Date(now); y.setDate(now.getDate() - 1); const D = S.daily || { last: '', streak: 0 };
   if (D.last === today) return null; const streak = D.last === dayKey(y) ? D.streak + 1 : 1; return { today, streak, mult: Math.min(3, streak), coins: DAILY_BASE * Math.min(3, streak) }; }
-const curBall = () => BALLS.find(b => b.id === S.ball) || BALLS[0];
+const curBall = () => BALLS.find(b => b.id === (st.trial || S.ball)) || BALLS[0];
 
 // ---------- sound: real recorded sound files in snd/ (CC0), played through Web Audio ----------
 const SND = ['smash1','smash2','smash3','chip1','chip2','glass1','glass2','shatter1','shatter2','coin1','coin2','honk','rage','swat','throw','clear','lose','click','ho',
@@ -150,11 +147,11 @@ let things = [], finale = null;
 const st = { mode: 'title', stage: 0, x: 0, theta: 0, omega: 0, phi: 0.05, len: 8, coins: 0, combo: 0, comboT: 0, rage: 0, rageT: 0, view: 3, face: 'happy', faceT: 0, glass: 100, glassMax: 100, cracks: [],
   santaX: 30, santaY: 12, santaHp: 100, santaAway: 0, santaDir: -1, hoT: 0, wreck: 0, msg: '', msgT: 0, shake: 0, t: 0, earned: 0, result: null, spinIn: 0 };
 const debris = [], bombs = [], pops = [];
-function startStage(n) { resetRun(n);
+function startStage(n) { resetRun(n); if (st.trialNext) { st.trial = st.trialNext; st.trialNext = null; }
   flash('WRECK ' + STAGES[n].name.toUpperCase() + '!', 2.2); setControls(true); playMusic(true); st.tutI = 0; st.tutT = 0; st.tutW = 0; try { bridge.platform.sendMessage('level_started', { world: 'town', level: String(n + 1) }); } catch (e) {} }
 function resetRun(n) { st.stage = n; buildStage(n); st.titleB = false; Object.assign(st, { mode: 'play', x: 8, z: 0, theta: 0, omega: 0, phi: 0.05, len: 9, combo: 0, chainN: 0, rage: 0, rageT: 0, earned: 0, adPw: 0, revived: 0, pendPw: null, cracks: [], santaHp: 100, santaMax: 100, santaAway: 9999, santaKO: false, santaZ: -6, santaY: 13, santaX: 40, swoop: 0, pw: {}, voiceT: 0, coinBump: 0, wreck: 0, face: 'happy', result: null,
     time: RUN_TIME, runT: 0, pwlT: {}, laughT: st.t + 3, hd: 0, trackRoll: 0, chainAdj: 0, chainShow: 0, zapCD: 0, flashW: 0, heat: 0, wanted: 0, mech: false, spawnT: 2, pickT: 20, picks: null, pwl: {}, grow: 1, free: null, lmDone: false, broke: 0 });
-  st.glassMax = 100 + 25 * S.up.glass; st.glass = st.glassMax; debris.length = bombs.length = pops.length = 0; if (typeof treats !== 'undefined') treats.length = 0; ghosts.length = flyCoins.length = fw.length = sparks.length = 0; foes.length = evq.length = blasts.length = zaps.length = flames.length = zones.length = 0; boss = null; st.bossWon = false; st.camF = 0; st.splat = null; st.santaKB = null; st.santaSpin = 0; }
+  st.glassMax = 100 + 25 * S.up.glass; st.glass = st.glassMax; debris.length = bombs.length = pops.length = 0; if (typeof treats !== 'undefined') treats.length = 0; ghosts.length = flyCoins.length = fw.length = sparks.length = 0; foes.length = evq.length = blasts.length = zaps.length = flames.length = zones.length = 0; boss = null; st.bossWon = false; st.camF = 0; st.splat = null; st.santaKB = null; st.santaSpin = 0; st.trial = null; }
 function flash(m, t = 1.6) { st.msg = m; st.msgT = t; }
 function setFace(f, t = 1.2) { st.face = f; st.faceT = t; }
 function addCoins(v) { st.coins += v; st.earned += v; S.coins += v; }
@@ -1390,7 +1387,7 @@ cv.addEventListener('mousedown', e => { if (st.mode !== 'play' || document.body.
 addEventListener('mouseup', e => { if (e.button === 0) keys.mL = false; else if (e.button === 2) keys.mR = false; });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('blur', () => { keys.mL = keys.mR = false; });
-addEventListener('wheel', e => { if (st.mode !== 'play') return; e.preventDefault(); st.chainAdj = clamp(st.chainAdj + Math.sign(e.deltaY) * 0.8, -6, 4); st.chainShow = 1.2; }, { passive: false });
+addEventListener('wheel', e => { if (st.mode !== 'play') return; e.preventDefault(); st.chainAdj = clamp(st.chainAdj + Math.sign(e.deltaY) * 0.8, chainMin(), 4); st.chainShow = 1.2; }, { passive: false });
 tap('vbtn', toggleView); tap('rbtn', goRage);
 // slow golden fire burning upward all around the RAGE button border (particles on a small canvas)
 const RF = { cv: document.querySelector('#rbtn .firecv'), p: [], acc: 0 };
@@ -1431,6 +1428,8 @@ cv.addEventListener('pointerdown', e => { audio(); if (st.mode === 'cut' && st.c
 // ---------- physics ----------
 const TIP_R = 10, TIP_Y = 10.5;
 let prevB = { x: 0, y: 0, z: 0 }, spinVis = 0;
+function chainBase() { return 9 + 1.5 * S.up.chain + 2.5 * ((st.pwl && st.pwl.reach) || 0); }
+function chainMin() { return 2.5 - chainBase(); } // reel all the way up to the top of the machine
 function ballR() { return 2.2 * curBall().size * (st.rageT > 0 ? 1.4 : 1) * (st.pw.giant > 0 ? 1.6 : 1) * st.grow; }
 function ballMass() { return curBall().mass * Math.sqrt(st.grow) * (1 + 0.2 * S.up.heavy) * (st.rageT > 0 ? 2 : 1) * (st.pw.giant > 0 ? 1.5 : 1); }
 function attachedBall(extra = 0) { const lag = -st.omega * 0.12, a = st.theta + lag + extra, r = TIP_R + st.len * Math.sin(st.phi);
@@ -1477,8 +1476,8 @@ function update(dt) {
   if (aim !== null) { const d = ((aim - st.theta + Math.PI) % TAU + TAU) % TAU - Math.PI, wT = clamp(d * 7, -maxW, maxW); st.omega += (wT - st.omega) * Math.min(1, 9 * dt); }
   else if (spin) st.omega = clamp(st.omega + spin * acc * dt, -maxW, maxW); else st.omega *= Math.pow(0.45, dt);
   st.theta += st.omega * dt;
-  if (keys['cu']) { st.chainAdj -= 7 * dt; st.chainShow = 1.2; } if (keys['cd']) { st.chainAdj += 7 * dt; st.chainShow = 1.2; } st.chainAdj = clamp(st.chainAdj, -6, 4);
-  st.len = Math.max(3, 9 + 1.5 * S.up.chain + 2.5 * (st.pwl.reach || 0) + st.chainAdj); if (st.zapCD > 0) st.zapCD -= dt; if (st.boomCD > 0) st.boomCD -= dt; if (st.boomTxt) { st.boomTxt.t -= dt; if (st.boomTxt.t <= 0) st.boomTxt = null; } if (st.flashW > 0) st.flashW -= dt;
+  if (keys['cu']) { st.chainAdj -= 7 * dt; st.chainShow = 1.2; } if (keys['cd']) { st.chainAdj += 7 * dt; st.chainShow = 1.2; } st.chainAdj = clamp(st.chainAdj, chainMin(), 4);
+  st.len = Math.max(2.5, chainBase() + st.chainAdj); if (st.zapCD > 0) st.zapCD -= dt; if (st.boomCD > 0) st.boomCD -= dt; if (st.boomTxt) { st.boomTxt.t -= dt; if (st.boomTxt.t <= 0) st.boomTxt = null; } if (st.flashW > 0) st.flashW -= dt;
   const phiT = clamp(0.06 + 0.18 * st.omega * st.omega, 0, 1.1); st.phi += (phiT - st.phi) * Math.min(1, 2.5 * dt);
   // the ball: on the chain, or flung free
   const br = ballR(), mass = ballMass(); let B, v;
@@ -1701,7 +1700,7 @@ function hud(dt) { const w = W(), h = H(), k = Math.min(w / 1500, h / 850, 1) * 
   // coins, rage, glass, combo
   c.fillStyle = 'rgba(10,8,30,.65)'; rr(12, 10, 150 * k, 34 * k, 17 * k); c.fill(); c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(12 + 18 * k, 10 + 17 * k, 11 * k, 0, TAU); c.fill(); txt(st.coins.toLocaleString(), 12 + 34 * k, 10 + 18 * k, 18 * k * (1 + Math.max(0, st.coinBump) * 1.2), '#fff', 'left');
   { const gx = 12 + 158 * k, gw = 190 * k, gv = st.glass / st.glassMax; c.fillStyle = 'rgba(0,0,0,.55)'; rr(gx, 14, gw, 26 * k, 13 * k); c.fill(); const g = c.createLinearGradient(gx, 0, gx + gw, 0); g.addColorStop(0, gv < 0.3 ? '#ff3b3b' : '#3bff7a'); g.addColorStop(1, gv < 0.3 ? '#ff8a1c' : '#2ab0ff'); c.fillStyle = g; rr(gx + 2, 16, Math.max(6, (gw - 4) * gv), 22 * k, 11 * k); c.fill(); txt('GLASS ' + Math.round(100 * gv) + '%', gx + gw / 2, 14 + 13 * k, 13 * k, '#fff'); }
-  if (st.chainShow > 0) { st.chainShow -= dt; const cl = (st.chainAdj + 6) / 10, mx0 = w / 2 - 70, mw = 140, my = h * 0.68; c.globalAlpha = Math.min(1, st.chainShow * 3); c.fillStyle = 'rgba(10,8,30,.65)'; rr(mx0 - 8, my - 22, mw + 16, 34, 12); c.fill(); c.fillStyle = '#5a6a8a'; rr(mx0, my, mw, 6, 3); c.fill(); c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(mx0 + mw * cl, my + 3, 8, 0, TAU); c.fill(); c.strokeStyle = OUT; c.lineWidth = 2; c.stroke(); txt('CHAIN ' + (st.chainAdj < -3 ? 'UP HIGH' : st.chainAdj > 2 ? 'DOWN LOW' : ''), mx0 + mw / 2, my - 10, 11, '#ffd24a'); c.globalAlpha = 1; }
+  if (st.chainShow > 0) { st.chainShow -= dt; const cm = chainMin(), cl = (st.chainAdj - cm) / (4 - cm), mx0 = w / 2 - 70, mw = 140, my = h * 0.68; c.globalAlpha = Math.min(1, st.chainShow * 3); c.fillStyle = 'rgba(10,8,30,.65)'; rr(mx0 - 8, my - 22, mw + 16, 34, 12); c.fill(); c.fillStyle = '#5a6a8a'; rr(mx0, my, mw, 6, 3); c.fill(); c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(mx0 + mw * cl, my + 3, 8, 0, TAU); c.fill(); c.strokeStyle = OUT; c.lineWidth = 2; c.stroke(); txt('CHAIN ' + (st.len < 4 ? 'ALL THE WAY UP' : st.chainAdj < -3 ? 'UP HIGH' : st.chainAdj > 2 ? 'DOWN LOW' : ''), mx0 + mw / 2, my - 10, 11, '#ffd24a'); c.globalAlpha = 1; }
   if (st.combo >= 2) txt('x' + st.combo + (st.chainN >= 3 ? ' CHAIN!' : ' COMBO'), 14 + 110 * k, 70 * k, (28 + Math.min(14, st.chainN)) * k, st.chainN >= 3 ? '#ff9b3b' : '#ff6bd6');
   // timer + goals
   const tm = Math.ceil(st.time), lowT = st.time < 45 && !boss; if (boss) txt('BOSS FIGHT', w / 2, 34 * k, 34 * k, '#ff5a5a'); else txt(Math.floor(tm / 60) + ':' + String(tm % 60).padStart(2, '0'), w / 2, 34 * k, (40 + (lowT ? Math.sin(st.t * 10) * 4 : 0)) * k, lowT ? '#ff8a5a' : '#fff'); if (!boss && st.time < 45) txt('BOSS IN ' + Math.ceil(st.time - 30) + 's', w / 2, 122 * k, 15 * k, '#ff8a8a'); bossHud(w, k);
@@ -1791,23 +1790,27 @@ function drawMap() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800); dr
     else btns.push({ x, y, w: cw, h: ch, fn: () => startStage(i) }); });
   button(w / 2 - 330 * k, h * 0.85, 300 * k, 64 * k, 'SHOP  ◆ ' + S.coins.toLocaleString(), () => { st.mode = 'shop'; st.back = 'map'; }, '#3b7bff', 22 * k);
   button(w / 2 + 30 * k, h * 0.85, 300 * k, 64 * k, 'BACK', () => { st.mode = 'title'; }, '#6a5a8a', 22 * k); }
-function drawShop() { const w = W(), h = H(), k = Math.min(w / 1300, h / 820); drawBackdrop(); panel(w / 2 - 620 * k, h * 0.04, 1240 * k, h * 0.9); S.adp = S.adp || {};
-  txt("KRAMPY'S WORKSHOP", w / 2, h * 0.04 + 44 * k, 40 * k, '#ffd24a'); txt('◆ ' + S.coins.toLocaleString() + ' coins', w / 2, h * 0.04 + 88 * k, 24 * k, '#fff');
-  const ads = adsOK(); if (ads) txt('Buy with coins, or watch ads to unlock for free', w / 2, h * 0.04 + 112 * k, 14 * k, '#c4b5fd');
-  let y = h * 0.04 + 130 * k; txt('UPGRADES', w / 2 - 320 * k, y, 22 * k, '#ff8a1c');
-  UPG.forEach((u, i) => { const l = S.up[u.k], yy = y + 30 * k + i * 82 * k, cost = upCost(u, l), max = l >= 5, need = upAds(l), have = S.adp[u.k] || 0;
-    txt(u.name, w / 2 - 590 * k, yy + 14 * k, 19 * k, '#fff', 'left'); txt(u.desc, w / 2 - 590 * k, yy + 40 * k, 12 * k, '#c4b5fd', 'left');
-    for (let q = 0; q < 5; q++) { c.fillStyle = q < l ? '#ffd24a' : '#3a3050'; rr(w / 2 - 345 * k + q * 22 * k, yy + 8 * k, 17 * k, 28 * k, 5); c.fill(); }
-    if (ads && !max) button(w / 2 - 222 * k, yy, 108 * k, 46 * k, 'AD ' + have + '/' + need, () => watchAd(() => { S.adp[u.k] = (S.adp[u.k] || 0) + 1; if (S.adp[u.k] >= upAds(S.up[u.k])) { S.adp[u.k] = 0; S.up[u.k]++; } save(); SFX.coin(); }), '#c79a00', 15 * k);
-    button(w / 2 - 108 * k, yy, 118 * k, 46 * k, max ? 'MAX' : '◆ ' + cost.toLocaleString(), () => { if (!max && S.coins >= cost) { S.coins -= cost; S.up[u.k]++; S.adp[u.k] = 0; save(); SFX.coin(); } }, '#2fbf5b', 15 * k, max || S.coins < cost); });
+function shopCoins() { return 300 + 300 * S.stars.filter(x => x > 0).length; }
+let adCoinNext = 0, adPwNext = 0;
+function drawShop() { const w = W(), h = H(), k = Math.min(w / 1300, h / 820); drawBackdrop(); panel(w / 2 - 620 * k, h * 0.04, 1240 * k, h * 0.9);
+  txt("KRAMPY'S WORKSHOP", w / 2, h * 0.04 + 44 * k, 40 * k, '#ffd24a'); txt('◆ ' + S.coins.toLocaleString() + ' coins', w / 2 - 170 * k, h * 0.04 + 92 * k, 24 * k, '#fff');
+  const ads = adsOK(), now = performance.now();
+  if (ads) { const wait = Math.ceil((adCoinNext - now) / 1000); if (wait > 0) button(w / 2 + 20 * k, h * 0.04 + 68 * k, 300 * k, 46 * k, 'MORE FREE COINS IN ' + wait + 's', () => {}, '#c79a00', 15 * k, true);
+    else button(w / 2 + 20 * k, h * 0.04 + 68 * k, 300 * k, 46 * k, 'WATCH AD = +◆ ' + shopCoins().toLocaleString(), () => watchAd(() => { const v = shopCoins(); S.coins += v; save(); SFX.coin(); flash('+' + v.toLocaleString() + ' COINS!', 1.6); adCoinNext = performance.now() + 90000; }), '#c79a00', 16 * k); }
+  let y = h * 0.04 + 140 * k; txt('UPGRADES', w / 2 - 320 * k, y, 22 * k, '#ff8a1c');
+  UPG.forEach((u, i) => { const l = S.up[u.k], yy = y + 30 * k + i * 82 * k, cost = upCost(u, l), max = l >= 5;
+    txt(u.name, w / 2 - 580 * k, yy + 14 * k, 20 * k, '#fff', 'left'); txt(u.desc, w / 2 - 580 * k, yy + 40 * k, 13 * k, '#c4b5fd', 'left');
+    for (let q = 0; q < 5; q++) { c.fillStyle = q < l ? '#ffd24a' : '#3a3050'; rr(w / 2 - 300 * k + q * 26 * k, yy + 6 * k, 20 * k, 30 * k, 5); c.fill(); }
+    button(w / 2 - 150 * k, yy, 150 * k, 46 * k, max ? 'MAX' : '◆ ' + cost.toLocaleString(), () => { if (!max && S.coins >= cost) { S.coins -= cost; S.up[u.k]++; save(); SFX.coin(); } }, '#2fbf5b', 16 * k, max || S.coins < cost); });
   txt('WRECKING BALLS', w / 2 + 320 * k, y, 22 * k, '#ff8a1c');
-  BALLS.forEach((b, i) => { const yy = y + 30 * k + i * 82 * k, own = S.owned[b.id], eq = S.ball === b.id, need = ballAds(b), have = S.adp['b_' + b.id] || 0;
+  BALLS.forEach((b, i) => { const yy = y + 30 * k + i * 82 * k, own = S.owned[b.id], eq = S.ball === b.id, trying = st.trialNext === b.id;
     drawBall({ sx: w / 2 + 62 * k, sy: yy + 24 * k, u: 9 * k }, false, 0, b); txt(b.name, w / 2 + 104 * k, yy + 14 * k, 17 * k, '#fff', 'left'); txt('power x' + b.mass + '  size x' + b.size, w / 2 + 104 * k, yy + 40 * k, 12 * k, '#c4b5fd', 'left');
     if (own) button(w / 2 + 420 * k, yy, 175 * k, 46 * k, eq ? 'EQUIPPED' : 'EQUIP', () => { S.ball = b.id; save(); }, eq ? '#6a5a8a' : '#ff8a1c', 16 * k, eq);
-    else { if (ads) button(w / 2 + 380 * k, yy, 100 * k, 46 * k, 'AD ' + have + '/' + need, () => watchAd(() => { const key = 'b_' + b.id; S.adp[key] = (S.adp[key] || 0) + 1; if (S.adp[key] >= ballAds(b)) { S.owned[b.id] = 1; S.ball = b.id; flash(b.name.toUpperCase() + ' UNLOCKED!', 2); } save(); SFX.coin(); }), '#c79a00', 15 * k);
-      button(w / 2 + 486 * k, yy, 118 * k, 46 * k, '◆ ' + b.price.toLocaleString(), () => { if (S.coins >= b.price) { S.coins -= b.price; S.owned[b.id] = 1; S.ball = b.id; save(); SFX.coin(); } }, '#ff8a1c', 14 * k, S.coins < b.price); } });
+    else { if (ads) button(w / 2 + 352 * k, yy, 128 * k, 46 * k, trying ? 'NEXT STAGE!' : 'AD = TRY IT', () => { if (!trying) watchAd(() => { st.trialNext = b.id; SFX.coin(); flash('YOU GET THE ' + b.name.toUpperCase() + ' NEXT STAGE!', 2.2); }); }, trying ? '#2fbf5b' : '#c79a00', 14 * k, trying);
+      button(w / 2 + 486 * k, yy, 118 * k, 46 * k, '◆ ' + b.price.toLocaleString(), () => { if (S.coins >= b.price) { S.coins -= b.price; S.owned[b.id] = 1; S.ball = b.id; if (st.trialNext === b.id) st.trialNext = null; save(); SFX.coin(); } }, '#ff8a1c', 14 * k, S.coins < b.price); } });
+  if (ads) txt('Ads are always optional. Free coins every 90 seconds; try any locked ball for one stage.', w / 2, h * 0.79, 13 * k + 1, '#c4b5fd');
   button(w / 2 - 150 * k, h * 0.82, 300 * k, 60 * k, 'BACK', () => { st.mode = st.back || 'map'; }, '#6a5a8a', 22 * k);
-  if (adMsgT > 0) { adMsgT -= 1 / 60; txt(adMsg, w / 2, h * 0.79, 16 * k + 4, '#ff8a8a'); } }
+  if (adMsgT > 0) { adMsgT -= 1 / 60; txt(adMsg, w / 2, h * 0.76, 16 * k + 4, '#ff8a8a'); } }
 function drawPick() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800); c.fillStyle = 'rgba(10,6,30,.62)'; c.fillRect(0, 0, w, h);
   txt('PICK A POWER!', w / 2, h * 0.16, 54 * k, '#ffd24a'); txt('Lasts 25 seconds — pick the same one again while it\'s on to level it up', w / 2, h * 0.16 + 46 * k, 16 * k, '#fff');
   const cw = 300 * k, ch = 340 * k, gap = 36 * k, x0 = w / 2 - (cw * 3 + gap * 2) / 2, y = h * 0.28;
