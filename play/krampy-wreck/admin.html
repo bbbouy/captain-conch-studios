@@ -35,7 +35,7 @@ body:not(.touch) .tonly{display:none!important} body.touch .donly{display:none!i
 <div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = map</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D029';
+<script>function __GAME__(){const VERSION = 'KW2D030';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -1237,7 +1237,7 @@ function drawRageFire(dt) { const cv = RF.cv; if (!cv || !document.getElementByI
     g.fillStyle = `rgba(255,${f < 0.5 ? 205 : 160},60,${0.9 * a})`; tear(q.x + sway * 0.6, q.y + r * 0.15, r * 0.62, r * 1.8);
     if (f < 0.45) { g.fillStyle = `rgba(255,248,200,${0.85 * a})`; tear(q.x + sway * 0.3, q.y + r * 0.3, r * 0.3, r * 0.9); } }
   // a few rising golden embers
-  if (Math.random() < dt * 8) RF.p.push({ x: bx + Math.random() * bw, y: by, vx: (Math.random() - 0.5) * 10, vy: -(30 + Math.random() * 20), life: 0, max: 1.6, s: 1.6, ph: Math.random() * 6 });
+  if (Math.random() < dt * 8) RF.p.push({ x: cx - RR * 0.7 + Math.random() * RR * 1.4, y: cy - RR, vx: (Math.random() - 0.5) * 10, vy: -(30 + Math.random() * 20), life: 0, max: 1.6, s: 1.6, ph: Math.random() * 6 });
   g.globalCompositeOperation = 'source-over'; }
 // thumb joystick (phones)
 { const J = document.getElementById('joy'), K = document.getElementById('knob'); let pid = null;
@@ -1602,7 +1602,7 @@ function drawResult() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800);
 
 // ---------- main loop ----------
 let last = performance.now();
-function frame(now) { if (platPaused) { last = now; requestAnimationFrame(frame); return; } const dt = Math.min(0.05, (now - last) / 1000); last = now; btns = []; drawRageFire(dt); { const rb = document.getElementById('rbtn'); if (rb) { const ready = st.rage >= 100 && st.rageT <= 0, raging = st.rageT > 0, key = raging ? 'g' + Math.ceil(st.rageT) : ready ? 'r' : 'c' + Math.floor(st.rage / 5); if (rb._k !== key) { rb._k = key; rb.className = 'b' + (ready ? ' ready' : raging ? ' raging' : ''); rb.querySelector('.lbl').innerHTML = raging ? 'RAGE<br>' + Math.ceil(st.rageT) + 's' : ready ? 'RAGE!' : 'RAGE<br>' + Math.floor(st.rage) + '%'; rb.style.setProperty('--p', (raging ? st.rageT / 8 * 100 : Math.min(100, st.rage)) + '%'); } } }
+function frame(now) { if (platPaused) { last = now; requestAnimationFrame(frame); return; } const dt = Math.min(0.05, (now - last) / 1000); last = now; btns = []; try { drawRageFire(dt); } catch (e) { console.error('rage fire', e); } try { const rb = document.getElementById('rbtn'); if (rb) { const ready = st.rage >= 100 && st.rageT <= 0, raging = st.rageT > 0, key = raging ? 'g' + Math.ceil(st.rageT) : ready ? 'r' : 'c' + Math.floor(st.rage / 5); if (rb._k !== key) { rb._k = key; rb.className = 'b' + (ready ? ' ready' : raging ? ' raging' : ''); rb.querySelector('.lbl').innerHTML = raging ? 'RAGE<br>' + Math.ceil(st.rageT) + 's' : ready ? 'RAGE!' : 'RAGE<br>' + Math.floor(st.rage) + '%'; rb.style.setProperty('--p', (raging ? st.rageT / 8 * 100 : Math.min(100, st.rage)) + '%'); } } } catch (e) { console.error('rage btn', e); }
   try {
   c.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); const w = W(), h = H();
   if (st.mode === 'play') update(dt); else if (st.mode === 'cut') bossIntro(dt); else { st.t += dt; if (whooshG) whooshG.gain.value = 0; }
