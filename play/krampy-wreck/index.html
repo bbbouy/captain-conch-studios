@@ -29,13 +29,13 @@ body:not(.touch) .tonly{display:none!important} body.touch .donly{display:none!i
 @media (orientation:portrait){body.touch #rot{display:flex}}
 @media (max-height:480px){#vbtn{top:56px;width:44px;height:44px}#pbtn{top:106px;width:44px;height:44px}#rbtn{width:70px;height:70px;bottom:124px;font-size:12px}#rbtn.ready{font-size:15px}}</style></head>
 <body>
-<button class="b" id="vbtn" title="Change view (C)"><svg viewBox="0 0 40 40" width="30" height="30"><path d="M3 20 Q20 5 37 20 Q20 35 3 20Z" fill="#fff" stroke="#1a0f2e" stroke-width="2.5"/><circle cx="20" cy="20" r="7.5" fill="#3b7bff" stroke="#1a0f2e" stroke-width="2"/><circle cx="20" cy="20" r="3.6" fill="#111"/><circle cx="22.5" cy="17.5" r="1.6" fill="#fff"/></svg></button><button class="b" id="pbtn" title="Map (P)"><svg viewBox="0 0 40 40" width="28" height="28"><path d="M5 10 L14 6 L26 10 L35 6 L35 30 L26 34 L14 30 L5 34Z" fill="#ffe8b0" stroke="#1a0f2e" stroke-width="2.5" stroke-linejoin="round"/><path d="M14 6 V30 M26 10 V34" stroke="#1a0f2e" stroke-width="2"/><path d="M8 22 Q16 14 22 20 T32 14" fill="none" stroke="#d0213b" stroke-width="2.4" stroke-dasharray="3 2.5"/></svg></button><button class="b" id="rbtn"><canvas class="firecv"></canvas><span class="lbl">RAGE 0%</span></button>
+<button class="b" id="vbtn" title="Change view (C)"><svg viewBox="0 0 40 40" width="30" height="30"><path d="M3 20 Q20 5 37 20 Q20 35 3 20Z" fill="#fff" stroke="#1a0f2e" stroke-width="2.5"/><circle cx="20" cy="20" r="7.5" fill="#3b7bff" stroke="#1a0f2e" stroke-width="2"/><circle cx="20" cy="20" r="3.6" fill="#111"/><circle cx="22.5" cy="17.5" r="1.6" fill="#fff"/></svg></button><button class="b" id="pbtn" title="Pause (P)"><svg viewBox="0 0 40 40" width="26" height="26"><rect x="9" y="7" width="8" height="26" rx="2" fill="#fff" stroke="#1a0f2e" stroke-width="2"/><rect x="23" y="7" width="8" height="26" rx="2" fill="#fff" stroke="#1a0f2e" stroke-width="2"/></svg></button><button class="b" id="rbtn"><canvas class="firecv"></canvas><span class="lbl">RAGE 0%</span></button>
 <button class="b tonly" id="cu">▲ UP</button><button class="b tonly" id="cd">▼ DOWN</button>
 <button class="b tonly" id="sl">⟲</button><button class="b tonly" id="sr">⟳</button><div class="b tonly" id="joy"><div id="knob"></div></div>
-<div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = map</div>
+<div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = pause</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D035';
+<script>function __GAME__(){const VERSION = 'KW2D036';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -1332,7 +1332,7 @@ const keys = {};
 addEventListener('keydown', e => { audio(); const k = e.key.toLowerCase(); keys[k] = true; if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
   if (st.mode === 'pick' && ['1', '2', '3'].includes(k)) choosePick(+k - 1);
   if (st.mode === 'cut' && (k === ' ' || k === 'enter') && st.cutT > 1) endIntro();
-  if (st.mode === 'play') { if (k === 'c') toggleView(); if (k === 'r') goRage(); if (k === 'p') { st.mode = 'map'; setControls(false); playMusic(false); } } });
+  if (st.mode === 'play') { if (k === 'c') toggleView(); if (k === 'r') goRage(); if (k === 'p') pauseGame(); } else if (st.mode === 'paused' && (k === 'p' || k === ' ' || k === 'enter')) resumeGame(); });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 function toggleView() { st.view = st.view === 3 ? 2 : st.view === 2 ? 1 : 3;  flash(st.view === 3 ? '3RD PERSON VIEW' : st.view === 2 ? 'TOP-DOWN VIEW' : '1ST PERSON VIEW', 0.8); SFX.click(); }
 function goRage() { if (st.rage >= 100 && st.rageT <= 0) { st.rageT = 8; st.rage = 0; flash('RAGE MODE! GREMLINS JOIN IN!'); setFace('happy', 3); SFX.rage(); } }
@@ -1373,7 +1373,10 @@ function drawRageFire(dt) { const cv = RF.cv; if (!cv || !document.getElementByI
   J.addEventListener('pointerdown', e => { e.preventDefault(); audio(); pid = e.pointerId; J.setPointerCapture(pid); mv(e); try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (err) {} });
   J.addEventListener('pointermove', e => { if (e.pointerId === pid) mv(e); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) J.addEventListener(ev, e => { if (e.pointerId === pid) { pid = null; st.joy = null; K.style.transform = ''; } }); }
-tap('pbtn', () => { st.mode = 'map'; setControls(false); playMusic(false); });
+tap('pbtn', () => pauseGame());
+function pauseGame() { if (st.mode !== 'play') return; st.mode = 'paused'; setControls(false); music.pause(); for (const k in keys) keys[k] = false; try { bridge.platform.sendMessage('level_paused'); } catch (e) {} }
+function resumeGame() { if (st.mode !== 'paused') return; st.mode = 'play'; setControls(true); playMusic(true); try { bridge.platform.sendMessage('level_resumed'); } catch (e) {} }
+function quitToMap() { st.mode = 'map'; setControls(false); playMusic(false); boss = null; zones.length = 0; beams.length = 0; }
 function setControls(on) { document.querySelectorAll('.b').forEach(b => b.style.display = on ? '' : 'none'); if (!on) { st.joy = null; const K = document.getElementById('knob'); if (K) K.style.transform = ''; } }
 setControls(false);
 let btns = [];
@@ -1730,12 +1733,21 @@ function drawResult() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800);
 
 // ---------- main loop ----------
 let last = performance.now();
+function drawPause() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800); c.fillStyle = 'rgba(10,6,30,.6)'; c.fillRect(0, 0, w, h); panel(w / 2 - 260 * k, h * 0.12, 520 * k, h * 0.76);
+  txt('PAUSED', w / 2, h * 0.12 + 56 * k, 54 * k, '#ffd24a'); txt(STAGES[st.stage].name + (boss ? ' — BOSS FIGHT' : ' — ' + Math.ceil(st.time) + 's left'), w / 2, h * 0.12 + 100 * k, 18 * k, '#fff');
+  const bx = w / 2 - 190 * k, bw = 380 * k; let y = h * 0.12 + 130 * k;
+  button(bx, y, bw, 70 * k, 'RESUME', resumeGame, '#2fbf5b', 30 * k); y += 86 * k;
+  button(bx, y, bw, 56 * k, 'RESTART STAGE', () => startStage(st.stage), '#ff8a1c', 22 * k); y += 70 * k;
+  button(bx, y, bw, 56 * k, 'STAGE MAP', quitToMap, '#6a5a8a', 22 * k); y += 74 * k;
+  button(bx, y, bw / 2 - 6 * k, 50 * k, S.sound ? 'SOUND: ON' : 'SOUND: OFF', () => { S.sound = !S.sound; setVol(); save(); }, '#6a5a8a', 17 * k);
+  button(bx + bw / 2 + 6 * k, y, bw / 2 - 6 * k, 50 * k, S.music ? 'MUSIC: ON' : 'MUSIC: OFF', () => { S.music = !S.music; save(); }, '#6a5a8a', 17 * k);
+  if (!document.body.classList.contains('touch')) txt('press P to resume', w / 2, h * 0.86, 14 * k + 2, '#c4b5fd'); }
 function BGM() { return st.grow * (st.pw.giant > 0 ? 1.6 : 1); }
 function frame(now) { if (platPaused) { last = now; requestAnimationFrame(frame); return; } const dt = Math.min(0.05, (now - last) / 1000); last = now; btns = []; try { drawRageFire(dt); } catch (e) { console.error('rage fire', e); } try { const rb = document.getElementById('rbtn'); if (rb) { const ready = st.rage >= 100 && st.rageT <= 0, raging = st.rageT > 0, key = raging ? 'g' + Math.ceil(st.rageT) : ready ? 'r' : 'c' + Math.floor(st.rage / 5); if (rb._k !== key) { rb._k = key; rb.className = 'b' + (ready ? ' ready' : raging ? ' raging' : ''); rb.querySelector('.lbl').innerHTML = raging ? 'RAGE<br>' + Math.ceil(st.rageT) + 's' : ready ? 'RAGE!' : 'RAGE<br>' + Math.floor(st.rage) + '%'; rb.style.setProperty('--p', (raging ? st.rageT / 8 * 100 : Math.min(100, st.rage)) + '%'); } } } catch (e) { console.error('rage btn', e); }
   try {
   c.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); const w = W(), h = H();
   if (st.mode === 'play') update(dt); else if (st.mode === 'cut') bossIntro(dt); else { st.t += dt; if (whooshG) whooshG.gain.value = 0; }
-  if (st.mode === 'play' || st.mode === 'clear' || st.mode === 'lost' || st.mode === 'pick' || st.mode === 'cut') { const sh = st.shake > 0 ? (st.shake -= dt, (Math.random() - 0.5) * st.shake * 26) : 0; c.save(); c.translate(sh, sh * 0.6); drawWorld(dt); c.restore(); if (st.mode === 'cut') drawCut(w, h); else { drawSplat(w, h, dt); hud(dt); drawTut(dt); } if (st.mode === 'cut') {} else if (st.mode === 'pick') drawPick(); else if (st.mode !== 'play') { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 0, w, h); if (st.mode === 'clear') { drawFireworks(dt); if (Math.random() < dt * 1.5) firework(); } drawResult(); } }
+  if (st.mode === 'play' || st.mode === 'clear' || st.mode === 'lost' || st.mode === 'pick' || st.mode === 'cut' || st.mode === 'paused') { const sh = st.shake > 0 ? (st.shake -= dt, (Math.random() - 0.5) * st.shake * 26) : 0; c.save(); c.translate(sh, sh * 0.6); drawWorld(dt); c.restore(); if (st.mode === 'cut') drawCut(w, h); else { drawSplat(w, h, dt); hud(dt); drawTut(dt); } if (st.mode === 'cut') {} else if (st.mode === 'paused') drawPause(); else if (st.mode === 'pick') drawPick(); else if (st.mode !== 'play') { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 0, w, h); if (st.mode === 'clear') { drawFireworks(dt); if (Math.random() < dt * 1.5) firework(); } drawResult(); } }
   else if (st.mode === 'board') drawBoard();
   else if (st.mode === 'ending') { st.t += dt; drawFinale(dt); }
   else if (st.mode === 'title') drawTitle(); else if (st.mode === 'map') drawMap(); else if (st.mode === 'shop') drawShop();
@@ -1745,7 +1757,7 @@ let errCount = 0;
 window.__KW = { st, S, startStage, treats: () => treats, dropTreat: (x, z) => dropTreat(x, z), fin: () => FIN, startFinale: () => startFinale(), boss: () => boss, startBoss: () => startBoss(), endIntro: () => endIntro(), hurt: n => hurtBoss(n), beams: () => beams.length, cover: l => coverShot(l), snd: () => Object.keys(BUF).length + Object.keys(FB).length, tutDone: () => S.tutDone, get things() { return things; }, get foes() { return foes; }, keys, endRun, crackGlass, choosePick, addHeat, fling, explode };
 // ================= PLAYGAMA BRIDGE: pause / sound / ads / loading / onboarding =================
 let pauseBridge = false, pauseHidden = false, pauseAd = false;
-function extPause() { const p = pauseBridge || pauseHidden || pauseAd; if (p === platPaused) return; platPaused = p;
+function extPause() { const p = pauseBridge || pauseHidden || pauseAd; if (p && st.mode === 'play') pauseGame(); if (p === platPaused) return; platPaused = p;
   if (AC) { try { if (p) AC.suspend(); else AC.resume(); } catch (e) {} }
   if (p) { music.pause(); for (const k in keys) keys[k] = false; } else playMusic(musicWant); }
 function afterRun(lost, stars) { flushSave(); lbSubmit(st.earned); try { bridge.platform.sendMessage(lost ? 'level_failed' : 'level_completed', { world: 'town', level: String(st.stage + 1) }); } catch (e) {}
