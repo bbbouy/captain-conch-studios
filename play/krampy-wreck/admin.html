@@ -35,7 +35,7 @@ body:not(.touch) .tonly{display:none!important} body.touch .donly{display:none!i
 <div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = pause</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D048';
+<script>function __GAME__(){const VERSION = 'KW2D049';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -583,7 +583,7 @@ const blasts = [], zaps = [];
 SFX.kaboom = () => { play('kaboom', 1.2, vr(0.85, 1.05), 0, true); };
 SFX.siren = () => { play('siren', 0.35); };
 SFX.timber = () => { play('crack', 0.6); play('timber', 0.7, 0.9, 0.1); };
-function damage(t, dmg, src, v, chain) { if (!t.alive) return;
+function damage(t, dmg, src, v, chain) { if (!t.alive) return; dmg *= stagePower();
   if (t.k === 'ornament') { t.hp -= dmg * 0.22; const dx = t.x - src.x, dz = t.z - src.z, dl = Math.hypot(dx, dz) || 1, sp = Math.max(14, (v || 20) * 0.9); t.roll = { vx: dx / dl * sp, vz: dz / dl * sp, hit: new Set() }; if (t.hp <= 0) breakIt(t, src, v, chain); else SFX.hit('ice', 0.7); return; }
   if (t.k === 'car' && !t.fly) { const dx = t.x - src.x, dz = t.z - src.z, dl = Math.hypot(dx, dz) || 1, sp = Math.max(10, v || 20); t.fly = { vx: dx / dl * sp * 0.5, vy: 11 + sp * 0.18, vz: dz / dl * sp * 0.4 - 6, w: (rnd() - 0.5) * 9, rot: 0, time: 0 }; t.y = 0; t.hitT = 99; SFX.carCrash(); setTimeout(SFX.honk, 80); pops.push(popOf(t.x, 4, t.z, 'YEET!', false, '#3bd8ff')); if (Math.random() < 0.6) SFX.gremlin('giggle'); return; }
   if (t.fly) return;
@@ -1547,7 +1547,10 @@ function breakIt(t, B, v, chain) { if (!t.alive) return; t.alive = false; t.burn
   setFace('happy'); st.shake = Math.max(st.shake, t.fin ? 1.2 : 0.5); if (st.combo >= 3 && !(st.msgT > 0.6)) flash(['SMASH!', 'CRUNCH!', 'KABOOM!', 'WRECKED!', 'DEMOLISHED!'][Math.floor(Math.random() * 5)], 0.9);
   if (t.fin) { st.lmDone = true; st.time += 20; flash(t.title + ' WRECKED! +20s', 2.4); fireworkShow(10); } }
 function addRage(n) { if (st.rageT > 0 || st.mode !== 'play') return; st.rage = Math.min(100, st.rage + n * 0.5 * (1 + 0.3 * S.up.rage)); }
-function crackGlass(dmg) { if (st.mode !== 'play') return; st.lastHit = st.t; st.glass = Math.max(0, st.glass - dmg); st.cracks.push({ x: (Math.random() - 0.5) * 1.6, y: (Math.random() - 0.5) * 1.2, s: 0.6 + dmg / 12, seed: Math.random() * 6 }); SFX.glass(); setFace('scared'); st.shake = 0.6; setTimeout(() => SFX.gremlin('growl'), 150);
+// difficulty curve: early stages hurt less, later ones a bit more; your smashing power grows every stage
+const HURT = [0.55, 0.65, 0.74, 0.82, 0.88, 0.93, 0.97, 1, 1.03, 1.06];
+const stagePower = () => 1 + 0.07 * (st.stage || 0);
+function crackGlass(dmg) { if (st.mode !== 'play') return; dmg *= HURT[st.stage] || 1; st.lastHit = st.t; st.glass = Math.max(0, st.glass - dmg); st.cracks.push({ x: (Math.random() - 0.5) * 1.6, y: (Math.random() - 0.5) * 1.2, s: 0.6 + dmg / 12, seed: Math.random() * 6 }); SFX.glass(); setFace('scared'); st.shake = 0.6; setTimeout(() => SFX.gremlin('growl'), 150);
   if (st.glass <= 0) { SFX.shatter(); endRun(true); } }
 function updateSanta(dt, B, br) {
   const D = STAGES[st.stage]; if (st.wanted < 4) return;
