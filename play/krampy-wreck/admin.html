@@ -35,7 +35,7 @@ body:not(.touch) .tonly{display:none!important} body.touch .donly{display:none!i
 <div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = pause</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D046';
+<script>function __GAME__(){const VERSION = 'KW2D047';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -1771,9 +1771,9 @@ function drawTitle() { const w = W(), h = H(); st.stage = 0; const k = Math.min(
   c.font = `900 ${86 * k}px "Arial Black",Impact,sans-serif`; const tw = c.measureText('CHRISTMAS WRECK').width;
   bulbStrand(w / 2 - tw / 2 - 20 * k, w / 2 + tw / 2 + 20 * k, h * 0.21 - 52 * k, 22 * k, 14, 12 * k, 0);
   bulbStrand(w / 2 - tw / 2 - 10 * k, w / 2 + tw / 2 + 10 * k, h * 0.21 + 40 * k, 16 * k, 16, 10 * k, 2);
-  const DI = dailyInfo(); if (DI && !st.dailySeen) { drawDaily(DI, w, h, k); return; }
+  const DI = hasPlayed() ? dailyInfo() : null; if (DI && !st.dailySeen) { drawDaily(DI, w, h, k); return; }
   const bx = w * 0.76 - 170 * k, by = h * 0.34;
-  button(bx, by, 340 * k, 80 * k, 'PLAY', () => { st.mode = 'map'; }, '#2fbf5b', 40 * k);
+  button(bx, by, 340 * k, 80 * k, 'PLAY', () => { if (!hasPlayed()) startStage(0); else st.mode = 'map'; }, '#2fbf5b', 40 * k);
   button(bx, by + 100 * k, 340 * k, 64 * k, 'SHOP  ◆ ' + S.coins.toLocaleString(), () => { st.mode = 'shop'; st.back = 'title'; }, '#3b7bff', 24 * k);
   button(bx, by + 180 * k, 165 * k, 54 * k, S.sound ? 'SOUND: ON' : 'SOUND: OFF', () => { S.sound = !S.sound; setVol(); save(); }, '#6a5a8a', 18 * k);
   button(bx + 175 * k, by + 180 * k, 165 * k, 54 * k, S.music ? 'MUSIC: ON' : 'MUSIC: OFF', () => { S.music = !S.music; playMusic(S.music && st.mode === 'play'); save(); }, '#6a5a8a', 18 * k); if (lbOn()) button(bx, by + 248 * k, 340 * k, 54 * k, 'TOP PLAYERS', () => openBoard('title'), '#ff8a1c', 20 * k);
@@ -1817,7 +1817,10 @@ function drawPick() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800); c
   st.picks.forEach((p, i) => { const x = x0 + i * (cw + gap), bob = Math.sin(st.t * 3 + i) * 6 * k, lv = (st.pwl[p.id] || 0) + 1; rr(x, y + bob, cw, ch, 26); const g = c.createLinearGradient(0, y, 0, y + ch); g.addColorStop(0, '#2a1a4a'); g.addColorStop(1, '#120a28'); c.fillStyle = g; c.fill(); c.lineWidth = 6; c.strokeStyle = p.col; c.stroke();
     ico(p.id, x + cw / 2, y + bob + 90 * k, 110 * k, p.col); txt(p.name, x + cw / 2, y + bob + 180 * k, 24 * k, p.col); txt(p.desc, x + cw / 2, y + bob + 222 * k, 14 * k, '#fff');
     if (p.max > 1 && p.max < 99) txt(lv > 1 ? 'LEVEL ' + lv : 'NEW!', x + cw / 2, y + bob + 262 * k, 18 * k, '#7bff9a'); if (!document.body.classList.contains('touch')) txt('[' + (i + 1) + ']', x + cw / 2, y + bob + ch - 30 * k, 18 * k, '#aaa'); btns.push({ x, y, w: cw, h: ch, fn: () => choosePick(i) }); }); }
-function drawResult() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800); panel(w / 2 - 340 * k, h * 0.14, 680 * k, h * 0.7); const r = st.result;
+function hasPlayed() { return (S.runs || 0) > 0 || S.stars.some(x => x > 0); }
+function drawResult() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800);
+  if (st.result && !st.result.lost && !st.dailySeen) { const DI = dailyInfo(); if (DI) { drawDaily(DI, w, h, k); return; } } // daily gift pops up after a finished stage
+  const r = st.result, revOn = r && r.lost && canRevive(), by = revOn ? Math.max(h * 0.62, h * 0.14 + 432 * k) : h * 0.62; panel(w / 2 - 340 * k, h * 0.14, 680 * k, Math.max(h * 0.7, by + 160 * k - h * 0.14));
   txt(r.lost ? 'GLASS SHATTERED!' : st.bossWon ? 'BOSS DEFEATED! TOWN CLEAR!' : "TIME'S UP!", w / 2, h * 0.14 + 58 * k, 48 * k, r.lost ? '#ff5a5a' : '#ffd24a');
   for (let s = 0; s < 3; s++) txt('★', w / 2 + (s - 1) * 90 * k, h * 0.14 + 150 * k, 86 * k, s < r.stars ? '#ffd24a' : '#44405a');
   txt('Wrecked ' + st.wreck + '%   ·   Christmas madness ' + '★'.repeat(st.wanted) + '☆'.repeat(5 - st.wanted), w / 2, h * 0.14 + 236 * k, 20 * k, '#fff'); txt('Coins earned: ◆ ' + st.earned.toLocaleString() + (r.bonus ? '  (star bonus ' + r.bonus + ')' : ''), w / 2, h * 0.14 + 276 * k, 18 * k, '#ffd24a');
@@ -1825,9 +1828,12 @@ function drawResult() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800);
   if (r.lost && canRevive()) { const pulse = 1 + 0.04 * Math.sin(st.t * 6); button(w / 2 - 230 * k * pulse, h * 0.14 + 330 * k, 460 * k * pulse, 64 * k, 'WATCH AD = KEEP GOING!', () => watchAd(revive), '#c79a00', 24 * k); txt('full glass + a free power-up, right where you crashed (once per stage)', w / 2, h * 0.14 + 410 * k, 13 * k + 1, '#fff'); }
   else if (r.lost) txt('Tip: swat snowballs & bricks with your ball, and buy Tougher Glass.', w / 2, h * 0.14 + 342 * k, 14 * k, '#fff');
   if (adMsgT > 0) { adMsgT -= 1 / 60; txt(adMsg, w / 2, h * 0.1, 16 * k + 4, '#ff8a8a'); }
-  button(w / 2 - 300 * k, h * 0.68, 180 * k, 60 * k, 'AGAIN', () => leaveResult(() => startStage(st.stage)), '#2fbf5b', 22 * k);
-  if (st.stage < STAGES.length - 1 && S.stars[st.stage] > 0) button(w / 2 - 90 * k, h * 0.68, 180 * k, 60 * k, 'NEXT ▶', () => leaveResult(() => startStage(st.stage + 1)), '#ff8a1c', 22 * k); else button(w / 2 - 90 * k, h * 0.68, 180 * k, 60 * k, 'SHOP', () => leaveResult(() => { st.mode = 'shop'; st.back = 'map'; }), '#3b7bff', 22 * k);
-  button(w / 2 + 120 * k, h * 0.68, 180 * k, 60 * k, 'MAP', () => leaveResult(() => { st.mode = 'map'; }), '#6a5a8a', 22 * k); if (lbOn()) button(w / 2 - 120 * k, h * 0.76, 240 * k, 48 * k, 'TOP PLAYERS', () => openBoard(st.mode), '#ff8a1c', 18 * k); }
+  const canNext = st.stage < STAGES.length - 1 && S.stars[st.stage] > 0, pz = 1 + 0.035 * Math.sin(st.t * 5), bw = 430 * k * pz, bh = 76 * k * pz;
+  if (canNext) button(w / 2 - bw / 2, by - (bh - 76 * k) / 2, bw, bh, 'NEXT STAGE ▶', () => leaveResult(() => startStage(st.stage + 1)), '#2fbf5b', 32 * k);
+  else button(w / 2 - bw / 2, by - (bh - 76 * k) / 2, bw, bh, 'TRY AGAIN ▶', () => leaveResult(() => startStage(st.stage)), '#2fbf5b', 32 * k);
+  const row = [[canNext ? 'REPLAY' : 'SHOP', canNext ? () => leaveResult(() => startStage(st.stage)) : () => leaveResult(() => { st.mode = 'shop'; st.back = 'map'; }), canNext ? '#ff8a1c' : '#3b7bff'], ...(canNext ? [['SHOP', () => leaveResult(() => { st.mode = 'shop'; st.back = 'map'; }), '#3b7bff']] : []), ['MAP', () => leaveResult(() => { st.mode = 'map'; }), '#6a5a8a']];
+  if (lbOn()) row.push(['TOP PLAYERS', () => openBoard(st.mode), '#ff8a1c']);
+  const rw = 150 * k, gap = 12 * k, rx = w / 2 - (row.length * rw + (row.length - 1) * gap) / 2; row.forEach(([t, fn, col], i) => button(rx + i * (rw + gap), by + 92 * k, rw, 48 * k, t, fn, col, (t.length > 8 ? 14 : 18) * k)); }
 
 // ---------- main loop ----------
 let last = performance.now();
@@ -1877,7 +1883,7 @@ function revive() { const r = st.result; if (!r) return; S.coins -= r.bonus; st.
   try { bridge.platform.sendMessage('level_resumed'); } catch (e) {}
   const k = AD_PW[Math.floor(Math.random() * AD_PW.length)]; powerUp(k, { x: st.x, z: st.z }); flash('BACK IN ACTION! FULL GLASS!', 2); save(); }
 function leaveResult(fn) { if (st.pendInter) { st.pendInter = false; try { bridge.advertisement.showInterstitial('level_completed'); } catch (e) {} } fn(); }
-function afterRun(lost, stars) { flushSave(); lbSubmit(st.earned); try { bridge.platform.sendMessage(lost ? 'level_failed' : 'level_completed', { world: 'town', level: String(st.stage + 1) }); } catch (e) {}
+function afterRun(lost, stars) { S.runs = (S.runs || 0) + 1; flushSave(); lbSubmit(st.earned); try { bridge.platform.sendMessage(lost ? 'level_failed' : 'level_completed', { world: 'town', level: String(st.stage + 1) }); } catch (e) {}
   if (lost && canRevive()) st.pendInter = true; // offer the revive first; the normal ad waits until they leave this screen
   else if (!st.finalWin) setTimeout(() => { try { bridge.advertisement.showInterstitial('level_completed'); } catch (e) {} }, 900); st.finalWin = false; }
 (function () { const B = window.bridge;
