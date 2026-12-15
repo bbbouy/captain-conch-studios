@@ -36,7 +36,7 @@ body.touch #pbtn{right:10px;top:108px;height:28px;font-size:11px;padding:0 8px}
 <div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = map</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D025';
+<script>function __GAME__(){const VERSION = 'KW2D026';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -68,16 +68,23 @@ const SND = ['smash1','smash2','smash3','chip1','chip2','glass1','glass2','shatt
 let AC = null, master = null, whoosh = null, whooshG = null, platMuted = false, platPaused = false; const BUF = {};
 function makeAC() { if (AC) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2; master.connect(comp); comp.connect(AC.destination); setVol(); } catch (e) { AC = null; } }
 function setVol() { if (master) master.gain.value = (S.sound && !platMuted) ? 1.25 : 0; music.muted = platMuted; }
+// FB = sounds that could not be loaded through fetch (e.g. game opened by double-clicking index.html): play them with plain <audio> instead
+const FB = {}, FBDUR = {};
 function loadSounds(onp) { makeAC(); let done = 0; const n = SND.length;
-  return Promise.all(SND.map(k => fetch('snd/' + k + '.mp3').then(r => r.arrayBuffer()).then(ab => new Promise(res => { try { AC.decodeAudioData(ab, b => { BUF[k] = b; res(); }, () => res()); } catch (e) { res(); } })).catch(() => {}).then(() => { done++; onp && onp(done / n); }))); }
+  return Promise.all(SND.map(k => fetch('snd/' + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(ab => new Promise((res, rej) => { try { AC.decodeAudioData(ab, b => { BUF[k] = b; res(); }, () => rej()); } catch (e) { rej(); } }))
+    .catch(() => new Promise(res => { const a = new Audio(); a.preload = 'auto'; a.src = 'snd/' + k + '.mp3'; FB[k] = [a]; a.addEventListener('loadedmetadata', () => { FBDUR[k] = a.duration; res(); }, { once: true }); a.addEventListener('error', () => { delete FB[k]; res(); }, { once: true }); setTimeout(res, 4000); }))
+    .then(() => { done++; onp && onp(done / n); }))); }
+function playFB(k, vol, rate, delay) { const pool = FB[k]; let a = pool.find(x => x.paused || x.ended); if (!a) { if (pool.length >= 4) return; a = new Audio('snd/' + k + '.mp3'); pool.push(a); }
+  const go = () => { try { a.currentTime = 0; a.volume = Math.max(0, Math.min(1, vol * 0.85)); a.playbackRate = Math.max(0.5, Math.min(2, rate || 1)); a.preservesPitch = false; a.play().catch(() => {}); } catch (e) {} };
+  if (delay > 0) setTimeout(go, delay * 1000); else go(); }
 function startWind() { if (whoosh || !AC || !BUF.wind) return; try { whoosh = AC.createBufferSource(); whoosh.buffer = BUF.wind; whoosh.loop = true; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 600; f.Q.value = 0.7;
   whooshG = AC.createGain(); whooshG.gain.value = 0; whoosh.connect(f); f.connect(whooshG); whooshG.connect(master); whoosh.start(); whoosh.f = f; } catch (e) {} }
 function audio() { makeAC(); if (!AC) return; if (AC.state === 'suspended' && !platPaused) AC.resume().catch(() => {}); startWind(); }
 let sndT = 0, sndN = 0;
 function sndOK() { const now = AC.currentTime; if (now - sndT > 0.06) { sndT = now; sndN = 0; } return ++sndN <= 10; }
 const VAR = {};
-function play(name, vol = 1, rate = 1, delay = 0, prio = false) { if (!AC || !S.sound || platMuted || AC.state !== 'running' || (!prio && !sndOK())) return; try { let list = VAR[name]; if (!list) { list = VAR[name] = BUF[name] ? [name] : SND.filter(k => k.replace(/\d+$/, '') === name); }
-  const b = BUF[list[Math.floor(Math.random() * list.length)]]; if (!b) return; const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = b; src.playbackRate.value = Math.max(0.3, Math.min(3, rate || 1)); g.gain.value = Math.max(0, Math.min(2, vol));
+function play(name, vol = 1, rate = 1, delay = 0, prio = false) { if (!AC || !S.sound || platMuted || platPaused || AC.state !== 'running' || (!prio && !sndOK())) return; try { let list = VAR[name]; if (!list) { list = VAR[name] = (BUF[name] || FB[name] || SND.includes(name)) ? [name] : SND.filter(k => k.replace(/\d+$/, '') === name); }
+  const key = list[Math.floor(Math.random() * list.length)]; if (FB[key]) { playFB(key, vol, rate, delay); return; } const b = BUF[key]; if (!b) return; const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = b; src.playbackRate.value = Math.max(0.3, Math.min(3, rate || 1)); g.gain.value = Math.max(0, Math.min(2, vol));
   src.connect(g); g.connect(master); src.start(AC.currentTime + delay); } catch (e) {} }
 const vr = (a, b) => a + Math.random() * (b - a);
 const SFX = {
@@ -1318,7 +1325,7 @@ function frame(now) { if (platPaused) { last = now; requestAnimationFrame(frame)
   } catch (err) { console.error('frame error', err); errCount = (errCount || 0) + 1; try { c.restore(); c.restore(); } catch (e) {} c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.setLineDash([]); }
   requestAnimationFrame(frame); }
 let errCount = 0;
-window.__KW = { st, S, startStage, cover: l => coverShot(l), snd: () => Object.keys(BUF).length, tutDone: () => S.tutDone, get things() { return things; }, get foes() { return foes; }, keys, endRun, crackGlass, choosePick, addHeat, fling, explode };
+window.__KW = { st, S, startStage, cover: l => coverShot(l), snd: () => Object.keys(BUF).length + Object.keys(FB).length, tutDone: () => S.tutDone, get things() { return things; }, get foes() { return foes; }, keys, endRun, crackGlass, choosePick, addHeat, fling, explode };
 // ================= PLAYGAMA BRIDGE: pause / sound / ads / loading / onboarding =================
 let pauseBridge = false, pauseHidden = false, pauseAd = false;
 function extPause() { const p = pauseBridge || pauseHidden || pauseAd; if (p === platPaused) return; platPaused = p;
