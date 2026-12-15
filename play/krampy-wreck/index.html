@@ -35,7 +35,7 @@ body:not(.touch) .tonly{display:none!important} body.touch .donly{display:none!i
 <div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = pause</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D042';
+<script>function __GAME__(){const VERSION = 'KW2D043';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -1586,7 +1586,7 @@ function boomBall(B, x, z) { if (st.boomCD > 0) return; const L = st.pwl.boom ||
   const mx = (B.x + x) / 2, mz = (B.z + z) / 2; explode(mx, mz, 7 + 2.5 * L, 120 + 45 * L, true);
   play('kaboom', 1.3, vr(0.75, 0.9), 0, true); st.shake = Math.max(st.shake, 1.4);
   for (let k = 0; k < 18; k++) flame(mx + (Math.random() - 0.5) * 6, 1 + Math.random() * 4, mz + (Math.random() - 0.5) * 5, 1.2);
-  st.boomTxt = { t: 0.75, rot: (Math.random() - 0.5) * 0.5, word: ['BOOM!', 'KABOOM!', 'BOOM!!', 'KA-BLAM!'][Math.floor(Math.random() * 4)] }; }
+  st.boomTxt = { x: mx, z: mz, t: 0.75, rot: (Math.random() - 0.5) * 0.5, word: ['BOOM!', 'KABOOM!', 'BOOM!!', 'KA-BLAM!'][Math.floor(Math.random() * 4)] }; }
 function V3() { return st.view === 3 || st.mode === 'cut'; }
 // ---------- drawing helpers ----------
 function txt(s, x, y, sz, col, al = 'center', strokeCol = OUT) { c.font = `900 ${sz}px "Arial Black",Impact,sans-serif`; c.textAlign = al; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = sz * 0.18; c.strokeStyle = strokeCol; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
@@ -1721,10 +1721,10 @@ function hud(dt) { const w = W(), h = H(), k = Math.min(w / 1500, h / 850, 1) * 
   if (st.mode === 'play' && st.pickT < 6) txt('NEW POWER IN ' + Math.ceil(st.pickT) + '…', w / 2, (boss ? 172 : st.time < 45 ? 150 : 122) * k, 16 * k, '#7bff9a');
   if (st.msgT > 0 && st.mode === 'play') { c.globalAlpha = Math.min(1, st.msgT * 2); txt(st.msg, w / 2, h * 0.27, 54 * k, '#ffd24a'); c.globalAlpha = 1; }
   if (st.boomTxt && st.mode === 'play') { const B = st.boomTxt, q = 1 - B.t / 0.75, sc = q < 0.15 ? q / 0.15 * 1.25 : 1.25 - Math.min(0.25, (q - 0.15) * 0.6);
-    c.save(); c.globalAlpha = Math.min(1, B.t * 3); c.translate(w / 2, h * 0.42); c.rotate(B.rot); c.scale(sc, sc);
-    const R = Math.min(w, h) * 0.22; c.beginPath(); for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, r = i % 2 ? R * 0.62 : R * (0.95 + 0.12 * Math.sin(i * 7.3)); c.lineTo(Math.cos(a) * r * 1.35, Math.sin(a) * r * 0.8); } c.closePath();
+    let bp = null; try { bp = P(B.x, 5, B.z); } catch (e) {} const R = Math.min(w, h) * 0.15, bxs = bp ? clamp(bp.sx, R * 1.4, w - R * 1.4) : w / 2, bys = bp ? clamp(bp.sy, R, h - R) : h * 0.42;
+    c.save(); c.globalAlpha = Math.min(1, B.t * 3); c.translate(bxs, bys); c.rotate(B.rot); c.scale(sc, sc); c.beginPath(); for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, r = i % 2 ? R * 0.62 : R * (0.95 + 0.12 * Math.sin(i * 7.3)); c.lineTo(Math.cos(a) * r * 1.35, Math.sin(a) * r * 0.8); } c.closePath();
     c.fillStyle = '#ffd24a'; c.fill(); c.lineWidth = 8 * k; c.strokeStyle = '#ff3b1c'; c.stroke();
-    txt(B.word, 0, 0, Math.min(w, h) * 0.13, '#ff2a1c'); c.restore(); }
+    txt(B.word, 0, 0, Math.min(w, h) * 0.09, '#ff2a1c'); c.restore(); }
 }
 
 // ---------- menus ----------
@@ -1938,7 +1938,7 @@ function drawBoard() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800); 
     let nm = String(e.name || 'Player').slice(0, 22); txt(nm, w / 2 - 250 * k, y + rowH * 0.45, 18 * k, mine ? '#ffd24a' : '#fff', 'left'); txt(Number(e.score || 0).toLocaleString(), w / 2 + 320 * k, y + rowH * 0.45, 18 * k, '#7bff9a', 'right'); });
   txt('Your best: ' + (S.best || 0).toLocaleString(), w / 2, h * 0.05 + h * 0.88 - 92 * k, 18 * k, '#fff');
   button(w / 2 - 130 * k, h * 0.05 + h * 0.88 - 72 * k, 260 * k, 56 * k, 'BACK', () => { st.mode = LBD.back; }, '#6a5a8a', 22 * k); }
-try { Object.assign(window.__KW, { watchAd: f => watchAd(f === 'rev' ? revive : adPowerUp), rew: s => onRewarded(s), adsOK: () => adsOK(), canRevive: () => canRevive(), crack: d => crackGlass(d) }); } catch (e) {}
+try { Object.assign(window.__KW, { watchAd: f => watchAd(f === 'rev' ? revive : adPowerUp), rew: s => onRewarded(s), adsOK: () => adsOK(), canRevive: () => canRevive(), crack: d => crackGlass(d), boom: () => { const B = st.ball || attachedBall(); boomBall(B, B.x, B.z); } }); } catch (e) {}
 }
 (async function () { const guess = matchMedia('(pointer: coarse)').matches || (('ontouchstart' in window) && !matchMedia('(pointer: fine)').matches);
   try { await bridge.initialize(); } catch (e) {}
