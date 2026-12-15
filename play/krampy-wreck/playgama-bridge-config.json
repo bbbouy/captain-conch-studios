@@ -8,6 +8,15 @@
                     "id": "level_completed"
                 }
             ]
+        },
+        "rewarded": {
+            "preloadOnStart": "power_up",
+            "placementFallback": "power_up",
+            "placements": [
+                {
+                    "id": "power_up"
+                }
+            ]
         }
     },
     "leaderboards": [

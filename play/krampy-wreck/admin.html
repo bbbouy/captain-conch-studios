@@ -35,7 +35,7 @@ body:not(.touch) .tonly{display:none!important} body.touch .donly{display:none!i
 <div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = pause</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D039';
+<script>function __GAME__(){const VERSION = 'KW2D040';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -142,10 +142,11 @@ let things = [], finale = null;
 const st = { mode: 'title', stage: 0, x: 0, theta: 0, omega: 0, phi: 0.05, len: 8, coins: 0, combo: 0, comboT: 0, rage: 0, rageT: 0, view: 3, face: 'happy', faceT: 0, glass: 100, glassMax: 100, cracks: [],
   santaX: 30, santaY: 12, santaHp: 100, santaAway: 0, santaDir: -1, hoT: 0, wreck: 0, msg: '', msgT: 0, shake: 0, t: 0, earned: 0, result: null, spinIn: 0 };
 const debris = [], bombs = [], pops = [];
-function startStage(n) { st.stage = n; buildStage(n); Object.assign(st, { mode: 'play', x: 8, z: 0, theta: 0, omega: 0, phi: 0.05, len: 9, combo: 0, chainN: 0, rage: 0, rageT: 0, earned: 0, cracks: [], santaHp: 100, santaMax: 100, santaAway: 9999, santaKO: false, santaZ: -6, santaY: 13, santaX: 40, swoop: 0, pw: {}, voiceT: 0, coinBump: 0, wreck: 0, face: 'happy', result: null,
-    time: RUN_TIME, runT: 0, pwlT: {}, laughT: st.t + 3, hd: 0, trackRoll: 0, chainAdj: 0, chainShow: 0, zapCD: 0, flashW: 0, heat: 0, wanted: 0, mech: false, spawnT: 2, pickT: 20, picks: null, pwl: {}, grow: 1, free: null, lmDone: false, broke: 0 });
-  st.glassMax = 100 + 25 * S.up.glass; st.glass = st.glassMax; debris.length = bombs.length = pops.length = 0; if (typeof treats !== 'undefined') treats.length = 0; ghosts.length = flyCoins.length = fw.length = sparks.length = 0; foes.length = evq.length = blasts.length = zaps.length = flames.length = zones.length = 0; boss = null; st.bossWon = false; st.camF = 0; st.splat = null; st.santaKB = null; st.santaSpin = 0;
+function startStage(n) { resetRun(n);
   flash('WRECK ' + STAGES[n].name.toUpperCase() + '!', 2.2); setControls(true); playMusic(true); st.tutI = 0; st.tutT = 0; st.tutW = 0; try { bridge.platform.sendMessage('level_started', { world: 'town', level: String(n + 1) }); } catch (e) {} }
+function resetRun(n) { st.stage = n; buildStage(n); st.titleB = false; Object.assign(st, { mode: 'play', x: 8, z: 0, theta: 0, omega: 0, phi: 0.05, len: 9, combo: 0, chainN: 0, rage: 0, rageT: 0, earned: 0, adPw: 0, revived: 0, pendPw: null, cracks: [], santaHp: 100, santaMax: 100, santaAway: 9999, santaKO: false, santaZ: -6, santaY: 13, santaX: 40, swoop: 0, pw: {}, voiceT: 0, coinBump: 0, wreck: 0, face: 'happy', result: null,
+    time: RUN_TIME, runT: 0, pwlT: {}, laughT: st.t + 3, hd: 0, trackRoll: 0, chainAdj: 0, chainShow: 0, zapCD: 0, flashW: 0, heat: 0, wanted: 0, mech: false, spawnT: 2, pickT: 20, picks: null, pwl: {}, grow: 1, free: null, lmDone: false, broke: 0 });
+  st.glassMax = 100 + 25 * S.up.glass; st.glass = st.glassMax; debris.length = bombs.length = pops.length = 0; if (typeof treats !== 'undefined') treats.length = 0; ghosts.length = flyCoins.length = fw.length = sparks.length = 0; foes.length = evq.length = blasts.length = zaps.length = flames.length = zones.length = 0; boss = null; st.bossWon = false; st.camF = 0; st.splat = null; st.santaKB = null; st.santaSpin = 0; }
 function flash(m, t = 1.6) { st.msg = m; st.msgT = t; }
 function setFace(f, t = 1.2) { st.face = f; st.faceT = t; }
 function addCoins(v) { st.coins += v; st.earned += v; S.coins += v; }
@@ -562,6 +563,10 @@ function buildStage(n) { const D = STAGES[n]; seed = 101 + n * 77; things = [];
     things.push({ k: 'present', x, z, col: POWERS[k].col, s: k === 'coins' ? 2.2 : k === 'rage' ? 1.2 : 1.6, pw: k, hp: 5, maxhp: 5, value: 30, r: 1.3, alive: true, hitT: 0 }); }
   for (const t of things) { if (t.k === 'present' && !t.pw) t.pw = PKEYS[PCOL.indexOf(t.col)] || 'rage', t.col = POWERS[t.pw].col; if (['house', 'tower', 'factory', 'workshop', 'stable', 'ginger'].includes(t.k) && rnd() < 0.45) { t.tag = TAGS[Math.floor(rnd() * TAGS.length)]; t.tagCol = NEON[Math.floor(rnd() * NEON.length)]; t.tagX = (rnd() - 0.5) * 0.4; } }
   things = things.filter(q => Math.hypot(q.x - 8, q.z) > 9);
+  { // only about 5% of objects are presents on the first stage, up to 10% on the hardest
+    const want = Math.round(things.length * (0.05 + 0.05 * n / Math.max(1, STAGES.length - 1))), ps = things.filter(q => q.k === 'present');
+    for (let i = ps.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ps[i], ps[j]] = [ps[j], ps[i]]; }
+    const drop = new Set(ps.slice(want)); things = things.filter(q => !drop.has(q)); }
   const f = D.finale; finale = landmark = Object.assign({ x: 140, z: -14, maxhp: f.hp * 1.6, hp: f.hp * 1.6, r: RAD[f.k], alive: true, hitT: 0, fin: true }, f); finale.value = f.value; things.push(finale); }
 
 // ---------- timed events ----------
@@ -1408,7 +1413,7 @@ function drawRageFire(dt) { const cv = RF.cv; if (!cv || !document.getElementByI
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) J.addEventListener(ev, e => { if (e.pointerId === pid) { pid = null; st.joy = null; K.style.transform = ''; } }); }
 tap('pbtn', () => pauseGame());
 function pauseGame() { if (st.mode !== 'play') return; st.mode = 'paused'; setControls(false); music.pause(); for (const k in keys) keys[k] = false; try { bridge.platform.sendMessage('level_paused'); } catch (e) {} }
-function resumeGame() { if (st.mode !== 'paused') return; st.mode = 'play'; setControls(true); playMusic(true); try { bridge.platform.sendMessage('level_resumed'); } catch (e) {} }
+function resumeGame() { if (st.mode !== 'paused') return; st.mode = 'play'; setControls(true); playMusic(true); if (st.pendPw) { const k = st.pendPw; st.pendPw = null; powerUp(k, { x: st.x, z: st.z }); } try { bridge.platform.sendMessage('level_resumed'); } catch (e) {} }
 function quitToMap() { st.mode = 'map'; setControls(false); playMusic(false); boss = null; zones.length = 0; beams.length = 0; }
 function setControls(on) { document.querySelectorAll('.b').forEach(b => b.style.display = on ? '' : 'none'); if (!on) { st.joy = null; const K = document.getElementById('knob'); if (K) K.style.transform = ''; } }
 setControls(false);
@@ -1716,14 +1721,44 @@ function hud(dt) { const w = W(), h = H(), k = Math.min(w / 1500, h / 850, 1) * 
 }
 
 // ---------- menus ----------
-function drawTitle() { const w = W(), h = H(); st.stage = 0; drawBackdrop(); const k = Math.min(w / 1300, h / 800);
-  txt("KRAMPY'S", w / 2, h * 0.17, 64 * k, '#ffd24a'); txt('CHRISTMAS WRECK', w / 2, h * 0.27, 84 * k, '#ff5a5a');
-  drawKrampy(w * 0.2, h * 0.62, 70 * k, false); drawBall({ sx: w * 0.8, sy: h * 0.55, u: 40 * k }, false, st.t, curBall());
-  button(w / 2 - 170 * k, h * 0.42, 340 * k, 80 * k, 'PLAY', () => { st.mode = 'map'; }, '#2fbf5b', 40 * k);
-  button(w / 2 - 170 * k, h * 0.42 + 100 * k, 340 * k, 64 * k, 'SHOP  ◆ ' + S.coins.toLocaleString(), () => { st.mode = 'shop'; st.back = 'title'; }, '#3b7bff', 24 * k);
-  button(w / 2 - 170 * k, h * 0.42 + 180 * k, 165 * k, 54 * k, S.sound ? 'SOUND: ON' : 'SOUND: OFF', () => { S.sound = !S.sound; setVol(); save(); }, '#6a5a8a', 18 * k);
-  button(w / 2 + 5 * k, h * 0.42 + 180 * k, 165 * k, 54 * k, S.music ? 'MUSIC: ON' : 'MUSIC: OFF', () => { S.music = !S.music; playMusic(S.music && st.mode === 'play'); save(); }, '#6a5a8a', 18 * k); if (lbOn()) button(w / 2 - 170 * k, h * 0.42 + 248 * k, 340 * k, 54 * k, 'TOP PLAYERS', () => openBoard('title'), '#ff8a1c', 20 * k);
-  txt('Wreck the whole town, set off chain reactions, survive when Christmas fights back!', w / 2, h * 0.92, 18 * k, '#fff'); txt(VERSION, w - 50, h - 16, 12, '#aaa'); }
+// ---------- title screen: the real town behind, Krampy swinging his ball, a big tree, glowing Christmas lights ----------
+function titleWorld(dt) { const k0 = st.t;
+  if (!st.titleB) { resetRun(0); st.mode = 'title'; st.titleB = true; st.x = 22; st.z = 2; st.len = 9; st.msgT = 0; things = things.filter(q => Math.hypot(q.x - st.x, q.z - st.z) > 15 || q.z < st.z - 14); }
+  st.theta = 1.95 + Math.sin(st.t * 1.4) * 0.75; st.omega = Math.cos(st.t * 1.3) * 1.4; st.phi = 0.35 + Math.sin(st.t * 0.7) * 0.15; st.face = 'happy'; st.ball = attachedBall(); st.ball2 = null;
+  try { drawWorld(dt); } catch (e) { drawBackdrop(); } }
+function bulbStrand(x0, x1, y, sag, n, sz, ph) { c.save(); c.strokeStyle = '#1b3a1b'; c.lineWidth = Math.max(1.5, sz * 0.25); const pts = [], seg = 4;
+  c.beginPath(); for (let i = 0; i <= n * seg; i++) { const f = i / (n * seg), x = x0 + (x1 - x0) * f, yy = y + Math.sin(f * Math.PI * (n / 2)) ** 2 * sag; i ? c.lineTo(x, yy) : c.moveTo(x, yy); if (i % seg === 2) pts.push([x, yy]); } c.stroke();
+  const COLS = ['#ff3b3b', '#ffd24a', '#2fd46b', '#3bb4ff', '#ff7ad9'];
+  pts.forEach(([x, yy], i) => { const on = Math.sin(st.t * 3 + i * 1.7 + ph) > -0.3, col = COLS[i % 5]; c.fillStyle = '#333'; c.fillRect(x - sz * 0.22, yy - 1, sz * 0.44, sz * 0.4);
+    c.fillStyle = on ? col : '#5a5a6a'; if (on) { c.shadowColor = col; c.shadowBlur = sz * 2.2; } c.beginPath(); c.ellipse(x, yy + sz * 0.85, sz * 0.45, sz * 0.7, 0, 0, TAU); c.fill(); c.shadowBlur = 0;
+    if (on) { c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.arc(x - sz * 0.15, yy + sz * 0.6, sz * 0.14, 0, TAU); c.fill(); } }); c.restore(); }
+function xmasTree(x, y, hgt) { c.save(); const L = [[0.0, 0.42], [0.26, 0.34], [0.48, 0.26], [0.68, 0.17]];
+  c.fillStyle = '#5a3416'; c.fillRect(x - hgt * 0.05, y - hgt * 0.1, hgt * 0.1, hgt * 0.12);
+  L.forEach(([f, wd], i) => { const top = y - hgt * (f + 0.38), bot = y - hgt * (f + 0.06); c.fillStyle = ['#0f6b35', '#138a43', '#18a04f', '#1db35a'][i]; c.strokeStyle = '#08381c'; c.lineWidth = Math.max(2, hgt * 0.012);
+    c.beginPath(); c.moveTo(x, top); c.lineTo(x - hgt * wd, bot); c.quadraticCurveTo(x, bot + hgt * 0.05, x + hgt * wd, bot); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.moveTo(x - hgt * wd, bot); c.quadraticCurveTo(x, bot + hgt * 0.05, x + hgt * wd, bot); c.quadraticCurveTo(x, bot + hgt * 0.015, x - hgt * wd, bot); c.fill(); });
+  // garland bulbs
+  const COLS = ['#ff3b3b', '#ffd24a', '#3bb4ff', '#ff7ad9', '#ffffff']; for (let i = 0; i < 26; i++) { const f = 0.12 + (i / 26) * 0.82, wd = 0.4 * (1 - f) + 0.03, a = i * 2.3, bx = x + Math.sin(a) * hgt * wd * 0.8, by = y - hgt * f;
+    const on = Math.sin(st.t * 4 + i * 1.3) > -0.2, col = COLS[i % 5]; c.fillStyle = on ? col : '#3a3a4a'; if (on) { c.shadowColor = col; c.shadowBlur = hgt * 0.04; } c.beginPath(); c.arc(bx, by, hgt * 0.017, 0, TAU); c.fill(); c.shadowBlur = 0; }
+  // star
+  const sy = y - hgt * 1.06, R = hgt * 0.07 * (1 + 0.06 * Math.sin(st.t * 5)); c.fillStyle = '#ffe14a'; c.shadowColor = '#ffd24a'; c.shadowBlur = hgt * 0.15; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * 0.45 : R; c.lineTo(x + Math.cos(a) * r, sy + Math.sin(a) * r); } c.closePath(); c.fill(); c.shadowBlur = 0; c.strokeStyle = '#a06a00'; c.lineWidth = 2; c.stroke();
+  // presents under the tree
+  [[-0.28, '#d0213b', 0.13], [0.22, '#3b7bff', 0.11], [-0.02, '#2fbf5b', 0.09]].forEach(([dx, col, s]) => { const px = x + dx * hgt, ps = s * hgt; c.fillStyle = col; c.strokeStyle = OUT; c.lineWidth = 2; c.fillRect(px - ps / 2, y - ps, ps, ps); c.strokeRect(px - ps / 2, y - ps, ps, ps); c.fillStyle = '#ffd24a'; c.fillRect(px - ps * 0.08, y - ps, ps * 0.16, ps); c.fillRect(px - ps / 2, y - ps * 0.58, ps, ps * 0.16); });
+  c.restore(); }
+function drawTitle() { const w = W(), h = H(); st.stage = 0; const k = Math.min(w / 1300, h / 800), dt = 1 / 60; titleWorld(dt);
+  let g = c.createLinearGradient(0, 0, 0, h * 0.42); g.addColorStop(0, 'rgba(8,10,40,.85)'); g.addColorStop(1, 'rgba(8,10,40,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h * 0.42);
+  g = c.createLinearGradient(0, h * 0.8, 0, h); g.addColorStop(0, 'rgba(8,10,40,0)'); g.addColorStop(1, 'rgba(8,10,40,.7)'); c.fillStyle = g; c.fillRect(0, h * 0.8, w, h * 0.2);
+  xmasTree(w * 0.11, h * 0.97, Math.min(h * 0.62, w * 0.3));
+  txt("KRAMPY'S", w / 2, h * 0.1, 62 * k, '#ffd24a'); txt('CHRISTMAS WRECK', w / 2, h * 0.21, 86 * k, '#ff5a5a');
+  c.font = `900 ${86 * k}px "Arial Black",Impact,sans-serif`; const tw = c.measureText('CHRISTMAS WRECK').width;
+  bulbStrand(w / 2 - tw / 2 - 20 * k, w / 2 + tw / 2 + 20 * k, h * 0.21 - 52 * k, 22 * k, 14, 12 * k, 0);
+  bulbStrand(w / 2 - tw / 2 - 10 * k, w / 2 + tw / 2 + 10 * k, h * 0.21 + 40 * k, 16 * k, 16, 10 * k, 2);
+  const bx = w * 0.76 - 170 * k, by = h * 0.34;
+  button(bx, by, 340 * k, 80 * k, 'PLAY', () => { st.mode = 'map'; }, '#2fbf5b', 40 * k);
+  button(bx, by + 100 * k, 340 * k, 64 * k, 'SHOP  ◆ ' + S.coins.toLocaleString(), () => { st.mode = 'shop'; st.back = 'title'; }, '#3b7bff', 24 * k);
+  button(bx, by + 180 * k, 165 * k, 54 * k, S.sound ? 'SOUND: ON' : 'SOUND: OFF', () => { S.sound = !S.sound; setVol(); save(); }, '#6a5a8a', 18 * k);
+  button(bx + 175 * k, by + 180 * k, 165 * k, 54 * k, S.music ? 'MUSIC: ON' : 'MUSIC: OFF', () => { S.music = !S.music; playMusic(S.music && st.mode === 'play'); save(); }, '#6a5a8a', 18 * k); if (lbOn()) button(bx, by + 248 * k, 340 * k, 54 * k, 'TOP PLAYERS', () => openBoard('title'), '#ff8a1c', 20 * k);
+  txt('Wreck the whole town, set off chain reactions, survive when Christmas fights back!', w * 0.6, h * 0.95, 18 * k, '#fff'); txt(VERSION, w - 50, h - 16, 12, '#aaa'); }
 function drawBackdrop() { const w = W(), h = H(); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0b1340'); g.addColorStop(1, '#8a5bb0'); c.fillStyle = g; c.fillRect(0, 0, w, h);
   c.fillStyle = '#f4f8ff'; c.fillRect(0, h * 0.82, w, h); c.fillStyle = 'rgba(255,255,255,.85)'; for (const fl of flakes) { fl.y += fl.v * 0.016; if (fl.y > 1) fl.y = 0; c.beginPath(); c.arc(fl.x * w, fl.y * h, fl.s, 0, TAU); c.fill(); } }
 function drawMap() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800); drawBackdrop(); txt('CHOOSE A STAGE', w / 2, h * 0.1, 50 * k, '#ffd24a');
@@ -1759,22 +1794,26 @@ function drawResult() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800);
   for (let s = 0; s < 3; s++) txt('★', w / 2 + (s - 1) * 90 * k, h * 0.14 + 150 * k, 86 * k, s < r.stars ? '#ffd24a' : '#44405a');
   txt('Wrecked ' + st.wreck + '%   ·   Christmas madness ' + '★'.repeat(st.wanted) + '☆'.repeat(5 - st.wanted), w / 2, h * 0.14 + 236 * k, 20 * k, '#fff'); txt('Coins earned: ◆ ' + st.earned.toLocaleString() + (r.bonus ? '  (star bonus ' + r.bonus + ')' : ''), w / 2, h * 0.14 + 276 * k, 18 * k, '#ffd24a');
   txt('★ wreck 30%    ★ smash the ' + (landmark ? landmark.title.toLowerCase() : 'landmark') + '    ★ beat ' + BOSSES[st.stage].name, w / 2, h * 0.14 + 312 * k, 14 * k, '#c4b5fd');
-  if (r.lost) txt('Tip: swat snowballs & bricks with your ball, and buy Tougher Glass.', w / 2, h * 0.14 + 342 * k, 14 * k, '#fff');
-  button(w / 2 - 300 * k, h * 0.68, 180 * k, 60 * k, 'AGAIN', () => startStage(st.stage), '#2fbf5b', 22 * k);
-  if (st.stage < STAGES.length - 1 && S.stars[st.stage] > 0) button(w / 2 - 90 * k, h * 0.68, 180 * k, 60 * k, 'NEXT ▶', () => startStage(st.stage + 1), '#ff8a1c', 22 * k); else button(w / 2 - 90 * k, h * 0.68, 180 * k, 60 * k, 'SHOP', () => { st.mode = 'shop'; st.back = 'map'; }, '#3b7bff', 22 * k);
-  button(w / 2 + 120 * k, h * 0.68, 180 * k, 60 * k, 'MAP', () => { st.mode = 'map'; }, '#6a5a8a', 22 * k); if (lbOn()) button(w / 2 - 120 * k, h * 0.76, 240 * k, 48 * k, 'TOP PLAYERS', () => openBoard(st.mode), '#ff8a1c', 18 * k); }
+  if (r.lost && canRevive()) { const pulse = 1 + 0.04 * Math.sin(st.t * 6); button(w / 2 - 230 * k * pulse, h * 0.14 + 330 * k, 460 * k * pulse, 64 * k, 'WATCH AD = KEEP GOING!', () => watchAd(revive), '#c79a00', 24 * k); txt('full glass + a free power-up, right where you crashed (once per stage)', w / 2, h * 0.14 + 410 * k, 13 * k + 1, '#fff'); }
+  else if (r.lost) txt('Tip: swat snowballs & bricks with your ball, and buy Tougher Glass.', w / 2, h * 0.14 + 342 * k, 14 * k, '#fff');
+  if (adMsgT > 0) { adMsgT -= 1 / 60; txt(adMsg, w / 2, h * 0.1, 16 * k + 4, '#ff8a8a'); }
+  button(w / 2 - 300 * k, h * 0.68, 180 * k, 60 * k, 'AGAIN', () => leaveResult(() => startStage(st.stage)), '#2fbf5b', 22 * k);
+  if (st.stage < STAGES.length - 1 && S.stars[st.stage] > 0) button(w / 2 - 90 * k, h * 0.68, 180 * k, 60 * k, 'NEXT ▶', () => leaveResult(() => startStage(st.stage + 1)), '#ff8a1c', 22 * k); else button(w / 2 - 90 * k, h * 0.68, 180 * k, 60 * k, 'SHOP', () => leaveResult(() => { st.mode = 'shop'; st.back = 'map'; }), '#3b7bff', 22 * k);
+  button(w / 2 + 120 * k, h * 0.68, 180 * k, 60 * k, 'MAP', () => leaveResult(() => { st.mode = 'map'; }), '#6a5a8a', 22 * k); if (lbOn()) button(w / 2 - 120 * k, h * 0.76, 240 * k, 48 * k, 'TOP PLAYERS', () => openBoard(st.mode), '#ff8a1c', 18 * k); }
 
 // ---------- main loop ----------
 let last = performance.now();
-function drawPause() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800); c.fillStyle = 'rgba(10,6,30,.6)'; c.fillRect(0, 0, w, h); panel(w / 2 - 260 * k, h * 0.12, 520 * k, h * 0.76);
-  txt('PAUSED', w / 2, h * 0.12 + 56 * k, 54 * k, '#ffd24a'); txt(STAGES[st.stage].name + (boss ? ' — BOSS FIGHT' : ' — ' + Math.ceil(st.time) + 's left'), w / 2, h * 0.12 + 100 * k, 18 * k, '#fff');
-  const bx = w / 2 - 190 * k, bw = 380 * k; let y = h * 0.12 + 130 * k;
+function drawPause() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800); c.fillStyle = 'rgba(10,6,30,.6)'; c.fillRect(0, 0, w, h); panel(w / 2 - 260 * k, h * 0.07, 520 * k, h * 0.86);
+  txt('PAUSED', w / 2, h * 0.07 + 56 * k, 54 * k, '#ffd24a'); txt(STAGES[st.stage].name + (boss ? ' — BOSS FIGHT' : ' — ' + Math.ceil(st.time) + 's left'), w / 2, h * 0.07 + 100 * k, 18 * k, '#fff');
+  const bx = w / 2 - 190 * k, bw = 380 * k; let y = h * 0.07 + 130 * k;
   button(bx, y, bw, 70 * k, 'RESUME', resumeGame, '#2fbf5b', 30 * k); y += 86 * k;
+  if (st.pendPw) { txt('FREE POWER-UP READY: ' + POWERS[st.pendPw].name, w / 2, y + 18 * k, 18 * k, '#ffd24a'); txt('it starts when you press RESUME', w / 2, y + 42 * k, 14 * k, '#fff'); y += 64 * k; }
+  else if (adsOK() && st.adPw < 2) { button(bx, y, bw, 56 * k, 'WATCH AD = FREE POWER-UP', () => watchAd(adPowerUp), '#c79a00', 20 * k); y += 70 * k; }
   button(bx, y, bw, 56 * k, 'RESTART STAGE', () => startStage(st.stage), '#ff8a1c', 22 * k); y += 70 * k;
   button(bx, y, bw, 56 * k, 'STAGE MAP', quitToMap, '#6a5a8a', 22 * k); y += 74 * k;
   button(bx, y, bw / 2 - 6 * k, 50 * k, S.sound ? 'SOUND: ON' : 'SOUND: OFF', () => { S.sound = !S.sound; setVol(); save(); }, '#6a5a8a', 17 * k);
   button(bx + bw / 2 + 6 * k, y, bw / 2 - 6 * k, 50 * k, S.music ? 'MUSIC: ON' : 'MUSIC: OFF', () => { S.music = !S.music; save(); }, '#6a5a8a', 17 * k);
-  if (!document.body.classList.contains('touch')) txt('press P to resume', w / 2, h * 0.86, 14 * k + 2, '#c4b5fd'); }
+  if (!document.body.classList.contains('touch')) txt('press P to resume', w / 2, h * 0.9, 14 * k + 2, '#c4b5fd'); if (adMsgT > 0) { adMsgT -= 1 / 60; txt(adMsg, w / 2, h * 0.04 + 10, 16 * k + 4, '#ff8a8a'); } }
 function BGM() { return st.grow * (st.pw.giant > 0 ? 1.6 : 1); }
 function frame(now) { if (platPaused) { last = now; requestAnimationFrame(frame); return; } const dt = Math.min(0.05, (now - last) / 1000); last = now; btns = []; try { drawRageFire(dt); } catch (e) { console.error('rage fire', e); } try { const rb = document.getElementById('rbtn'); if (rb) { const ready = st.rage >= 100 && st.rageT <= 0, raging = st.rageT > 0, key = raging ? 'g' + Math.ceil(st.rageT) : ready ? 'r' : 'c' + Math.floor(st.rage / 5); if (rb._k !== key) { rb._k = key; rb.className = 'b' + (ready ? ' ready' : raging ? ' raging' : ''); rb.querySelector('.lbl').innerHTML = raging ? 'RAGE<br>' + Math.ceil(st.rageT) + 's' : ready ? 'RAGE!' : 'RAGE<br>' + Math.floor(st.rage) + '%'; rb.style.setProperty('--p', (raging ? st.rageT / 8 * 100 : Math.min(100, st.rage)) + '%'); } } } catch (e) { console.error('rage btn', e); }
   try {
@@ -1793,14 +1832,33 @@ let pauseBridge = false, pauseHidden = false, pauseAd = false;
 function extPause() { const p = pauseBridge || pauseHidden || pauseAd; if (p && st.mode === 'play') pauseGame(); if (p === platPaused) return; platPaused = p;
   if (AC) { try { if (p) AC.suspend(); else AC.resume(); } catch (e) {} }
   if (p) { music.pause(); for (const k in keys) keys[k] = false; } else playMusic(musicWant); }
+// ---------- rewarded ads (player chooses to watch; reward = power-ups / revive, never skipping stages) ----------
+const AD_PW = ['spin', 'giant', 'freeze', 'coins', 'time', 'rage'];
+let adBusy = false, adGive = null, adGot = null, adMsg = '', adMsgT = 0;
+function adsOK() { try { return !!window.bridge && bridge.advertisement.isRewardedSupported !== false; } catch (e) { return false; } }
+function watchAd(onReward) { if (adBusy) return; adBusy = true; adGive = onReward; adGot = null;
+  try { bridge.advertisement.showRewarded('power_up'); } catch (e) { adBusy = false; adGive = null; adMsg = 'No ad right now — try again soon'; adMsgT = 2.5; } }
+function onRewarded(s) { if (s === 'opened') { pauseAd = true; extPause(); }
+  if (s === 'rewarded') { adGot = adGive; adGive = null; }
+  if (s === 'closed' || s === 'failed') { pauseAd = false; extPause(); adBusy = false; adGive = null;
+    if (adGot) { const f = adGot; adGot = null; f(); } else if (s === 'failed') { adMsg = 'No ad right now — try again soon'; adMsgT = 2.5; } } }
+function adPowerUp() { st.adPw++; st.pendPw = AD_PW[Math.floor(Math.random() * AD_PW.length)]; SFX.coin(); }
+function canRevive() { return st.result && st.result.lost && !st.revived && !boss && adsOK(); }
+function revive() { const r = st.result; if (!r) return; S.coins -= r.bonus; st.coins -= r.bonus; st.earned -= r.bonus; st.revived = 1; st.result = null; st.pendInter = false;
+  st.glass = st.glassMax; st.cracks = []; st.mode = 'play'; setControls(true); playMusic(true);
+  try { bridge.platform.sendMessage('level_resumed'); } catch (e) {}
+  const k = AD_PW[Math.floor(Math.random() * AD_PW.length)]; powerUp(k, { x: st.x, z: st.z }); flash('BACK IN ACTION! FULL GLASS!', 2); save(); }
+function leaveResult(fn) { if (st.pendInter) { st.pendInter = false; try { bridge.advertisement.showInterstitial('level_completed'); } catch (e) {} } fn(); }
 function afterRun(lost, stars) { flushSave(); lbSubmit(st.earned); try { bridge.platform.sendMessage(lost ? 'level_failed' : 'level_completed', { world: 'town', level: String(st.stage + 1) }); } catch (e) {}
-  if (!st.finalWin) setTimeout(() => { try { bridge.advertisement.showInterstitial('level_completed'); } catch (e) {} }, 900); st.finalWin = false; }
+  if (lost && canRevive()) st.pendInter = true; // offer the revive first; the normal ad waits until they leave this screen
+  else if (!st.finalWin) setTimeout(() => { try { bridge.advertisement.showInterstitial('level_completed'); } catch (e) {} }, 900); st.finalWin = false; }
 (function () { const B = window.bridge;
   try { platMuted = !!B && B.platform.isAudioEnabled === false; } catch (e) {}
   setVol();
   try { B.platform.on(B.EVENT_NAME.AUDIO_STATE_CHANGED, en => { platMuted = !en; setVol(); if (platMuted) music.pause(); else playMusic(musicWant); }); } catch (e) {}
   try { B.platform.on(B.EVENT_NAME.PAUSE_STATE_CHANGED, p => { pauseBridge = !!p; extPause(); }); } catch (e) {}
   try { B.advertisement.on(B.EVENT_NAME.INTERSTITIAL_STATE_CHANGED, s => { pauseAd = s === 'opened'; extPause(); }); } catch (e) {}
+  try { B.advertisement.on(B.EVENT_NAME.REWARDED_STATE_CHANGED, onRewarded); } catch (e) {}
   try { if (B.advertisement.interstitialState === 'opened') { pauseAd = true; extPause(); } } catch (e) {}
   document.addEventListener('visibilitychange', () => { pauseHidden = document.hidden; extPause(); });
   try { window.LANG = B.platform.language || 'en'; } catch (e) { window.LANG = 'en'; } // the game is in English (default + fallback)
@@ -1852,6 +1910,7 @@ function drawBoard() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800); 
     let nm = String(e.name || 'Player').slice(0, 22); txt(nm, w / 2 - 250 * k, y + rowH * 0.45, 18 * k, mine ? '#ffd24a' : '#fff', 'left'); txt(Number(e.score || 0).toLocaleString(), w / 2 + 320 * k, y + rowH * 0.45, 18 * k, '#7bff9a', 'right'); });
   txt('Your best: ' + (S.best || 0).toLocaleString(), w / 2, h * 0.05 + h * 0.88 - 92 * k, 18 * k, '#fff');
   button(w / 2 - 130 * k, h * 0.05 + h * 0.88 - 72 * k, 260 * k, 56 * k, 'BACK', () => { st.mode = LBD.back; }, '#6a5a8a', 22 * k); }
+try { Object.assign(window.__KW, { watchAd: f => watchAd(f === 'rev' ? revive : adPowerUp), rew: s => onRewarded(s), adsOK: () => adsOK(), canRevive: () => canRevive(), crack: d => crackGlass(d) }); } catch (e) {}
 // ================= ADMIN PANEL (only in the ADMIN copy — never upload this one) =================
 (function () {
   const css = document.createElement('style'); css.textContent = `
