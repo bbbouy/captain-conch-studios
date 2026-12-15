@@ -35,7 +35,7 @@ body:not(.touch) .tonly{display:none!important} body.touch .donly{display:none!i
 <div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = pause</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D047';
+<script>function __GAME__(){const VERSION = 'KW2D048';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -569,7 +569,7 @@ function buildStage(n) { const D = STAGES[n]; seed = 101 + n * 77; things = [];
   for (const t of things) { if (t.k === 'present' && !t.pw) t.pw = PKEYS[PCOL.indexOf(t.col)] || 'rage', t.col = POWERS[t.pw].col; if (['house', 'tower', 'factory', 'workshop', 'stable', 'ginger'].includes(t.k) && rnd() < 0.45) { t.tag = TAGS[Math.floor(rnd() * TAGS.length)]; t.tagCol = NEON[Math.floor(rnd() * NEON.length)]; t.tagX = (rnd() - 0.5) * 0.4; } }
   things = things.filter(q => Math.hypot(q.x - 8, q.z) > 9);
   { // only about 5% of objects are presents on the first stage, up to 10% on the hardest
-    const want = Math.round(things.length * (0.05 + 0.05 * n / Math.max(1, STAGES.length - 1))), ps = things.filter(q => q.k === 'present');
+    const want = Math.round(things.length * ([0.09, 0.08][n] || 0.05 + 0.05 * n / Math.max(1, STAGES.length - 1))), ps = things.filter(q => q.k === 'present');
     for (let i = ps.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ps[i], ps[j]] = [ps[j], ps[i]]; }
     const drop = new Set(ps.slice(want)); things = things.filter(q => !drop.has(q)); }
   const f = D.finale; finale = landmark = Object.assign({ x: 140, z: -14, maxhp: f.hp * 1.6, hp: f.hp * 1.6, r: RAD[f.k], alive: true, hitT: 0, fin: true }, f); finale.value = f.value; things.push(finale); }
@@ -1539,7 +1539,7 @@ function breakIt(t, B, v, chain) { if (!t.alive) return; t.alive = false; t.burn
   const val = Math.round(t.value * (1 + Math.floor(st.combo / 4) * 0.5) * (st.rageT > 0 ? 2 : 1) * (1 + 0.5 * (st.pwl.coins || 0)) * (chain ? 1.25 : 1)); addCoins(val); addRage(BIG.includes(t.k) ? 2.2 : 1.2);
   pops.push(popOf(t.x, (HGT[t.k] || 6), t.z, '+' + val, t.fin || val >= 200, chain ? '#ff9b3b' : undefined)); if (BIG.includes(t.k) || t.fin) SFX.bigBreak(t.fin ? 1.3 : 1); else SFX.smash(0.95); SFX.hit(MAT[t.k], 0.9); setTimeout(() => SFX.coin(), 120); coinBurst(t.x, (HGT[t.k] || 6) * 0.6, t.z, Math.min(12, 2 + Math.floor(val / 60)));
   if (BIG.includes(t.k) && !t.fly) { const tdx = t.fin ? 0 : topple(t, B); crumble(t, tdx); if (!t.fin && Math.random() < 0.35) pops.push(popOf(t.x, (HGT[t.k] || 6) + 2, t.z, 'TIMBER!', false, '#7bff9a')); if (!t.fin) setTimeout(SFX.timber, 150); }
-  if (t.pw) powerUp(t.pw, t); if (BIG.includes(t.k) && !t.fin && Math.random() < 0.05 + 0.05 * st.stage / Math.max(1, STAGES.length - 1)) dropTreat(t.x, t.z);
+  if (t.pw) powerUp(t.pw, t); if (BIG.includes(t.k) && !t.fin && Math.random() < ([0.12, 0.10][st.stage] || 0.05 + 0.05 * st.stage / Math.max(1, STAGES.length - 1))) dropTreat(t.x, t.z); // first 2 stages a bit kinder
   if (t.k === 'boom') explode(t.x, t.z, 8, 150); else if (t.k === 'gas') { explode(t.x, t.z, 10, 170); for (const q of things) if (q.alive && Math.hypot(q.x - t.x, q.z - t.z) < 12) ignite(q); } else if (t.k === 'ornament') explode(t.x, t.z, 5, 70);
   addHeat(t.fin ? 10 : BIG.includes(t.k) ? 2 : t.pw ? 0 : 1);
   if (t.fin || st.combo >= 8 || (BIG.includes(t.k) && st.combo >= 4) || (st.broke % 12 === 0)) krampyLaugh(t.fin); if (t.fin || BIG.includes(t.k) && st.combo >= 3) SFX.gremlin('laugh'); else if (Math.random() < 0.45) SFX.gremlin('giggle');
@@ -1570,7 +1570,7 @@ function updateBombs(dt, B, br) { for (let i = bombs.length - 1; i >= 0; i--) { 
     if (Math.abs(b.x - st.x) < 3 + (b.rad || 0) && Math.abs(b.z - st.z) < 3 + (b.rad || 0) && b.y < 7.4 + (b.rad || 0) && b.y > 3.5) { bombs.splice(i, 1); crackGlass(b.dmg); if (b.blast) bossBlast(b.x, b.z, b.blast, 0); if (b.spawn) minion(b.spawn, b.x + 4, b.z + 2); if (b.kind === 'snow') for (let k = 0; k < 8; k++) debris.push({ x: b.x, y: b.y, z: b.z, vx: (Math.random() - .5) * 10, vy: 2 + Math.random() * 6, vz: 3, col: '#fff', s: 0.35, rot: 0, w: 5, life: 0.8 }); continue; }
     if (b.y < 0.4) { bombs.splice(i, 1); if (b.blast) bossBlast(b.x, b.z, b.blast, b.dmg); if (b.spawn) minion(b.spawn, b.x, b.z); for (let k = 0; k < 6; k++) debris.push({ x: b.x, y: 0.5, z: b.z, vx: (Math.random() - .5) * 8, vy: 4 + Math.random() * 5, vz: 0, col: b.kind === 'brick' ? '#b5452b' : b.kind === 'snow' ? '#fff' : b.col, s: 0.35, rot: 0, w: 8, life: 1.2 }); } } }
 function hurtSanta(d, msg) { addRage(6); st.santaHp -= d; flash(msg, 0.9); setFace('happy'); if (st.santaHp <= 0) { const bon = st.mech ? 2500 : 800; addCoins(bon); flash((st.mech ? 'MECH SANTA DOWN! +' : 'SANTA KNOCKED OUT! +') + bon, 2.2); splatSanta(); st.santaKB = null; st.santaSpin = 0; fireworkShow(8); SFX.gremlin('laugh'); coinBurst(st.santaX, st.santaY, st.santaZ, 20); st.santaAway = st.mech ? 22 : 16; st.santaDir = 1; st.santaKO = true; bombs.length = 0; SFX.clear(); st.time += 10; } }
-function endRun(lost) { if (st.mode !== 'play' && st.mode !== 'pick') return; zones.length = 0; const stars = (st.wreck >= 30 ? 1 : 0) + (st.lmDone ? 1 : 0) + (st.bossWon ? 1 : 0), bonus = 400 * (st.stage + 1) * stars; addCoins(bonus);
+function endRun(lost) { if (st.mode !== 'play' && st.mode !== 'pick') return; zones.length = 0; const stars = lost ? 0 : (st.wreck >= 30 ? 1 : 0) + (st.lmDone ? 1 : 0) + (st.bossWon ? 1 : 0), bonus = 400 * (st.stage + 1) * stars; addCoins(bonus);
   S.stars[st.stage] = Math.max(S.stars[st.stage], stars); if (stars) fireworkShow(4 + stars * 3); S.best = Math.max(S.best, st.earned); save(); st.result = { stars, bonus, lost }; st.mode = lost ? 'lost' : 'clear'; afterRun(lost, stars); st.free = null; setControls(false); playMusic(false); lost ? SFX.lose() : SFX.clear(); }
 
 // ---------- projection ----------
@@ -1824,11 +1824,11 @@ function drawResult() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800);
   txt(r.lost ? 'GLASS SHATTERED!' : st.bossWon ? 'BOSS DEFEATED! TOWN CLEAR!' : "TIME'S UP!", w / 2, h * 0.14 + 58 * k, 48 * k, r.lost ? '#ff5a5a' : '#ffd24a');
   for (let s = 0; s < 3; s++) txt('★', w / 2 + (s - 1) * 90 * k, h * 0.14 + 150 * k, 86 * k, s < r.stars ? '#ffd24a' : '#44405a');
   txt('Wrecked ' + st.wreck + '%   ·   Christmas madness ' + '★'.repeat(st.wanted) + '☆'.repeat(5 - st.wanted), w / 2, h * 0.14 + 236 * k, 20 * k, '#fff'); txt('Coins earned: ◆ ' + st.earned.toLocaleString() + (r.bonus ? '  (star bonus ' + r.bonus + ')' : ''), w / 2, h * 0.14 + 276 * k, 18 * k, '#ffd24a');
-  txt('★ wreck 30%    ★ smash the ' + (landmark ? landmark.title.toLowerCase() : 'landmark') + '    ★ beat ' + BOSSES[st.stage].name, w / 2, h * 0.14 + 312 * k, 14 * k, '#c4b5fd');
+  if (r.lost) txt('Glass shattered: no stars this time. Finish the stage to keep them!', w / 2, h * 0.14 + 312 * k, 15 * k, '#ff9a9a'); else txt('★ wreck 30%    ★ smash the ' + (landmark ? landmark.title.toLowerCase() : 'landmark') + '    ★ beat ' + BOSSES[st.stage].name, w / 2, h * 0.14 + 312 * k, 14 * k, '#c4b5fd');
   if (r.lost && canRevive()) { const pulse = 1 + 0.04 * Math.sin(st.t * 6); button(w / 2 - 230 * k * pulse, h * 0.14 + 330 * k, 460 * k * pulse, 64 * k, 'WATCH AD = KEEP GOING!', () => watchAd(revive), '#c79a00', 24 * k); txt('full glass + a free power-up, right where you crashed (once per stage)', w / 2, h * 0.14 + 410 * k, 13 * k + 1, '#fff'); }
   else if (r.lost) txt('Tip: swat snowballs & bricks with your ball, and buy Tougher Glass.', w / 2, h * 0.14 + 342 * k, 14 * k, '#fff');
   if (adMsgT > 0) { adMsgT -= 1 / 60; txt(adMsg, w / 2, h * 0.1, 16 * k + 4, '#ff8a8a'); }
-  const canNext = st.stage < STAGES.length - 1 && S.stars[st.stage] > 0, pz = 1 + 0.035 * Math.sin(st.t * 5), bw = 430 * k * pz, bh = 76 * k * pz;
+  const canNext = !r.lost && st.stage < STAGES.length - 1 && S.stars[st.stage] > 0, pz = 1 + 0.035 * Math.sin(st.t * 5), bw = 430 * k * pz, bh = 76 * k * pz;
   if (canNext) button(w / 2 - bw / 2, by - (bh - 76 * k) / 2, bw, bh, 'NEXT STAGE ▶', () => leaveResult(() => startStage(st.stage + 1)), '#2fbf5b', 32 * k);
   else button(w / 2 - bw / 2, by - (bh - 76 * k) / 2, bw, bh, 'TRY AGAIN ▶', () => leaveResult(() => startStage(st.stage)), '#2fbf5b', 32 * k);
   const row = [[canNext ? 'REPLAY' : 'SHOP', canNext ? () => leaveResult(() => startStage(st.stage)) : () => leaveResult(() => { st.mode = 'shop'; st.back = 'map'; }), canNext ? '#ff8a1c' : '#3b7bff'], ...(canNext ? [['SHOP', () => leaveResult(() => { st.mode = 'shop'; st.back = 'map'; }), '#3b7bff']] : []), ['MAP', () => leaveResult(() => { st.mode = 'map'; }), '#6a5a8a']];
