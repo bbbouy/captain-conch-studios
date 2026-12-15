@@ -35,7 +35,7 @@ body:not(.touch) .tonly{display:none!important} body.touch .donly{display:none!i
 <div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = pause</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D038';
+<script>function __GAME__(){const VERSION = 'KW2D039';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -303,7 +303,19 @@ function drawKrampy(x, y, u, flip) { c.save(); c.translate(x, y); c.scale((flip 
   c.strokeStyle = '#3b1b0c'; c.lineWidth = 4; c.beginPath(); if (k === 'scared') { c.moveTo(-20, -70); c.lineTo(0, -74); c.moveTo(32, -70); c.lineTo(12, -74); } else { c.moveTo(-20, -70); c.lineTo(0, -62); c.moveTo(32, -70); c.lineTo(12, -62); } c.stroke();
   c.fillStyle = '#3b0c0c'; c.beginPath(); if (k === 'scared') c.ellipse(6, -26, 8, 10, 0, 0, TAU); else if (k === 'angry') c.rect(-8, -30, 28, 6); else { c.moveTo(-18, -32); c.quadraticCurveTo(6, -4, 30, -32); c.closePath(); } c.fill();
   if (k === 'happy') { c.fillStyle = '#fff'; c.fillRect(-10, -32, 8, 7); c.fillRect(14, -32, 8, 7); }
-  if (kRage) { c.fillStyle = '#ff5a48'; c.beginPath(); c.ellipse(-50, -56, 9, 14, -0.4, 0, TAU); c.ellipse(50, -56, 9, 14, 0.4, 0, TAU); c.fill(); c.strokeStyle = '#3b0c0c'; c.lineWidth = 3; c.stroke(); }
+  if (kRage) { // furious eyes + chomping shark mouth
+    c.fillStyle = '#ff5a48'; c.beginPath(); c.ellipse(6, -26, 26, 14, 0, 0, TAU); c.fill(); // cover the normal mouth
+    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-8, -52, 11, 12, 0, 0, TAU); c.ellipse(20, -52, 11, 12, 0, 0, TAU); c.fill();
+    c.fillStyle = '#ff1010'; c.beginPath(); c.arc(-5, -49, 6.5, 0, TAU); c.arc(23, -49, 6.5, 0, TAU); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.ellipse(-4, -49, 1.8, 5, 0, 0, TAU); c.ellipse(24, -49, 1.8, 5, 0, 0, TAU); c.fill();
+    c.fillStyle = '#c4241a'; c.beginPath(); c.moveTo(-24, -72); c.lineTo(4, -54); c.lineTo(4, -68); c.lineTo(-22, -80); c.closePath(); c.moveTo(36, -72); c.lineTo(8, -54); c.lineTo(8, -68); c.lineTo(34, -80); c.closePath(); c.fill();
+    c.strokeStyle = '#2a0808'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(-24, -72); c.lineTo(4, -56); c.moveTo(36, -72); c.lineTo(8, -56); c.stroke(); c.lineCap = 'butt';
+    const op = 0.5 + 0.5 * Math.sin(st.t * 15), mh = 3 + op * 20, mw = 46, my = -30;
+    c.fillStyle = '#3b0606'; c.beginPath(); c.ellipse(6, my, mw / 2, mh / 2 + 2, 0, 0, TAU); c.fill();
+    c.fillStyle = '#ff8a9a'; c.beginPath(); c.ellipse(6, my + mh / 2 - 2, mw / 4, Math.max(1, mh / 5), 0, 0, TAU); c.fill();
+    c.fillStyle = '#ffffff'; c.strokeStyle = '#555'; c.lineWidth = 1.2; const n = 7, tw = mw / n, th = 6 + op * 4;
+    c.beginPath(); for (let i = 0; i < n; i++) { const tx = 6 - mw / 2 + i * tw + 1; c.moveTo(tx, my - mh / 2 - 1); c.lineTo(tx + tw / 2, my - mh / 2 + th); c.lineTo(tx + tw - 1, my - mh / 2 - 1); } c.fill(); c.stroke();
+    c.beginPath(); for (let i = 0; i < n; i++) { const tx = 6 - mw / 2 + i * tw + 1; c.moveTo(tx, my + mh / 2 + 1); c.lineTo(tx + tw / 2, my + mh / 2 - th); c.lineTo(tx + tw - 1, my + mh / 2 + 1); } c.fill(); c.stroke();
+    c.fillStyle = '#ff5a48'; c.beginPath(); c.ellipse(-50, -56, 9, 14, -0.4, 0, TAU); c.ellipse(50, -56, 9, 14, 0.4, 0, TAU); c.fill(); c.strokeStyle = '#3b0c0c'; c.lineWidth = 3; c.stroke(); }
   c.restore(); }
 function drawKrampyBack(x, y, u) { c.save(); c.translate(x, y); c.scale(u / 40, u / 40);
   c.fillStyle = KR('#7a3b1f', '#9a1a12'); c.beginPath(); c.ellipse(0, 10, 70, 52, 0, Math.PI, 0); c.fill();
@@ -1191,7 +1203,7 @@ function kArm(sx, sy, hand, U, bend, noHand) { const ex = (sx + hand[0]) / 2, ey
 
 // ---------- milk & cookies: drop from smashed buildings, drive over them to repair the glass ----------
 const treats = [];
-function dropTreat(x, z) { if (treats.length >= 6) return; treats.push({ x: clamp(x + (Math.random() - .5) * 3, TOWN.X0 + 2, TOWN.X1 - 2), z: clamp(z + 3 + Math.random() * 2, TOWN.Z0 + 2, TOWN.Z1 - 2), t: 0 }); }
+function dropTreat(x, z) { if (treats.length >= 3) return; treats.push({ x: clamp(x + (Math.random() - .5) * 3, TOWN.X0 + 2, TOWN.X1 - 2), z: clamp(z + 3 + Math.random() * 2, TOWN.Z0 + 2, TOWN.Z1 - 2), t: 0 }); }
 function updTreats(dt) { if (st.mode !== 'play') return; for (let i = treats.length - 1; i >= 0; i--) { const q = treats[i]; q.t += dt; if (q.t > 25) { treats.splice(i, 1); continue; }
     if (Math.hypot(st.x - q.x, st.z - q.z) < 4.2) { treats.splice(i, 1); const add = Math.round(st.glassMax * 0.15); st.glass = Math.min(st.glassMax, st.glass + add); st.cracks.splice(0, 3); play('power', 0.8, 1.1, 0, true); SFX.coin();
       { const pp = popOf(q.x, 4, q.z, 'MILK & COOKIES! +15% GLASS', false, '#ffffff'); pp.dark = true; pp.life = 2.2; pops.push(pp); } for (let k = 0; k < 14; k++) debris.push({ x: q.x, y: 1.5, z: q.z, vx: (Math.random() - .5) * 10, vy: 4 + Math.random() * 6, vz: (Math.random() - .5) * 6, col: ['#fff', '#c98b4a', '#ffd24a'][k % 3], s: 0.35, rot: 0, w: 6, life: 0.9 }); } } }
@@ -1515,7 +1527,7 @@ function breakIt(t, B, v, chain) { if (!t.alive) return; t.alive = false; t.burn
   const val = Math.round(t.value * (1 + Math.floor(st.combo / 4) * 0.5) * (st.rageT > 0 ? 2 : 1) * (1 + 0.5 * (st.pwl.coins || 0)) * (chain ? 1.25 : 1)); addCoins(val); addRage(BIG.includes(t.k) ? 2.2 : 1.2);
   pops.push(popOf(t.x, (HGT[t.k] || 6), t.z, '+' + val, t.fin || val >= 200, chain ? '#ff9b3b' : undefined)); if (BIG.includes(t.k) || t.fin) SFX.bigBreak(t.fin ? 1.3 : 1); else SFX.smash(0.95); SFX.hit(MAT[t.k], 0.9); setTimeout(() => SFX.coin(), 120); coinBurst(t.x, (HGT[t.k] || 6) * 0.6, t.z, Math.min(12, 2 + Math.floor(val / 60)));
   if (BIG.includes(t.k) && !t.fly) { const tdx = t.fin ? 0 : topple(t, B); crumble(t, tdx); if (!t.fin && Math.random() < 0.35) pops.push(popOf(t.x, (HGT[t.k] || 6) + 2, t.z, 'TIMBER!', false, '#7bff9a')); if (!t.fin) setTimeout(SFX.timber, 150); }
-  if (t.pw) powerUp(t.pw, t); if (BIG.includes(t.k) && !t.fin && Math.random() < 0.3) dropTreat(t.x, t.z);
+  if (t.pw) powerUp(t.pw, t); if (BIG.includes(t.k) && !t.fin && Math.random() < 0.05 + 0.05 * st.stage / Math.max(1, STAGES.length - 1)) dropTreat(t.x, t.z);
   if (t.k === 'boom') explode(t.x, t.z, 8, 150); else if (t.k === 'gas') { explode(t.x, t.z, 10, 170); for (const q of things) if (q.alive && Math.hypot(q.x - t.x, q.z - t.z) < 12) ignite(q); } else if (t.k === 'ornament') explode(t.x, t.z, 5, 70);
   addHeat(t.fin ? 10 : BIG.includes(t.k) ? 2 : t.pw ? 0 : 1);
   if (t.fin || st.combo >= 8 || (BIG.includes(t.k) && st.combo >= 4) || (st.broke % 12 === 0)) krampyLaugh(t.fin); if (t.fin || BIG.includes(t.k) && st.combo >= 3) SFX.gremlin('laugh'); else if (Math.random() < 0.45) SFX.gremlin('giggle');
