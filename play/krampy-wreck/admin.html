@@ -10,8 +10,7 @@ body:not(.touch) .tonly{display:none!important} body.touch .donly{display:none!i
 #help{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;color:#fff;font:700 12px Arial;background:rgba(0,0,0,.4);padding:4px 10px;border-radius:10px;z-index:4;pointer-events:none;white-space:nowrap}
 body.touch #vbtn{right:10px;top:74px;height:30px;font-size:11px;padding:0 8px}
 body.touch #pbtn{right:10px;top:108px;height:28px;font-size:11px;padding:0 8px}
-/* touch buttons only on phones and tablets (Playgama rule 1.5.4); on desktop RAGE is just a meter - press R */
-body:not(.touch) #rbtn{pointer-events:none;cursor:default}
+/* spin / chain touch buttons only on phones and tablets (Playgama rule 1.5.4); RAGE can be clicked with the mouse or R */
 #load{position:fixed;inset:0;z-index:100;background:#0b1340;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ffd24a;font:900 28px "Arial Black",Impact,sans-serif}
 #load .t{width:min(60vw,420px);height:16px;border:3px solid #ffd24a;border-radius:10px;margin-top:16px;overflow:hidden}#loadbar{height:100%;width:0;background:linear-gradient(90deg,#ff3b3b,#ffd24a)}
 #sl{right:88px;bottom:12px;width:66px;height:66px;border-radius:50%;font-size:28px;background:rgba(122,59,208,.6)}
@@ -37,7 +36,7 @@ body:not(.touch) #rbtn{pointer-events:none;cursor:default}
 <div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = map</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D023';
+<script>function __GAME__(){const VERSION = 'KW2D024';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -94,7 +93,7 @@ const SFX = {
   clear() { play('clear', 0.8); },
   lose() { play('lose', 0.8); },
   click() { play('click', 0.5); },
-  ho() { play('ho', 1.2, 0.85, 0, true); duck(2.2); },
+  ho() { play('ho', 1.3, 0.95, 0, true); duck(3); },
   bigBreak(p = 1) { play('break', 1.15 * Math.min(1.3, p), vr(0.85, 1.05), 0, true); },
   elfHit() { play('elfhit', 1, vr(0.95, 1.15), 0, true); },
 };
@@ -1299,7 +1298,7 @@ function drawResult() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800);
 
 // ---------- main loop ----------
 let last = performance.now();
-function frame(now) { if (platPaused) { last = now; requestAnimationFrame(frame); return; } const dt = Math.min(0.05, (now - last) / 1000); last = now; btns = []; drawRageFire(dt); { const rb = document.getElementById('rbtn'); if (rb) { const ready = st.rage >= 100 && st.rageT <= 0, raging = st.rageT > 0, key = raging ? 'g' + Math.ceil(st.rageT) : ready ? 'r' : 'c' + Math.floor(st.rage / 5); if (rb._k !== key) { rb._k = key; rb.className = 'b' + (ready ? ' ready' : raging ? ' raging' : ''); rb.querySelector('.lbl').textContent = raging ? 'RAGING ' + Math.ceil(st.rageT) + 's' : ready ? (document.body.classList.contains('touch') ? 'RAGE!' : 'RAGE! press R') : 'RAGE ' + Math.floor(st.rage) + '%'; rb.style.setProperty('--p', (raging ? st.rageT / 8 * 100 : Math.min(100, st.rage)) + '%'); } } }
+function frame(now) { if (platPaused) { last = now; requestAnimationFrame(frame); return; } const dt = Math.min(0.05, (now - last) / 1000); last = now; btns = []; drawRageFire(dt); { const rb = document.getElementById('rbtn'); if (rb) { const ready = st.rage >= 100 && st.rageT <= 0, raging = st.rageT > 0, key = raging ? 'g' + Math.ceil(st.rageT) : ready ? 'r' : 'c' + Math.floor(st.rage / 5); if (rb._k !== key) { rb._k = key; rb.className = 'b' + (ready ? ' ready' : raging ? ' raging' : ''); rb.querySelector('.lbl').textContent = raging ? 'RAGING ' + Math.ceil(st.rageT) + 's' : ready ? (document.body.classList.contains('touch') ? 'RAGE!' : 'RAGE! (R)') : 'RAGE ' + Math.floor(st.rage) + '%'; rb.style.setProperty('--p', (raging ? st.rageT / 8 * 100 : Math.min(100, st.rage)) + '%'); } } }
   try {
   c.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); const w = W(), h = H();
   if (st.mode === 'play') update(dt); else if (st.mode === 'cut') bossIntro(dt); else { st.t += dt; if (whooshG) whooshG.gain.value = 0; }
@@ -1337,7 +1336,7 @@ const TUT = [
   { d: 'Hold LEFT or RIGHT mouse button (or Q / E) to spin the ball', m: 'Hold the spin buttons to swing the wrecking ball', ok: () => Math.abs(st.omega) > 1.6 },
   { d: 'Smash houses, trees, cars and presents!', m: 'Smash houses, trees, cars and presents!', ok: () => st.wreck >= 2 },
   { d: 'Roll the mouse wheel to make the chain longer or shorter', m: 'UP and DOWN make the chain longer or shorter', ok: () => st.tutT > 5 },
-  { d: 'Smash things to fill RAGE, then press R!', m: 'Smash things to fill RAGE, then tap RAGE!', ok: () => st.tutT > 5 },
+  { d: 'Smash things to fill RAGE, then click RAGE or press R!', m: 'Smash things to fill RAGE, then tap RAGE!', ok: () => st.tutT > 5 },
   { d: '3 stars: wreck 30% · smash the landmark · beat the boss', m: '3 stars: wreck 30% · smash the landmark · beat the boss', ok: () => st.tutT > 6 },
 ];
 function drawTut(dt) { if (S.tutDone || st.mode !== 'play' || st.stage !== 0) return; st.tutW = (st.tutW || 0) + dt; if (st.tutW < 2.6) return; st.tutI = st.tutI || 0; st.tutT = (st.tutT || 0) + dt;
