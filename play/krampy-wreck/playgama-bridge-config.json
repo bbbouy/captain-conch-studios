@@ -4,8 +4,16 @@
             "preloadOnStart": "level_completed",
             "placementFallback": "level_completed",
             "placements": [
-                { "id": "level_completed" }
+                {
+                    "id": "level_completed"
+                }
             ]
         }
-    }
+    },
+    "leaderboards": [
+        {
+            "id": "top_score",
+            "isMain": true
+        }
+    ]
 }
