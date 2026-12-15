@@ -24,5 +24,14 @@
             "id": "top_score",
             "isMain": true
         }
-    ]
+    ],
+    "saas": {
+        "publicToken": "cmxo6iofx0r45jt0hw01ej1ld",
+        "leaderboards": {
+            "platforms": [
+                "playgama",
+                "qa_tool"
+            ]
+        }
+    }
 }
