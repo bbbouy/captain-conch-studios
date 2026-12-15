@@ -35,7 +35,7 @@ body:not(.touch) .tonly{display:none!important} body.touch .donly{display:none!i
 <div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = pause</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D037';
+<script>function __GAME__(){const VERSION = 'KW2D038';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -291,24 +291,27 @@ const ART = {
 const HGT = { house: 7, ginger: 6, candypole: 6, snowman: 5, tree: 9, present: 2, lamp: 7, blocks: 7, train: 4, horse: 4, crate: 3, factory: 9, nutcracker: 20, tower: 16, car: 3, billboard: 7, bigtree: 22, swan: 4, igloo: 3, boat: 6, fort: 4, icetower: 11, castle: 18, workshop: 8, mountain: 7, stable: 7, santashop: 16, mansion: 14 };
 
 // ---------- Krampy, machine, ball, elves, Santa ----------
+let kRage = 0, rFlash = 0;
+const KR = (n, r) => kRage ? r : n;
 function drawKrampy(x, y, u, flip) { c.save(); c.translate(x, y); c.scale((flip ? -1 : 1) * u / 40, u / 40);
-  c.fillStyle = '#7a3b1f'; c.beginPath(); c.ellipse(0, 10, 66, 48, 0, Math.PI, 0); c.fill(); c.fillStyle = '#d0213b'; rr(-56, -8, 112, 22, 10); c.fill();
-  c.fillStyle = '#8b4a26'; c.beginPath(); c.ellipse(0, -52, 50, 46, 0, 0, TAU); c.fill(); c.fillStyle = '#c98b5a'; c.beginPath(); c.ellipse(6, -42, 34, 28, 0, 0, TAU); c.fill();
+  c.fillStyle = KR('#7a3b1f', '#9a1a12'); c.beginPath(); c.ellipse(0, 10, 66, 48, 0, Math.PI, 0); c.fill(); c.fillStyle = '#d0213b'; rr(-56, -8, 112, 22, 10); c.fill();
+  c.fillStyle = KR('#8b4a26', '#c4241a'); c.beginPath(); c.ellipse(0, -52, 50, 46, 0, 0, TAU); c.fill(); c.fillStyle = KR('#c98b5a', '#ff5a48'); c.beginPath(); c.ellipse(6, -42, 34, 28, 0, 0, TAU); c.fill();
   c.strokeStyle = '#f2e2c4'; c.lineWidth = 11; c.lineCap = 'round'; c.beginPath(); c.moveTo(-30, -86); c.quadraticCurveTo(-70, -110, -66, -76); c.quadraticCurveTo(-62, -62, -50, -70); c.moveTo(30, -86); c.quadraticCurveTo(70, -110, 66, -76); c.quadraticCurveTo(62, -62, 50, -70); c.stroke(); c.lineCap = 'butt';
-  const k = st.face, eh = k === 'scared' ? 15 : 12;
+  const k = kRage ? 'angry' : st.face, eh = k === 'scared' ? 15 : 12;
   c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-8, -52, 10, eh, 0, 0, TAU); c.ellipse(20, -52, 10, eh, 0, 0, TAU); c.fill();
   c.fillStyle = k === 'angry' ? '#ff4040' : '#ffcc00'; c.beginPath(); c.arc(-5, -50, 6, 0, TAU); c.arc(23, -50, 6, 0, TAU); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(-4, -50, 3, 0, TAU); c.arc(24, -50, 3, 0, TAU); c.fill();
   c.strokeStyle = '#3b1b0c'; c.lineWidth = 4; c.beginPath(); if (k === 'scared') { c.moveTo(-20, -70); c.lineTo(0, -74); c.moveTo(32, -70); c.lineTo(12, -74); } else { c.moveTo(-20, -70); c.lineTo(0, -62); c.moveTo(32, -70); c.lineTo(12, -62); } c.stroke();
   c.fillStyle = '#3b0c0c'; c.beginPath(); if (k === 'scared') c.ellipse(6, -26, 8, 10, 0, 0, TAU); else if (k === 'angry') c.rect(-8, -30, 28, 6); else { c.moveTo(-18, -32); c.quadraticCurveTo(6, -4, 30, -32); c.closePath(); } c.fill();
   if (k === 'happy') { c.fillStyle = '#fff'; c.fillRect(-10, -32, 8, 7); c.fillRect(14, -32, 8, 7); }
+  if (kRage) { c.fillStyle = '#ff5a48'; c.beginPath(); c.ellipse(-50, -56, 9, 14, -0.4, 0, TAU); c.ellipse(50, -56, 9, 14, 0.4, 0, TAU); c.fill(); c.strokeStyle = '#3b0c0c'; c.lineWidth = 3; c.stroke(); }
   c.restore(); }
 function drawKrampyBack(x, y, u) { c.save(); c.translate(x, y); c.scale(u / 40, u / 40);
-  c.fillStyle = '#7a3b1f'; c.beginPath(); c.ellipse(0, 10, 70, 52, 0, Math.PI, 0); c.fill();
-  c.fillStyle = '#8b4a26'; for (let k = -3; k <= 3; k++) { c.beginPath(); c.ellipse(k * 16, -8 + Math.abs(k) * 3, 10, 14, 0, 0, TAU); c.fill(); }
+  c.fillStyle = KR('#7a3b1f', '#9a1a12'); c.beginPath(); c.ellipse(0, 10, 70, 52, 0, Math.PI, 0); c.fill();
+  c.fillStyle = KR('#8b4a26', '#c4241a'); for (let k = -3; k <= 3; k++) { c.beginPath(); c.ellipse(k * 16, -8 + Math.abs(k) * 3, 10, 14, 0, 0, TAU); c.fill(); }
   c.fillStyle = '#d0213b'; rr(-58, -10, 116, 22, 10); c.fill(); c.fillRect(30, -4, 16, 36); c.fillStyle = '#fff'; c.fillRect(30, 26, 16, 6);
-  c.fillStyle = '#7a3b1f'; c.beginPath(); c.ellipse(0, -52, 52, 48, 0, 0, TAU); c.fill();
-  c.fillStyle = '#8b4a26'; for (let k = 0; k < 7; k++) { c.beginPath(); c.ellipse(-36 + k * 12, -30 + (k % 2) * 4, 8, 12, 0, 0, TAU); c.fill(); }
-  c.fillStyle = '#c98b5a'; c.beginPath(); c.ellipse(-50, -56, 9, 14, -0.4, 0, TAU); c.ellipse(50, -56, 9, 14, 0.4, 0, TAU); c.fill();
+  c.fillStyle = KR('#7a3b1f', '#a81c14'); c.beginPath(); c.ellipse(0, -52, 52, 48, 0, 0, TAU); c.fill();
+  c.fillStyle = KR('#8b4a26', '#c4241a'); for (let k = 0; k < 7; k++) { c.beginPath(); c.ellipse(-36 + k * 12, -30 + (k % 2) * 4, 8, 12, 0, 0, TAU); c.fill(); }
+  c.fillStyle = KR('#c98b5a', '#ff5a48'); c.beginPath(); c.ellipse(-50, -56, 9, 14, -0.4, 0, TAU); c.ellipse(50, -56, 9, 14, 0.4, 0, TAU); c.fill();
   c.strokeStyle = '#f2e2c4'; c.lineWidth = 11; c.lineCap = 'round'; c.beginPath(); c.moveTo(-30, -86); c.quadraticCurveTo(-70, -110, -66, -76); c.quadraticCurveTo(-62, -62, -50, -70); c.moveTo(30, -86); c.quadraticCurveTo(70, -110, 66, -76); c.quadraticCurveTo(62, -62, 50, -70); c.stroke(); c.lineCap = 'butt';
   c.fillStyle = 'rgba(0,0,0,.15)'; c.beginPath(); c.ellipse(0, -30, 30, 10, 0, 0, TAU); c.fill();
   c.restore(); }
@@ -324,23 +327,36 @@ function drawTracks(X, Y, u, hd) { const ch = Math.cos(hd), sh = Math.sin(hd), S
     poly(t, '#3a3a4c', OUT); c.strokeStyle = '#55556a'; c.lineWidth = Math.max(1, u * 0.12); for (let k = 0; k < 10; k++) { const a = -L + ((k * 0.95 + roll) % (2 * L) + 2 * L) % (2 * L), A = S(a, b0, H), B2 = S(a, b1, H); c.beginPath(); c.moveTo(A[0], A[1]); c.lineTo(B2[0], B2[1]); c.stroke(); } }
   const pl = [S(-3.2, -1.6, 1.75), S(3.2, -1.6, 1.75), S(3.2, 1.6, 1.75), S(-3.2, 1.6, 1.75)]; poly(pl, '#444a5c', OUT); }
 function drawMachine(p, heading, tipP) { const u = p.u, X = p.sx, Y = p.sy, cs = Math.cos(heading), sn = Math.sin(heading);
+  kRage = st.rageT > 0 ? 1 : 0; rFlash = kRage && Math.sin(st.t * 16) > 0 ? 1 : 0;
+  if (kRage) { const g = c.createRadialGradient(X, Y - 3 * u, u, X, Y - 3 * u, 8 * u); g.addColorStop(0, `rgba(255,30,30,${rFlash ? 0.45 : 0.15})`); g.addColorStop(1, 'rgba(255,30,30,0)'); c.fillStyle = g; c.beginPath(); c.arc(X, Y - 3 * u, 8 * u, 0, TAU); c.fill(); }
   c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(X, Y + u * 0.2, 5 * u, 1.2 * u, 0, 0, TAU); c.fill();
   drawTracks(X, Y, u, st.hd || 0);
-  box(X - 2.6 * u, Y - 2.2 * u, 5.2 * u, 0.7 * u, '#444a5c', u, 0.2);
+  box(X - 2.6 * u, Y - 2.2 * u, 5.2 * u, 0.7 * u, rFlash ? '#c81a1a' : '#444a5c', u, 0.2);
   const away = sn < -0.2, cw = 4.2 * u + 3.8 * u * Math.abs(cs);
   const boom = () => { const bx = X + cs * 1.2 * u, by = Y - 4.8 * u, a = Math.atan2(tipP.sy - by, tipP.sx - bx), L = Math.hypot(tipP.sx - bx, tipP.sy - by);
-    c.save(); c.translate(bx, by); c.rotate(a); c.fillStyle = shade(0, -0.55 * u, 1, 1.1 * u, '#ffd24a', '#d99a10'); rr(0, -0.5 * u, L, 1 * u, 0.2 * u); c.fill(); c.strokeStyle = OUT; c.lineWidth = Math.max(1, u * 0.07); c.stroke();
+    c.save(); c.translate(bx, by); c.rotate(a); c.fillStyle = shade(0, -0.55 * u, 1, 1.1 * u, rFlash ? '#ff4a3a' : '#ffd24a', rFlash ? '#a00e0e' : '#d99a10'); rr(0, -0.5 * u, L, 1 * u, 0.2 * u); c.fill(); c.strokeStyle = OUT; c.lineWidth = Math.max(1, u * 0.07); c.stroke();
     c.strokeStyle = '#8a5a00'; c.lineWidth = Math.max(1, 0.1 * u); for (let k = 0; k < L / (1.1 * u) - 1; k++) { c.beginPath(); c.moveTo(0.8 * u + k * 1.1 * u, -0.45 * u); c.lineTo(1.3 * u + k * 1.1 * u, 0.45 * u); c.stroke(); } c.restore(); };
   if (away) boom();
-  c.fillStyle = shade(0, Y - 5.6 * u, 1, 3.4 * u, away ? '#d83838' : '#ff4848', away ? '#8a1020' : '#b0142a'); rr(X - cw / 2, Y - 5.6 * u, cw, 3.4 * u, 0.6 * u); c.fill(); c.lineWidth = Math.max(1, u * 0.08); c.strokeStyle = OUT; c.stroke();
+  c.fillStyle = shade(0, Y - 5.6 * u, 1, 3.4 * u, rFlash ? '#ff7a6a' : away ? '#d83838' : '#ff4848', rFlash ? '#e01010' : away ? '#8a1020' : '#b0142a'); if (rFlash) { c.shadowColor = '#ff2020'; c.shadowBlur = 2 * u; } rr(X - cw / 2, Y - 5.6 * u, cw, 3.4 * u, 0.6 * u); c.fill(); c.shadowBlur = 0; c.lineWidth = Math.max(1, u * 0.08); c.strokeStyle = OUT; c.stroke();
   c.save(); c.beginPath(); c.rect(X - cw / 2, Y - 3.2 * u, cw, 0.6 * u); c.clip(); for (let k = -6; k < 12; k++) { c.fillStyle = k % 2 ? '#fff' : '#1fa34a'; c.beginPath(); c.moveTo(X - cw / 2 + k * u * 0.7, Y - 2.6 * u); c.lineTo(X - cw / 2 + k * u * 0.7 + u * 0.6, Y - 3.2 * u); c.lineTo(X - cw / 2 + k * u * 0.7 + u * 1.2, Y - 3.2 * u); c.lineTo(X - cw / 2 + k * u * 0.7 + u * 0.6, Y - 2.6 * u); c.fill(); } c.restore();
   const ckx = X - cs * 1.3 * u, cky = Y - 5.6 * u;
   if (away) drawKrampyBack(ckx, cky + 0.1 * u, u * 1.05); else drawKrampy(ckx, cky + 0.1 * u, u * 1.05, cs < 0);
-  c.fillStyle = 'rgba(140,220,255,0.22)'; c.beginPath(); c.arc(ckx, cky, 2.7 * u, Math.PI, 0); c.fill(); c.strokeStyle = '#cfd8ff'; c.lineWidth = 0.2 * u; c.stroke();
+  c.fillStyle = kRage ? 'rgba(255,120,110,0.25)' : 'rgba(140,220,255,0.22)'; c.beginPath(); c.arc(ckx, cky, 2.7 * u, Math.PI, 0); c.fill(); c.strokeStyle = '#cfd8ff'; c.lineWidth = 0.2 * u; c.stroke();
   c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 0.18 * u; c.beginPath(); c.arc(ckx, cky, 2.2 * u, Math.PI * 1.15, Math.PI * 1.4); c.stroke();
   for (const cr of st.cracks) drawCrack(ckx + cr.x * 2.2 * u, cky - 1.2 * u + cr.y * 1.1 * u, cr.s * u * 0.9, cr.seed);
-  box(ckx - 2.8 * u, cky - 0.1 * u, 5.6 * u, 0.5 * u, '#3a2a5a', u, 0.2);
-  if (!away) boom(); }
+  box(ckx - 2.8 * u, cky - 0.1 * u, 5.6 * u, 0.5 * u, rFlash ? '#c81a1a' : '#3a2a5a', u, 0.2);
+  if (kRage) drawSteam(ckx, cky + 0.1 * u, u * 1.05);
+  if (!away) boom(); kRage = 0; rFlash = 0; }
+// rage steam: puffs shoot out of both ears, through the glass and up into the air
+function drawSteam(x, y, u) { const s = u / 40; c.save();
+  for (const e of [-1, 1]) { const ex = x + e * 52 * s, ey = y - 58 * s;
+    for (let i = 0; i < 9; i++) { const ph = (st.t * 1.6 + i / 9 + (e > 0 ? 0.5 : 0)) % 1, r = (8 + ph * 34) * s;
+      const px = ex + e * (ph * 60 + Math.sin(i * 3.1 + st.t * 4) * 6) * s, py = ey - ph * ph * 150 * s - ph * 30 * s;
+      c.globalAlpha = Math.min(1, (1 - ph) * 1.1); c.fillStyle = ph < 0.15 ? '#ffffff' : '#eef2f8'; c.beginPath(); c.arc(px, py, r, 0, TAU); c.fill();
+      c.globalAlpha = (1 - ph) * 0.8; c.strokeStyle = '#6c7890'; c.lineWidth = Math.max(1.5, 3 * s); c.stroke(); }
+    // little jet at the ear
+    c.globalAlpha = 0.9; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(ex + e * 10 * s, ey - 4 * s, 10 * s, 5 * s, e * -0.5, 0, TAU); c.fill(); }
+  c.restore(); }
 const BALLS = [
   { id: 'candy', name: 'Candy Cane Ball', price: 0, mass: 1, size: 1, c1: '#ff8a8a', c2: '#a00e22', stripe: 'rgba(255,255,255,.85)' },
   { id: 'spike', name: 'Spiked Ornament', price: 1500, mass: 1.3, size: 1.05, c1: '#8af0ff', c2: '#106a9a', stripe: 'rgba(255,255,255,.5)', spikes: 1 },
