@@ -36,7 +36,7 @@ body.touch #pbtn{right:10px;top:108px;height:28px;font-size:11px;padding:0 8px}
 <div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = map</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D024';
+<script>function __GAME__(){const VERSION = 'KW2D025';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -546,13 +546,13 @@ function damage(t, dmg, src, v, chain) { if (!t.alive) return;
   if (!chain) { addRage(0.4); SFX.hit(MAT[t.k], 0.6 + dmg / 80); for (let k = 0; k < (BIG.includes(t.k) ? 12 : 6); k++) debris.push(chunk(t, src, v, BIG.includes(t.k) && k < 3 ? 1.4 : 0.5)); if (BIG.includes(t.k)) dust(t.x, t.z + 1, 3, HGT[t.k] || 6); pops.push(popOf(t.x, (HGT[t.k] || 6) * 0.7, t.z, '-' + Math.round(dmg), false, '#bfe8ff'));
     if (BIG.includes(t.k)) { (t.splats = t.splats || []).push({ dx: (rnd() - 0.5), dy: rnd(), col: NEON[Math.floor(rnd() * NEON.length)], seed: rnd() * 6 }); if (t.splats.length > 5) t.splats.shift(); } }
   else { t.hitT = 0.3; for (let k = 0; k < 3; k++) debris.push(chunk(t, src, 14, 0.5)); } }
-function explode(x, z, R, dmg) { blasts.push({ x, z, R, t: 0 }); SFX.kaboom(); st.shake = Math.max(st.shake, 1.1); setFace('happy', 1.5);
+function explode(x, z, R, dmg, safe) { blasts.push({ x, z, R, t: 0 }); SFX.kaboom(); st.shake = Math.max(st.shake, 1.1); setFace('happy', 1.5);
   for (let k = 0; k < 26; k++) debris.push({ x, y: 1, z, vx: (rnd() - .5) * 32, vy: 8 + rnd() * 16, vz: (rnd() - .5) * 24, col: ['#ff8a1c', '#ffd24a', '#ff3b3b', '#3a3040'][k % 4], s: 0.5 + rnd(), rot: 0, w: 10, life: 1.4 });
   later(0.09, () => { for (const t of things) { if (!t.alive) continue; const d = Math.hypot(t.x - x, t.z - z); if (d < R + t.r) damage(t, dmg * (1 - 0.45 * d / (R + t.r)), { x, y: 1, z }, 26, true); }
     for (const f of foes) if (Math.hypot(f.x - x, f.z - z) < R + f.r) hurtFoe(f, dmg);
     if (st.wanted >= 4 && st.santaAway <= 0 && Math.hypot(st.santaX - x, st.santaZ - z) < R + 4 && st.santaY < 10) hurtSanta(25, 'SANTA GOT BLASTED!');
     if (boss && dmg > 0 && Math.hypot(boss.x - x, boss.z - z) < R + boss.r) hurtBoss(dmg * 0.3);
-    if (Math.hypot(st.x - x, st.z - z) < R * 0.55 && dmg > 0) crackGlass(5); }); }
+    if (!safe && Math.hypot(st.x - x, st.z - z) < R * 0.55 && dmg > 0) crackGlass(5); }); }
 function topple(t, B) { let dx = t.x - B.x, dz = t.z - B.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl; const reach = (t.h || HGT[t.k] || 6) * 0.9 + t.r;
   later(0.4, () => { let n = 0; for (const q of things) { if (!q.alive || q === t) continue; const rx = q.x - t.x, rz = q.z - t.z, along = rx * dx + rz * dz, lat = Math.abs(rx * dz - rz * dx);
       if (along > 0 && along < reach + q.r && lat < q.r + 2.2) { damage(q, 70 + reach * 6, t, 22, true); n++; } }
@@ -607,7 +607,7 @@ function updateFoes(dt) { st.spawnT -= dt; const want = boss ? {} : WANT[st.want
 const PICKS = [
   { id: 'lightning', icon: '⚡', name: 'THUNDER BALL', desc: 'Giant lightning from the sky · 25s', col: '#ffe23b', max: 3 },
   { id: 'fire', icon: '🔥', name: 'FIRE BALL', desc: 'Sets things on fire, fire spreads · 25s', col: '#ff6a1c', max: 3 },
-  { id: 'boom', icon: '💥', name: 'BOOM BALL', desc: 'Smashed things may explode · 25s', col: '#ff3b3b', max: 3 },
+  { id: 'boom', icon: '💥', name: 'BOOM BALL', desc: 'Every hit EXPLODES! · 25s', col: '#ff3b3b', max: 3 },
   { id: 'double', icon: '⚪', name: 'DOUBLE BALL', desc: 'A second ball on the other side · 25s', col: '#ffffff', max: 1 },
   { id: 'magnet', icon: '🧲', name: 'MEGA MAGNET', desc: 'Pulls presents, cars, snowmen & elves · 25s', col: '#3bb4ff', max: 3 },
   { id: 'grow', icon: '❄', name: 'SNOWBALL EFFECT', desc: 'Ball grows bigger with every hit · 25s', col: '#bfe8ff', max: 3 },
@@ -982,10 +982,10 @@ function hitWith(B, v, br, mass) { if (v <= 4) return;
   for (const t of things) { if (!t.alive || t.hitT > 0) continue;
     if (Math.hypot(t.x - B.x, t.z - B.z) < br + t.r && B.y - br * 1.2 < (HGT[t.k] || 6) + 1.5) {
       const dmg = v * mass * 1.6; t.hitT = 0.28; st.shake = Math.max(st.shake, Math.min(0.6, 0.1 + dmg / 150));
-      if (st.pwl.fire) ignite(t); if (st.pwl.lightning && !(st.zapCD > 0)) zap(B, st.pwl.lightning);
-      if (st.pwl.grow) { const cap = [1, 3.5, 5.5, 8][st.pwl.grow], g0 = st.grow; st.grow = Math.min(cap, st.grow * (1 + 0.05 + 0.03 * st.pwl.grow)); if (Math.floor(g0) !== Math.floor(st.grow)) { flash('SNOWBALL x' + Math.floor(st.grow) + '!', 0.8); tone(300 + st.grow * 60, 0.2, 'sine', 0.2, 200); } }
+      if (st.pwl.fire) ignite(t); if (st.pwl.lightning && !(st.zapCD > 0)) zap(B, st.pwl.lightning); if (st.pwl.boom) boomBall(B, t.x, t.z);
+      if (st.pwl.grow) { const cap = [1, 3.5, 5.5, 8][st.pwl.grow], g0 = st.grow; st.grow = Math.min(cap, st.grow * (1 + 0.05 + 0.03 * st.pwl.grow)); if (Math.floor(g0) !== Math.floor(st.grow)) { flash('SNOWBALL x' + Math.floor(st.grow) + '!', 0.8); play('power', 0.5, 0.8 + st.grow * 0.08); } }
       damage(t, dmg, B, v, false); if (st.free && !st.free.ret) { st.free.vx *= 0.8; st.free.vz *= 0.8; } } }
-  for (const f of foes) if (!f.dead && !(f.hitT > 0) && Math.hypot(f.x - B.x, f.z - B.z) < br + f.r && B.y - br < f.h + 1) { if (st.pwl.fire) f.burn = 4; hurtFoe(f, v * mass * 1.6); st.shake = 0.3; } }
+  for (const f of foes) if (!f.dead && !(f.hitT > 0) && Math.hypot(f.x - B.x, f.z - B.z) < br + f.r && B.y - br < f.h + 1) { if (st.pwl.fire) f.burn = 4; if (st.pwl.boom) boomBall(B, f.x, f.z); hurtFoe(f, v * mass * 1.6); st.shake = 0.3; } }
 function update(dt) {
   st.t += dt; const rage = st.rageT > 0; runEvents();
   // timer + power picks
@@ -1008,7 +1008,7 @@ function update(dt) {
   else if (spin) st.omega = clamp(st.omega + spin * acc * dt, -maxW, maxW); else st.omega *= Math.pow(0.45, dt);
   st.theta += st.omega * dt;
   if (keys['cu']) { st.chainAdj -= 7 * dt; st.chainShow = 1.2; } if (keys['cd']) { st.chainAdj += 7 * dt; st.chainShow = 1.2; } st.chainAdj = clamp(st.chainAdj, -6, 4);
-  st.len = Math.max(3, 9 + 1.5 * S.up.chain + 2.5 * (st.pwl.reach || 0) + st.chainAdj); if (st.zapCD > 0) st.zapCD -= dt; if (st.flashW > 0) st.flashW -= dt;
+  st.len = Math.max(3, 9 + 1.5 * S.up.chain + 2.5 * (st.pwl.reach || 0) + st.chainAdj); if (st.zapCD > 0) st.zapCD -= dt; if (st.boomCD > 0) st.boomCD -= dt; if (st.boomTxt) { st.boomTxt.t -= dt; if (st.boomTxt.t <= 0) st.boomTxt = null; } if (st.flashW > 0) st.flashW -= dt;
   const phiT = clamp(0.06 + 0.18 * st.omega * st.omega, 0, 1.1); st.phi += (phiT - st.phi) * Math.min(1, 2.5 * dt);
   // the ball: on the chain, or flung free
   const br = ballR(), mass = ballMass(); let B, v;
@@ -1072,7 +1072,6 @@ function breakIt(t, B, v, chain) { if (!t.alive) return; t.alive = false; t.burn
   if (BIG.includes(t.k) && !t.fly) { const tdx = t.fin ? 0 : topple(t, B); crumble(t, tdx); if (!t.fin && Math.random() < 0.35) pops.push(popOf(t.x, (HGT[t.k] || 6) + 2, t.z, 'TIMBER!', false, '#7bff9a')); if (!t.fin) setTimeout(SFX.timber, 150); }
   if (t.pw) powerUp(t.pw, t);
   if (t.k === 'boom') explode(t.x, t.z, 8, 150); else if (t.k === 'gas') { explode(t.x, t.z, 10, 170); for (const q of things) if (q.alive && Math.hypot(q.x - t.x, q.z - t.z) < 12) ignite(q); } else if (t.k === 'ornament') explode(t.x, t.z, 5, 70);
-  else if (st.pwl.boom && !t.pw && Math.random() < 0.13 * st.pwl.boom) later(0.15, () => explode(t.x, t.z, 6, 90));
   addHeat(t.fin ? 10 : BIG.includes(t.k) ? 2 : t.pw ? 0 : 1);
   if (t.fin || st.combo >= 8 || (BIG.includes(t.k) && st.combo >= 4) || (st.broke % 12 === 0)) krampyLaugh(t.fin); if (t.fin || BIG.includes(t.k) && st.combo >= 3) SFX.gremlin('laugh'); else if (Math.random() < 0.45) SFX.gremlin('giggle');
   if (st.combo > 0 && st.combo % 6 === 0) { fireworkShow(Math.min(6, st.combo / 6 + 1)); flash((st.chainN >= 3 ? 'CHAIN REACTION x' : 'x') + st.combo + '!', 1.2); }
@@ -1094,7 +1093,7 @@ function updateSanta(dt, B, br) {
   if (dist < 18 && st.hoT <= 0) { SFX.ho(); st.hoT = 7; flash('HO HO HO!', 1.2); } st.hoT -= dt;
   if (dist < 26 && st.santaY < 10 && !(st.pw.freeze > 0) && Math.random() < dt * D.throwRate * 1.8 * (st.mech ? 2 : 1)) { const brick = Math.random() < 0.5 + st.stage * 0.08; SFX.throw();
     const tt = 1.3, tx = st.x - 1 + (Math.random() - 0.5) * 3, tz = st.z + (Math.random() - 0.5) * 2, ty = 6.2; bombs.push({ x: st.santaX, y: st.santaY, z: st.santaZ, vx: (tx - st.santaX) / tt, vy: (ty - st.santaY) / tt + 9 * tt, vz: (tz - st.santaZ) / tt, kind: brick ? 'brick' : 'gift', col: PCOL[Math.floor(Math.random() * 5)], rot: 0, dmg: brick ? 14 : 7 }); }
-  if (Math.hypot(st.santaX - B.x, st.santaY - B.y, st.santaZ - B.z) < br + (st.mech ? 4.4 : 3.4) && st.ballV > 8 && !st.santaHitT) { st.santaHitT = 0.6; knockSanta(B); hurtSanta(18, 'BONK! SANTA HIT!'); SFX.smash(0.9); tone(520, 0.25, 'square', 0.15, -380); st.shake = 0.7; }
+  if (Math.hypot(st.santaX - B.x, st.santaY - B.y, st.santaZ - B.z) < br + (st.mech ? 4.4 : 3.4) && st.ballV > 8 && !st.santaHitT) { st.santaHitT = 0.6; knockSanta(B); hurtSanta(18, 'BONK! SANTA HIT!'); SFX.smash(0.9); SFX.elfHit(); st.shake = 0.7; }
   if (st.santaHitT > 0) st.santaHitT -= dt; else st.santaHitT = 0;
 }
 function updateBombs(dt, B, br) { for (let i = bombs.length - 1; i >= 0; i--) { const b = bombs[i]; b.vy -= 18 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.rot += dt * 5;
@@ -1112,6 +1111,13 @@ function setCam() { const w = W(), h = H();
   else if (st.view === 2) { const S2 = h / 52; HZ = 0; P = (x, y, z) => { const k = TD.Hc / (TD.Hc - Math.min(y, TD.Hc - 6)); return { sx: w / 2 + (x - st.x) * S2 * k, sy: h * 0.52 + (z - st.z) * S2 * k, u: S2 * k }; }; }
   else { const f = w * 0.55, hz = h * 0.4, th = st.theta, cx = st.x - Math.cos(th) * 1, cz = st.z - Math.sin(th) * 1, cy = 7.6; HZ = hz;
     P = (x, y, z) => { const dx = x - cx, dz = z - cz, d = dx * Math.cos(th) + dz * Math.sin(th); if (d < 1.2) return null; const rt = -dx * Math.sin(th) + dz * Math.cos(th); return { sx: w / 2 + rt * f / d, sy: hz - (y - cy) * f / d, u: f / d }; }; } }
+
+// ---------- BOOM BALL: every hit blows up with a big blast ----------
+function boomBall(B, x, z) { if (st.boomCD > 0) return; const L = st.pwl.boom || 1; st.boomCD = 0.5 - 0.08 * L;
+  const mx = (B.x + x) / 2, mz = (B.z + z) / 2; explode(mx, mz, 7 + 2.5 * L, 120 + 45 * L, true);
+  play('kaboom', 1.3, vr(0.75, 0.9), 0, true); st.shake = Math.max(st.shake, 1.4);
+  for (let k = 0; k < 18; k++) flame(mx + (Math.random() - 0.5) * 6, 1 + Math.random() * 4, mz + (Math.random() - 0.5) * 5, 1.2);
+  st.boomTxt = { t: 0.75, rot: (Math.random() - 0.5) * 0.5, word: ['BOOM!', 'KABOOM!', 'BOOM!!', 'KA-BLAM!'][Math.floor(Math.random() * 4)] }; }
 function V3() { return st.view === 3 || st.mode === 'cut'; }
 // ---------- drawing helpers ----------
 function txt(s, x, y, sz, col, al = 'center', strokeCol = OUT) { c.font = `900 ${sz}px "Arial Black",Impact,sans-serif`; c.textAlign = al; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = sz * 0.18; c.strokeStyle = strokeCol; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y); }
@@ -1245,6 +1251,11 @@ function hud(dt) { const w = W(), h = H(), k = Math.min(w / 1500, h / 850, 1) * 
     if (px > 14 + 20 * k) py += R2 * 2 + 8 * k; }
   if (st.mode === 'play' && st.pickT < 6) txt('NEW POWER IN ' + Math.ceil(st.pickT) + '…', w / 2, (boss ? 172 : st.time < 45 ? 150 : 122) * k, 16 * k, '#7bff9a');
   if (st.msgT > 0 && st.mode === 'play') { c.globalAlpha = Math.min(1, st.msgT * 2); txt(st.msg, w / 2, h * 0.27, 54 * k, '#ffd24a'); c.globalAlpha = 1; }
+  if (st.boomTxt && st.mode === 'play') { const B = st.boomTxt, q = 1 - B.t / 0.75, sc = q < 0.15 ? q / 0.15 * 1.25 : 1.25 - Math.min(0.25, (q - 0.15) * 0.6);
+    c.save(); c.globalAlpha = Math.min(1, B.t * 3); c.translate(w / 2, h * 0.42); c.rotate(B.rot); c.scale(sc, sc);
+    const R = Math.min(w, h) * 0.22; c.beginPath(); for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, r = i % 2 ? R * 0.62 : R * (0.95 + 0.12 * Math.sin(i * 7.3)); c.lineTo(Math.cos(a) * r * 1.35, Math.sin(a) * r * 0.8); } c.closePath();
+    c.fillStyle = '#ffd24a'; c.fill(); c.lineWidth = 8 * k; c.strokeStyle = '#ff3b1c'; c.stroke();
+    txt(B.word, 0, 0, Math.min(w, h) * 0.13, '#ff2a1c'); c.restore(); }
 }
 
 // ---------- menus ----------
