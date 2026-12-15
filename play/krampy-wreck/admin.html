@@ -35,7 +35,7 @@ body:not(.touch) .tonly{display:none!important} body.touch .donly{display:none!i
 <div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = pause</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D040';
+<script>function __GAME__(){const VERSION = 'KW2D041';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
 function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
@@ -45,7 +45,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- save ----------
 const SKEY = 'krampy_save';
-let S = { coins: 0, stars: [0, 0, 0, 0, 0], up: { heavy: 0, chain: 0, spin: 0, glass: 0, rage: 0 }, owned: { candy: 1 }, ball: 'candy', sound: true, music: true, best: 0 };
+let S = { coins: 0, stars: [0, 0, 0, 0, 0], up: { heavy: 0, chain: 0, spin: 0, glass: 0, rage: 0 }, owned: { candy: 1 }, ball: 'candy', sound: true, music: true, best: 0, adp: {}, daily: { last: '', streak: 0 } };
 try { const raw = window.__SAVED; const o = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : null; if (o) S = Object.assign(S, o, { up: Object.assign(S.up, o.up || {}) }); } catch (e) {}
 // progress is saved only through the Playgama Bridge storage, batched so it is not written every frame
 let saveT = null; const flushSave = () => { saveT = null; try { bridge.storage.set([SKEY], [JSON.stringify(S)]).catch(() => {}); } catch (e) {} };
@@ -57,7 +57,15 @@ const UPG = [
   { k: 'glass', name: 'Tougher Glass', desc: '+25 glass armor', base: 250 },
   { k: 'rage', name: 'Rage Charger', desc: 'Rage fills 30% faster', base: 200 },
 ];
-const upCost = (u, l) => Math.round(u.base * Math.pow(l + 1, 1.6) / 10) * 10;
+const upCost = (u, l) => Math.round(u.base * 2 * Math.pow(l + 1, 1.8) / 10) * 10; // harder to buy with coins than before
+// watching ads is the other way to unlock: ads needed per upgrade level / per ball
+const upAds = l => l < 2 ? 2 : l < 4 ? 3 : 4;
+const ballAds = b => ({ spike: 3, snow: 4, ginger: 5, gold: 6 })[b.id] || 3;
+// ---------- daily gift: 1 day = x1, 2 days in a row = x2, 3+ days in a row = x3 ----------
+const DAILY_BASE = 500;
+function dayKey(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function dailyInfo() { const now = new Date(), today = dayKey(now), y = new Date(now); y.setDate(now.getDate() - 1); const D = S.daily || { last: '', streak: 0 };
+  if (D.last === today) return null; const streak = D.last === dayKey(y) ? D.streak + 1 : 1; return { today, streak, mult: Math.min(3, streak), coins: DAILY_BASE * Math.min(3, streak) }; }
 const curBall = () => BALLS.find(b => b.id === S.ball) || BALLS[0];
 
 // ---------- sound: real recorded sound files in snd/ (CC0), played through Web Audio ----------
@@ -372,10 +380,10 @@ function drawSteam(x, y, u) { const s = u / 40; c.save();
   c.restore(); }
 const BALLS = [
   { id: 'candy', name: 'Candy Cane Ball', price: 0, mass: 1, size: 1, c1: '#ff8a8a', c2: '#a00e22', stripe: 'rgba(255,255,255,.85)' },
-  { id: 'spike', name: 'Spiked Ornament', price: 1500, mass: 1.3, size: 1.05, c1: '#8af0ff', c2: '#106a9a', stripe: 'rgba(255,255,255,.5)', spikes: 1 },
-  { id: 'snow', name: 'Giant Snowball', price: 3000, mass: 1.35, size: 1.35, c1: '#ffffff', c2: '#b8c8e8', stripe: 'rgba(160,190,230,.0)' },
-  { id: 'ginger', name: 'Gingerbread Boulder', price: 6000, mass: 1.7, size: 1.2, c1: '#d08a4a', c2: '#7a4a1f', stripe: 'rgba(255,255,255,.9)', icing: 1 },
-  { id: 'gold', name: 'Golden Mega Ball', price: 12000, mass: 2.2, size: 1.45, c1: '#fff2a0', c2: '#c08a00', stripe: 'rgba(255,255,255,.35)', spikes: 1 },
+  { id: 'spike', name: 'Spiked Ornament', price: 3000, mass: 1.3, size: 1.05, c1: '#8af0ff', c2: '#106a9a', stripe: 'rgba(255,255,255,.5)', spikes: 1 },
+  { id: 'snow', name: 'Giant Snowball', price: 6000, mass: 1.35, size: 1.35, c1: '#ffffff', c2: '#b8c8e8', stripe: 'rgba(160,190,230,.0)' },
+  { id: 'ginger', name: 'Gingerbread Boulder', price: 12000, mass: 1.7, size: 1.2, c1: '#d08a4a', c2: '#7a4a1f', stripe: 'rgba(255,255,255,.9)', icing: 1 },
+  { id: 'gold', name: 'Golden Mega Ball', price: 25000, mass: 2.2, size: 1.45, c1: '#fff2a0', c2: '#c08a00', stripe: 'rgba(255,255,255,.35)', spikes: 1 },
 ];
 function drawBall(p, rage, spin, B) { const u = p.u * (rage ? 1.4 : 1) * B.size, R = 2.2 * u; c.save(); c.translate(p.sx, p.sy);
   if (rage) { const g = c.createRadialGradient(0, 0, R * 0.8, 0, 0, R * 1.8); g.addColorStop(0, 'rgba(255,140,30,.75)'); g.addColorStop(1, 'rgba(255,60,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * 1.8, 0, TAU); c.fill(); }
@@ -1745,6 +1753,17 @@ function xmasTree(x, y, hgt) { c.save(); const L = [[0.0, 0.42], [0.26, 0.34], [
   // presents under the tree
   [[-0.28, '#d0213b', 0.13], [0.22, '#3b7bff', 0.11], [-0.02, '#2fbf5b', 0.09]].forEach(([dx, col, s]) => { const px = x + dx * hgt, ps = s * hgt; c.fillStyle = col; c.strokeStyle = OUT; c.lineWidth = 2; c.fillRect(px - ps / 2, y - ps, ps, ps); c.strokeRect(px - ps / 2, y - ps, ps, ps); c.fillStyle = '#ffd24a'; c.fillRect(px - ps * 0.08, y - ps, ps * 0.16, ps); c.fillRect(px - ps / 2, y - ps * 0.58, ps, ps * 0.16); });
   c.restore(); }
+function claimDaily(DI, x2) { const v = DI.coins * (x2 ? 2 : 1); S.coins += v; S.daily = { last: DI.today, streak: DI.streak }; save(); flushSave(); st.dailySeen = true; SFX.coin(); fireworkShow(4); flash('+' + v.toLocaleString() + ' COINS!', 2); }
+function drawDaily(DI, w, h, k) { c.fillStyle = 'rgba(8,6,30,.55)'; c.fillRect(0, 0, w, h); const pw = 620 * k, ph = 440 * k, px = w / 2 - pw / 2, py = h / 2 - ph / 2 + 30 * k; panel(px, py, pw, ph);
+  txt('DAILY GIFT!', w / 2, py + 50 * k, 48 * k, '#ffd24a'); txt(DI.streak > 1 ? DI.streak + ' days in a row!' : 'Come back tomorrow for DOUBLE!', w / 2, py + 92 * k, 18 * k, '#fff');
+  for (let d = 0; d < 3; d++) { const cx = w / 2 + (d - 1) * 160 * k, cy = py + 180 * k, on = d < DI.mult, cur = d === DI.mult - 1, bob = cur ? Math.sin(st.t * 5) * 5 * k : 0;
+    rr(cx - 62 * k, cy - 62 * k + bob, 124 * k, 124 * k, 18); c.fillStyle = on ? (cur ? '#3a2a10' : '#2a2040') : '#1a1430'; c.fill(); c.lineWidth = cur ? 5 : 3; c.strokeStyle = cur ? '#ffd24a' : on ? '#8a7ab0' : '#3a3050'; c.stroke();
+    const ps = 46 * k; c.fillStyle = on ? ['#d0213b', '#2fbf5b', '#3b7bff'][d] : '#44405a'; c.fillRect(cx - ps / 2, cy - ps / 2 - 10 * k + bob, ps, ps); c.fillStyle = on ? '#ffd24a' : '#5a5570'; c.fillRect(cx - ps * 0.09, cy - ps / 2 - 10 * k + bob, ps * 0.18, ps); c.fillRect(cx - ps / 2, cy - 10 * k - ps * 0.09 + bob, ps, ps * 0.18);
+    txt('DAY ' + (d + 1) + (d === 2 ? '+' : ''), cx, cy - 46 * k + bob, 14 * k, '#fff'); txt('x' + (d + 1), cx, cy + 40 * k + bob, 22 * k, on ? '#ffd24a' : '#6a6080'); }
+  txt('◆ ' + DI.coins.toLocaleString() + ' coins' + (DI.mult > 1 ? '  (x' + DI.mult + ' streak!)' : ''), w / 2, py + 290 * k, 26 * k, '#ffd24a');
+  if (adsOK()) { button(w / 2 - 280 * k, py + 330 * k, 260 * k, 64 * k, 'CLAIM', () => claimDaily(DI, false), '#2fbf5b', 26 * k); button(w / 2 + 20 * k, py + 330 * k, 260 * k, 64 * k, 'WATCH AD = x2', () => watchAd(() => claimDaily(DI, true)), '#c79a00', 22 * k); }
+  else button(w / 2 - 150 * k, py + 330 * k, 300 * k, 64 * k, 'CLAIM', () => claimDaily(DI, false), '#2fbf5b', 26 * k);
+  txt('Miss a day and the streak starts over', w / 2, py + ph - 14 * k, 13 * k, '#c4b5fd'); }
 function drawTitle() { const w = W(), h = H(); st.stage = 0; const k = Math.min(w / 1300, h / 800), dt = 1 / 60; titleWorld(dt);
   let g = c.createLinearGradient(0, 0, 0, h * 0.42); g.addColorStop(0, 'rgba(8,10,40,.85)'); g.addColorStop(1, 'rgba(8,10,40,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h * 0.42);
   g = c.createLinearGradient(0, h * 0.8, 0, h); g.addColorStop(0, 'rgba(8,10,40,0)'); g.addColorStop(1, 'rgba(8,10,40,.7)'); c.fillStyle = g; c.fillRect(0, h * 0.8, w, h * 0.2);
@@ -1753,6 +1772,7 @@ function drawTitle() { const w = W(), h = H(); st.stage = 0; const k = Math.min(
   c.font = `900 ${86 * k}px "Arial Black",Impact,sans-serif`; const tw = c.measureText('CHRISTMAS WRECK').width;
   bulbStrand(w / 2 - tw / 2 - 20 * k, w / 2 + tw / 2 + 20 * k, h * 0.21 - 52 * k, 22 * k, 14, 12 * k, 0);
   bulbStrand(w / 2 - tw / 2 - 10 * k, w / 2 + tw / 2 + 10 * k, h * 0.21 + 40 * k, 16 * k, 16, 10 * k, 2);
+  const DI = dailyInfo(); if (DI && !st.dailySeen) { drawDaily(DI, w, h, k); return; }
   const bx = w * 0.76 - 170 * k, by = h * 0.34;
   button(bx, by, 340 * k, 80 * k, 'PLAY', () => { st.mode = 'map'; }, '#2fbf5b', 40 * k);
   button(bx, by + 100 * k, 340 * k, 64 * k, 'SHOP  ◆ ' + S.coins.toLocaleString(), () => { st.mode = 'shop'; st.back = 'title'; }, '#3b7bff', 24 * k);
@@ -1771,18 +1791,23 @@ function drawMap() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800); dr
     else btns.push({ x, y, w: cw, h: ch, fn: () => startStage(i) }); });
   button(w / 2 - 330 * k, h * 0.85, 300 * k, 64 * k, 'SHOP  ◆ ' + S.coins.toLocaleString(), () => { st.mode = 'shop'; st.back = 'map'; }, '#3b7bff', 22 * k);
   button(w / 2 + 30 * k, h * 0.85, 300 * k, 64 * k, 'BACK', () => { st.mode = 'title'; }, '#6a5a8a', 22 * k); }
-function drawShop() { const w = W(), h = H(), k = Math.min(w / 1300, h / 820); drawBackdrop(); panel(w / 2 - 620 * k, h * 0.04, 1240 * k, h * 0.9);
+function drawShop() { const w = W(), h = H(), k = Math.min(w / 1300, h / 820); drawBackdrop(); panel(w / 2 - 620 * k, h * 0.04, 1240 * k, h * 0.9); S.adp = S.adp || {};
   txt("KRAMPY'S WORKSHOP", w / 2, h * 0.04 + 44 * k, 40 * k, '#ffd24a'); txt('◆ ' + S.coins.toLocaleString() + ' coins', w / 2, h * 0.04 + 88 * k, 24 * k, '#fff');
+  const ads = adsOK(); if (ads) txt('Buy with coins, or watch ads to unlock for free', w / 2, h * 0.04 + 112 * k, 14 * k, '#c4b5fd');
   let y = h * 0.04 + 130 * k; txt('UPGRADES', w / 2 - 320 * k, y, 22 * k, '#ff8a1c');
-  UPG.forEach((u, i) => { const l = S.up[u.k], yy = y + 30 * k + i * 82 * k, cost = upCost(u, l), max = l >= 5;
-    txt(u.name, w / 2 - 580 * k, yy + 14 * k, 20 * k, '#fff', 'left'); txt(u.desc, w / 2 - 580 * k, yy + 40 * k, 13 * k, '#c4b5fd', 'left');
-    for (let q = 0; q < 5; q++) { c.fillStyle = q < l ? '#ffd24a' : '#3a3050'; rr(w / 2 - 300 * k + q * 26 * k, yy + 6 * k, 20 * k, 30 * k, 5); c.fill(); }
-    button(w / 2 - 150 * k, yy, 150 * k, 46 * k, max ? 'MAX' : '◆ ' + cost, () => { if (!max && S.coins >= cost) { S.coins -= cost; S.up[u.k]++; save(); SFX.coin(); } }, '#2fbf5b', 17 * k, max || S.coins < cost); });
+  UPG.forEach((u, i) => { const l = S.up[u.k], yy = y + 30 * k + i * 82 * k, cost = upCost(u, l), max = l >= 5, need = upAds(l), have = S.adp[u.k] || 0;
+    txt(u.name, w / 2 - 590 * k, yy + 14 * k, 19 * k, '#fff', 'left'); txt(u.desc, w / 2 - 590 * k, yy + 40 * k, 12 * k, '#c4b5fd', 'left');
+    for (let q = 0; q < 5; q++) { c.fillStyle = q < l ? '#ffd24a' : '#3a3050'; rr(w / 2 - 345 * k + q * 22 * k, yy + 8 * k, 17 * k, 28 * k, 5); c.fill(); }
+    if (ads && !max) button(w / 2 - 222 * k, yy, 108 * k, 46 * k, 'AD ' + have + '/' + need, () => watchAd(() => { S.adp[u.k] = (S.adp[u.k] || 0) + 1; if (S.adp[u.k] >= upAds(S.up[u.k])) { S.adp[u.k] = 0; S.up[u.k]++; } save(); SFX.coin(); }), '#c79a00', 15 * k);
+    button(w / 2 - 108 * k, yy, 118 * k, 46 * k, max ? 'MAX' : '◆ ' + cost.toLocaleString(), () => { if (!max && S.coins >= cost) { S.coins -= cost; S.up[u.k]++; S.adp[u.k] = 0; save(); SFX.coin(); } }, '#2fbf5b', 15 * k, max || S.coins < cost); });
   txt('WRECKING BALLS', w / 2 + 320 * k, y, 22 * k, '#ff8a1c');
-  BALLS.forEach((b, i) => { const yy = y + 30 * k + i * 82 * k, own = S.owned[b.id], eq = S.ball === b.id;
-    drawBall({ sx: w / 2 + 60 * k, sy: yy + 24 * k, u: 9 * k }, false, 0, b); txt(b.name, w / 2 + 110 * k, yy + 14 * k, 18 * k, '#fff', 'left'); txt('power x' + b.mass + '  size x' + b.size, w / 2 + 110 * k, yy + 40 * k, 13 * k, '#c4b5fd', 'left');
-    button(w / 2 + 420 * k, yy, 170 * k, 46 * k, eq ? 'EQUIPPED' : own ? 'EQUIP' : '◆ ' + b.price, () => { if (own) { S.ball = b.id; save(); } else if (S.coins >= b.price) { S.coins -= b.price; S.owned[b.id] = 1; S.ball = b.id; save(); SFX.coin(); } }, eq ? '#6a5a8a' : '#ff8a1c', 16 * k, eq || (!own && S.coins < b.price)); });
-  button(w / 2 - 150 * k, h * 0.82, 300 * k, 60 * k, 'BACK', () => { st.mode = st.back || 'map'; }, '#6a5a8a', 22 * k); }
+  BALLS.forEach((b, i) => { const yy = y + 30 * k + i * 82 * k, own = S.owned[b.id], eq = S.ball === b.id, need = ballAds(b), have = S.adp['b_' + b.id] || 0;
+    drawBall({ sx: w / 2 + 62 * k, sy: yy + 24 * k, u: 9 * k }, false, 0, b); txt(b.name, w / 2 + 104 * k, yy + 14 * k, 17 * k, '#fff', 'left'); txt('power x' + b.mass + '  size x' + b.size, w / 2 + 104 * k, yy + 40 * k, 12 * k, '#c4b5fd', 'left');
+    if (own) button(w / 2 + 420 * k, yy, 175 * k, 46 * k, eq ? 'EQUIPPED' : 'EQUIP', () => { S.ball = b.id; save(); }, eq ? '#6a5a8a' : '#ff8a1c', 16 * k, eq);
+    else { if (ads) button(w / 2 + 380 * k, yy, 100 * k, 46 * k, 'AD ' + have + '/' + need, () => watchAd(() => { const key = 'b_' + b.id; S.adp[key] = (S.adp[key] || 0) + 1; if (S.adp[key] >= ballAds(b)) { S.owned[b.id] = 1; S.ball = b.id; flash(b.name.toUpperCase() + ' UNLOCKED!', 2); } save(); SFX.coin(); }), '#c79a00', 15 * k);
+      button(w / 2 + 486 * k, yy, 118 * k, 46 * k, '◆ ' + b.price.toLocaleString(), () => { if (S.coins >= b.price) { S.coins -= b.price; S.owned[b.id] = 1; S.ball = b.id; save(); SFX.coin(); } }, '#ff8a1c', 14 * k, S.coins < b.price); } });
+  button(w / 2 - 150 * k, h * 0.82, 300 * k, 60 * k, 'BACK', () => { st.mode = st.back || 'map'; }, '#6a5a8a', 22 * k);
+  if (adMsgT > 0) { adMsgT -= 1 / 60; txt(adMsg, w / 2, h * 0.79, 16 * k + 4, '#ff8a8a'); } }
 function drawPick() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800); c.fillStyle = 'rgba(10,6,30,.62)'; c.fillRect(0, 0, w, h);
   txt('PICK A POWER!', w / 2, h * 0.16, 54 * k, '#ffd24a'); txt('Lasts 25 seconds — pick the same one again while it\'s on to level it up', w / 2, h * 0.16 + 46 * k, 16 * k, '#fff');
   const cw = 300 * k, ch = 340 * k, gap = 36 * k, x0 = w / 2 - (cw * 3 + gap * 2) / 2, y = h * 0.28;
