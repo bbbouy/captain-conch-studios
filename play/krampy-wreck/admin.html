@@ -35,11 +35,13 @@ body:not(.touch) .tonly{display:none!important} body.touch .donly{display:none!i
 <div class="b donly" id="help" style="border:0">WASD = drive · hold LEFT / RIGHT mouse (or Q E) = spin · mouse wheel = chain · R = rage · C = view · P = pause</div>
 <div id="rot"><svg width="90" height="90" viewBox="0 0 90 90"><rect x="28" y="12" width="34" height="58" rx="6" fill="none" stroke="#ffd24a" stroke-width="5"/><path d="M14 52 A32 32 0 0 0 46 84" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 78 L47 85 L39 90" fill="none" stroke="#fff" stroke-width="5"/></svg><div>Turn your phone sideways<br>to play!</div></div>
 <div id="load"><div>LOADING...</div><div class="t"><div id="loadbar"></div></div></div>
-<script>function __GAME__(){const VERSION = 'KW2D049';
+<script>function __GAME__(){const VERSION = 'KW2D050';
 const TAU = Math.PI * 2, W = () => innerWidth, H = () => innerHeight;
 const cv = document.createElement('canvas'); document.body.appendChild(cv); const c = cv.getContext('2d');
-function resize() { cv.width = W() * devicePixelRatio; cv.height = H() * devicePixelRatio; cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
+const DPR = () => Math.min(2, window.devicePixelRatio || 1); // cap: sharper than needed costs speed on phones
+function resize() { cv.width = W() * DPR(); cv.height = H() * DPR(); cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; }
 addEventListener('resize', resize); resize();
+try { cv.addEventListener('contextrestored', () => resize()); cv.addEventListener('contextlost', e => { try { e.preventDefault(); } catch (x) {} }); } catch (e) {}
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -74,8 +76,13 @@ function makeAC() { if (AC) return; try { AC = new (window.AudioContext || windo
 function setVol() { if (master) master.gain.value = (S.sound && !platMuted) ? 1.25 : 0; music.muted = platMuted; }
 // FB = sounds that could not be loaded through fetch (e.g. game opened by double-clicking index.html): play them with plain <audio> instead
 const FB = {}, FBDUR = {};
-function loadSounds(onp) { makeAC(); let done = 0; const n = SND.length;
-  return Promise.all(SND.map(k => fetch('snd/' + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(ab => new Promise((res, rej) => { try { AC.decodeAudioData(ab, b => { BUF[k] = b; res(); }, () => rej()); } catch (e) { rej(); } }))
+// fast start: load a small core set of sounds, show the game, then load the rest in the background
+const SND_FIRST = ['click', 'smash1', 'chip1', 'glass1', 'coin1', 'wood1', 'metal1', 'snow1', 'kaboom1', 'break1', 'ho', 'power'];
+function loadSounds(onp) { const first = SND_FIRST.filter(k => SND.includes(k)), rest = SND.filter(k => !first.includes(k));
+  const core = loadSoundList(first, onp), cap = new Promise(res => setTimeout(res, 3500));
+  return Promise.race([core, cap]).then(() => { setTimeout(() => loadSoundList(rest), 300); }); }
+function loadSoundList(list, onp) { makeAC(); let done = 0; const n = list.length;
+  return Promise.all(list.map(k => fetch('snd/' + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(ab => new Promise((res, rej) => { try { AC.decodeAudioData(ab, b => { BUF[k] = b; res(); }, () => rej()); } catch (e) { rej(); } }))
     .catch(() => new Promise(res => { const a = new Audio(); a.preload = 'auto'; a.src = 'snd/' + k + '.mp3'; FB[k] = [a]; a.addEventListener('loadedmetadata', () => { FBDUR[k] = a.duration; res(); }, { once: true }); a.addEventListener('error', () => { delete FB[k]; res(); }, { once: true }); setTimeout(res, 4000); }))
     .then(() => { done++; onp && onp(done / n); }))); }
 function playFB(k, vol, rate, delay) { const pool = FB[k]; let a = pool.find(x => x.paused || x.ended); if (!a) { if (pool.length >= 4) return; a = new Audio('snd/' + k + '.mp3'); pool.push(a); }
@@ -1854,7 +1861,7 @@ function drawPause() { const w = W(), h = H(), k = Math.min(w / 1300, h / 800); 
 function BGM() { return st.grow * (st.pw.giant > 0 ? 1.6 : 1); }
 function frame(now) { if (platPaused) { last = now; requestAnimationFrame(frame); return; } const dt = Math.min(0.05, (now - last) / 1000); last = now; btns = []; try { drawRageFire(dt); } catch (e) { console.error('rage fire', e); } try { const rb = document.getElementById('rbtn'); if (rb) { const ready = st.rage >= 100 && st.rageT <= 0, raging = st.rageT > 0, key = raging ? 'g' + Math.ceil(st.rageT) : ready ? 'r' : 'c' + Math.floor(st.rage / 5); if (rb._k !== key) { rb._k = key; rb.className = 'b' + (ready ? ' ready' : raging ? ' raging' : ''); rb.querySelector('.lbl').innerHTML = raging ? 'RAGE<br>' + Math.ceil(st.rageT) + 's' : ready ? 'RAGE!' : 'RAGE<br>' + Math.floor(st.rage) + '%'; rb.style.setProperty('--p', (raging ? st.rageT / 8 * 100 : Math.min(100, st.rage)) + '%'); } } } catch (e) { console.error('rage btn', e); }
   try {
-  c.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); const w = W(), h = H();
+  c.setTransform(DPR(), 0, 0, DPR(), 0, 0); const w = W(), h = H();
   if (st.mode === 'play') update(dt); else if (st.mode === 'cut') bossIntro(dt); else { st.t += dt; if (whooshG) whooshG.gain.value = 0; }
   if (st.mode === 'play' || st.mode === 'clear' || st.mode === 'lost' || st.mode === 'pick' || st.mode === 'cut' || st.mode === 'paused') { const sh = st.shake > 0 ? (st.shake -= dt, (Math.random() - 0.5) * st.shake * 26) : 0; c.save(); c.translate(sh, sh * 0.6); drawWorld(dt); c.restore(); if (st.mode === 'cut') drawCut(w, h); else { drawSplat(w, h, dt); hud(dt); drawTut(dt); } if (st.mode === 'cut') {} else if (st.mode === 'paused') drawPause(); else if (st.mode === 'pick') drawPick(); else if (st.mode !== 'play') { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 0, w, h); if (st.mode === 'clear') { drawFireworks(dt); if (Math.random() < dt * 1.5) firework(); } drawResult(); } }
   else if (st.mode === 'board') drawBoard();
